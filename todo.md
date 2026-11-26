@@ -16,7 +16,7 @@
 - stack 组件  https://flyonui.com/docs/components/stack/
 - swap 组件  https://flyonui.com/docs/components/swap/
 - stepper 组件 https://flyonui.com/docs/components/stepper/
-- treeview 组件 https://flyonui.com/docs/components/treeview/ 
+- treeview 组件   
 - context-menu 右键菜单组件 https://flyonui.com/docs/overlays/context-menu/
 - form-wizard 表单向导组件 https://flyonui.com/docs/advanced-forms/form-wizard/
 - pagination 分页组件  https://flyonui.com/docs/navigations/pagination/

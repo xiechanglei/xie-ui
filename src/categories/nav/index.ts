@@ -13,6 +13,8 @@ import '../../components/accordion/index.js';
 import '../../components/collapse/index.js';
 import '../../components/breadcrumb/index.js';
 import '../../components/carousel/index.js';
+import '../../components/table/index.js';
+import '../../components/pagination/index.js';
 
 export type { XMenu } from '../../components/menu/x-menu.js';
 export type { XMenuGroup } from '../../components/menu/x-menu-group.js';
@@ -27,3 +29,6 @@ export type { XBreadcrumb } from '../../components/breadcrumb/x-breadcrumb.js';
 export type { XBreadcrumbItem } from '../../components/breadcrumb/x-breadcrumb-item.js';
 export type { XCarousel, CarouselIndicator } from '../../components/carousel/x-carousel.js';
 export type { XCarouselItem } from '../../components/carousel/x-carousel-item.js';
+export type { XTable } from '../../components/table/x-table.js';
+export type { XTableColumn, TableColumnAlign, XTableRow } from '../../components/table/x-table-column.js';
+export type { XPagination } from '../../components/pagination/x-pagination.js';

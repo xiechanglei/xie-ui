@@ -1,7 +1,7 @@
 # xie-ui 后续规划（plan）
 
-> 盘点时点：2026-10-28（最近更新 2026-11-03：P0-1/P0-2 完成、P1 已交 spinner/tag + popover/dropdown + progress/divider/alert + tabs/accordion + breadcrumb 五批）。已完成 40 个组件（basic 9 / layout 4 / form 10 / nav 10 / feedback 9 + theme-panel + spinner），
-> M0–M3 基本落地，M4 已交 menu 三件套 + tabs 三件套 + accordion 两件 + breadcrumb 两件（table 未做），M5 仅文档站；包体积基线 **190.92 kB / gzip 40.16 kB**。
+> 盘点时点：2026-10-28（最近更新 2026-11-20：P1 已交 spinner/tag + popover/dropdown + progress/divider/alert + tabs/accordion + breadcrumb + pagination 六批，另交 carousel/collapse 等；table 全量交付——列配置/本地远程/分页 wiring/排序/行选择/三态/外观旋钮 + demo 接入）。已完成 43 个组件，
+> M0–M3 基本落地，M4 已交 menu 三件套 + tabs 三件套 + accordion 两件 + breadcrumb 两件 + table 两件，M5 仅文档站；包体积基线 **190.92 kB / gzip 40.16 kB**。
 > 本文是下一阶段的候选规划，按「先还债、再补全、后攻坚」排序，动哪个以当期讨论为准。
 
 ## 现状快照
@@ -12,7 +12,7 @@
 | M1 基础（input/textarea/checkbox/radio/badge/avatar） | 🔶 spinner ✅、tag ✅、progress ✅（P1 第三批）；缺 space |
 | M2 表单系统（form/select/switch/slider/upload + FCCE） | ✅ 完成（date-picker 未做、校验规则面窄） |
 | M3 反馈与浮层（dialog/toast/tooltip/drawer） | 🔶 alert ✅（P1 第三批）、popover/dropdown ✅（P1 第二批，首吃 P0-1 基建）；焦点管理 ✅（P0-1 已做）；divider ✅ |
-| M4 导航与数据展示（menu/tabs/accordion/breadcrumb/table） | 🔶 menu 三件套 ✅、tabs 三件套 ✅、accordion 两件 ✅（P1 第四批）、breadcrumb 两件 ✅（P1 第五批）；缺 table |
+| M4 导航与数据展示（menu/tabs/accordion/breadcrumb/pagination/table） | ✅ menu 三件套 ✅、tabs 三件套 ✅、accordion 两件 ✅（P1 第四批）、breadcrumb 两件 ✅（P1 第五批）、pagination ✅（P1 第六批提前）；table 两件 ✅（M4，列配置/本地远程/分页 wiring/排序/行选择/三态/外观旋钮全量落地 + demo） |
 | M5 工程化 | 🔶 仅文档站；无 CI / 自动化测试 / 发布流程 |
 
 ## P0 · 收尾性技术债（优先，拖越久返工越大）
@@ -55,7 +55,7 @@
 | `x-tabs` ✅ | nav | 已交（P1 第四批）：标签页三件套 x-tabs/x-tab/x-tab-panel，按 value 配对单选；tab 自动挂 slot=tab（同 dropdown-content）、panel 显隐由根挂/摘 hidden；键盘 roving+方向键漫游即时激活、fill 等分；初次协调靠 slotchange（解析期反应队列父先于子，微任务会落空） |
 | `x-accordion` ✅ | nav/layout | 已交（P1 第四批）：x-accordion + x-accordion-item，折叠复用 x-menu-group 的 grid 0fr↔1fr；根协调单开互斥（multiple 可关）+ 派发 x-change，item 可独立使用；程序化改 expanded 不触发互斥/事件 |
 | `x-breadcrumb` ✅ | nav | 已交（P1 第五批）：x-breadcrumb + x-breadcrumb-item 两件套。根单源下沉 `separator`（slash/chevron/none，chevron 复用内部 chevron-right）+ 末项回写 `current`；`max-items` 收纳长路径（首项与末项恒在、中间折成「…」挂到第一个被折叠项、点它全展开并派发 `x-toggle`）；item 写了 `href` 即真链接，点击先派可取消 `x-select`（`preventDefault()` 即换前端路由） |
-| `x-pagination` | nav | 配合未来 table 使用 |
+| `x-pagination` ✅ | nav | 已交（P1 第六批提前，先于 table 交付）：分页独立件，`total`÷`page-size` 算 `pageCount`、`page`（反射）单源，MUI 同款页码省略窗口，可取消 `x-change`（veto 即回退）、程序化写不派发；作未来 x-table 的 `slot="pagination"` 内容源；无头探针 15 项全绿 |
 | `x-popover` / `x-dropdown` ✅ | feedback | 已交（P1 第二批）：新增 `core/anchor.ts` 落位公用（fixed 面板四向/翻转/夹紧），popover 吃 P0-1 焦点陷阱 + Esc 栈，dropdown 继承 popover 只覆盖四旋钮；~~反哺 select 弹层~~ 已评估**不做**（见下方「已评估不做的事」） |
 
 ## 已评估不做的事（留档防反复重提）
@@ -68,11 +68,44 @@
 ## P2 · 攻坚件（先纸面设计、后开发——沿用 x-form「先讨论后写」的成功经验）
 
 ### P2-1 table（todo.md 第 4 条）
-- 全库最复杂组件，动手前先钉死设计决策：
-  - 数据驱动（`columns` + `rows` 属性）还是 slot 驱动（`x-table-column` / `<tr>`）？（库内先例：select 两源并存）
-  - 排序 / 筛选 / 分页：受控 or 非受控？
-  - 固定列、虚拟滚动：建议 v1 不做虚拟滚动（后台千行内可接受），留接口；
-  - 行内编辑依赖 P0-2 校验引擎。
+- 全库最复杂组件，2026-11-20 讨论定稿设计底稿；**同日两项拍板已定**：① 数据驱动、**第一版砍掉声明式兜底**；② **分页独立、x-pagination 提前交付**。据此起工：
+
+- **① 驱动模式（✅ 已拍板）**：数据驱动（`columns × data` 由根生成 thead/tbody 单元格流），
+  **第一版不做声明式兜底**（不注册 x-table-row/x-table-cell，无手写 tr/td 通路），减小首版面积与两套渲染路径的维护面。
+  理由：`load()` 回来数据要能自动填表，只有数据驱动成立。
+  - **`x-table-column` 定为不可见配置件**（field/title/width/align/sortable…），不做渲染件；
+  - **`<table>` 列宽钳制坑**：浏览器原生表格布局要求 thead/tr/td 同在一棵表格，拆进各自 shadow 列宽即散。
+    故根开**单一 shadow**，单元格流由根统一编排（属性直写 + 局部重渲，沿用 x-progress 填充条范式）。
+
+- **② 组件切分（✅ 已拍板）**：对外注册件收敛为 **`x-table` + `x-table-column`** 两件，
+  thead/tbody/tr/td 全部为根内部生成、不对外注册。
+  **`x-table-pagination` 不做**——`x-pagination` 保持独立 nav 件且**提到 table 之前先交付**（P1 第六批提前），
+  table 只开 `slot="pagination"` 挂载点 + 根自动 wiring（page 变更 → 翻页），避免两套分页 API 打架。
+
+- **③ API 面**：
+  - 属性：`data`（行数组，property+信号，不走 attribute，同 x-select.options）、`loading`（反射）、`page-size`、`total`、`row-key`；
+  - 方法：`load(url | (params)=>Promise, params?)`（自动注入 `{page, pageSize, sortBy, sortDir}`，回填 data/total、期间置 loading）、
+    `reload()`、`setData(rows)`、`select(keys)` / `clearSelection()`、`sort(field, dir)`；
+  - 事件：`x-load` / `x-loaded` / **`x-load-error`**（异步 API 错误面别漏）、`x-sort-change`、`x-page-change`、
+    `x-row-click`（detail:{row,index,originalEvent}）、`x-selection-change`；可取消契约沿用 x-close/x-select 惯例。
+
+- **④ 排序 / 筛选 / 分页：受控 or 非受控**（原挂账问题）——建议随 ① 联动：本地数据模式非受控（根内排/内切页），
+  `load()` 远程模式受控（事件发出后由消费者改参数调 `reload()`），两模式行为差异写进头注释。
+
+- **⑤ 版本切分**：
+  - **MVP**：三态（loading / 空数据 / 失败，各开 slot 覆盖）、`sticky` 固定表头（容器内滚动 + max-height）、
+    `stripe` / `bordered` / `density`、单元格 align/wrap/溢出省略、真 `<table>` 语义 + `aria-sort`；
+  - **第二批**：行选择（单/多选 + `row-key` 跨页保持）、本地/远程排序、分页 wiring（依赖 x-pagination 先交付）；
+  - **暂缓留档**：列宽拖拽、固定列、树形展开、行内编辑（依赖 P0-2 校验引擎已具备）、虚拟滚动（后台千行内可接受，留接口）、列显隐配置器、声明式兜底（本次砍掉，未来有真实需求再评估）。
+
+- **⑥ 分批落地进度（均 tsc+build 全绿 + 无头 CDP 探针）**：新建 `src/components/table/`（`x-table.ts`/`x-table.css`/`x-table-column.ts`/`x-table-column.css`/`index.ts`），已接入 `categories/nav`。
+  - **列属性面（2026-11-20 首批）**：`x-table-column` 不可见配置件——`field`（支持 `a.b.c` 点路径）/`title`/`width`（纯数字补 px，`cssWidth` 归一）/`align`（反射）/`sortable`（反射，仅置开关+aria-sort）/`visible`（反射）；非观察 `formatter(value,row,index)=>string`；只读 `valueOf/textOf/cssWidth`；`:host display:none`，变更轻推内部 `x-table-column-change`。
+  - **根骨架（首批）**：单一 shadow 内**命令式**建 thead/tbody（模板引擎无迭代指令，同 x-select.__populate）；`data` 为非观察数组字段（不走 attribute，免被 String化）；列认领走 `slotchange` + 子件轻推双通道（规避解析期父先于子升级时序坑，同 x-tabs）。
+  - **load/reload + 分页 wiring（2026-11-20 第二批，探针 23 项全绿）**：本地/远程双模式（`data=` 本地内切、`load()` 远程受控，后写接管）；`load(url|fn, params?)` 自动注入 `{page,pageSize,sortBy,sortDir}`、回填 rows/total（`pickRows/pickTotal` 兼容 rows|items|data|list + total|count）、`reload()` 保页重取；`__seq` 防翻页竞态；事件 `x-load`(cancelable)/`x-loaded`/`x-load-error`/`x-page-change`(cancelable)；**失败/取消保留旧视图**（`__remote` 只在取数成功那刻切）；分页 wiring 靠 `slot=pagination` 的 `slotchange` 认领 x-pagination，单向下发 total/pageSize/page（程序化写不回环）、接住 `x-change` 转表层可取消 `x-page-change`（veto 即 snap 回），`has-pagination` 宿主标记驱页脚排版。
+  - **排序行为（2026-11-20 第三批，探针 32 项全绿）**：`sortBy`/`sortDir` 升为反射属性（''=未排序）；可排序表头经委派（常驻 thead 接 click/keydown，th 每次重建免重绑）循环 none→asc→desc→none；本地用 `cmpVal`（空值垫底、皆数字按数值、否则中文+`numeric:true` 感知字符串）排全量后切页；远程置入 sortBy/sortDir 且回第 1 页后 `__fetch`；表头渲染 aria-sort/data-sort(驱 CSS 箭头)/tabIndex；事件 `x-sort`（cancelable，veto 即不改状态）。
+  - **三态 + 外观旋钮（2026-11-20 第四批）**：三态——`loading`（绝对浮层叠 spinner 于当前数据上）/空态/`error`（文档流占位，`load` 失败置真、下次取数自动清）各带缺省面板 + `slot=loading/empty/error` 富覆盖（`toggleAttribute('hidden')` 路由）；外观——`stripe`（`:nth-child(even)`）/`bordered`（th/td 全网格）/`density=default|compact|loose`（改 padding）/`sticky`（`.thead th position:sticky`）均为反射属性驱 CSS；`:host` 改 flex 列 + `.scroll` flex 项（`min-height:0`）使宿主限高时 sticky 可滚。
+  - **行选择（2026-11-20 第五批，探针 52 项全绿）**：`selection=none|single|multiple` + `row-key`（支持点路径，`__key` 定行身份）均反射；`__selected:Set` 存选中键，multiple 表头全选列带 indeterminate、single 每行 radio（shape=circle）；选择控件（`x-checkbox`，`pointer-events:none`，不 import 对方模块走 `CheckboxLike` 结构接口），点整行即选无双触发；`row-key` 给定则选中跨页/跨重取保持；`selectedRows/selectedKeys` 只读 getter + `clearSelection()/selectRows()`（均不派发）；事件 `x-selection-change`（cancelable，veto 即回退）。
+  - **demo 接入（2026-11-20）**：新建 `demo-vue/src/pages/Table.vue`（基础/分页排序/行选择/远程/三态/外观六例 + API 表）与 `Pagination.vue`（六例），`menu.ts` 将 pagination 入 nav、新增 data 组装 table；构后 dist-demo-vue CDP 烟雾两页零运行时报错、行选择交互 P2-1 全链路验收。
 
 ### P2-2 date-picker（todo.md 第 5 条）
 - 结论倾向：**短期包原生 `input[type=date]`**——零体积、键盘 / 本地化 / 无障碍全白送，

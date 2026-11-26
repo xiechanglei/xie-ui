@@ -31,6 +31,7 @@ export default defineConfig({
     },
   },
   server: {
+    host:"0.0.0.0",
     fs: { allow: [projectRoot] },
     // 别名吃库源码：把 src 纳入监听，改组件即 HMR（node_modules 仍忽略）
     watch: { ignored: ['**/node_modules/**'] },

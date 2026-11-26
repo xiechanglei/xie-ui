@@ -1,6 +1,6 @@
 {
   "name": "@xie-work/xie-ui",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "一个简单的ui库，基于web component实现",
   "type": "module",
   "access": "public",

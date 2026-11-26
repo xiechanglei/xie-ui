@@ -1,0 +1,5 @@
+/* x-table-column —— 不可见配置件。只承载列元数据，自身绝不参与布局：
+   无论挂在 x-table 内还是误放到别处，都渲染为空（display:none），由根件读取其属性编排单元格流。 */
+:host {
+  display: none;
+}

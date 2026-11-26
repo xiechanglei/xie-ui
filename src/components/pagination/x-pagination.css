@@ -1,0 +1,122 @@
+/* x-pagination —— 分页条。观感对齐 FlyonUI/daisyUI 口径：三档 variant（text 无框 ghost（缺省）/ soft 淡底簇 / outline 描边），
+   由宿主反射属性 + 局部变量 --_pg-* 驱动（基座即 text 档，soft/outline 只改变量与描边，按钮骨架零分叉）。
+   当前页：text/outline 实底主色（沿用 x-button solid 口径），soft 主色 soft 底 + 主色字。
+   size 走宿主局部变量分档（缺省 md 不反射，基座兜底；sm/lg 由 :host([size=..]) 覆盖）。 */
+:host {
+  display: inline-flex;
+  font-family: var(--xie-font-family);
+  color: var(--xie-color-fg);
+  --_pg-h: 34px;
+  --_pg-fs: var(--xie-font-size-md);
+  /* 小方块之间的孔隙：留一点呼吸（比 space-1 略宽、不到 space-2），让每格独立可辨 */
+  --_pg-gap: 6px;
+  /* 变体旋钮：缺省 text——无框 ghost，悬停/选中才上色 */
+  --_pg-bg: transparent;
+  --_pg-bg-hover: color-mix(in srgb, var(--xie-color-fg) 7%, transparent);
+  --_pg-active-bg: var(--xie-color-primary);
+  --_pg-active-fg: var(--xie-color-primary-fg);
+}
+:host([hidden]) {
+  display: none;
+}
+/* 单页且未 always-visible：整条收起（attribute 由组件 __sync 切换） */
+:host([sparse]) {
+  display: none;
+}
+:host([size="sm"]) {
+  --_pg-h: 28px;
+  --_pg-fs: var(--xie-font-size-sm);
+}
+:host([size="lg"]) {
+  --_pg-h: 40px;
+  --_pg-fs: var(--xie-font-size-lg);
+}
+
+/* soft：每格铺淡底成簇，当前页换主色 soft（FlyonUI btn-soft + text-bg-soft-primary 口径） */
+:host([variant="soft"]) {
+  --_pg-bg: color-mix(in srgb, var(--xie-color-fg) 6%, transparent);
+  --_pg-bg-hover: color-mix(in srgb, var(--xie-color-fg) 11%, transparent);
+  --_pg-active-bg: var(--xie-color-primary-soft);
+  --_pg-active-fg: var(--xie-color-primary);
+}
+
+.pg {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--_pg-gap);
+}
+
+/* 页码方块装在内层 .pages 里（命令式 append、无空白文本节点）——gap 必须落在这层才吃得到，
+   否则各格 inline-flex 紧贴；外层 .pg 的 gap 只管 prev/pages/next 三段 */
+.pages {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--_pg-gap);
+}
+
+.step,
+.page {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--_pg-h);
+  height: var(--_pg-h);
+  padding: 0 var(--xie-space-1);
+  font: inherit;
+  font-size: var(--_pg-fs);
+  line-height: 1;
+  color: var(--xie-color-fg);
+  background: var(--_pg-bg);
+  /* 基座恒带 1px 透明边占位：outline 档只换色，各档钮高宽严格一致 */
+  border: 1px solid transparent;
+  border-radius: var(--xie-radius-md);
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+:host([variant="outline"]) .step,
+:host([variant="outline"]) .page {
+  border-color: var(--xie-color-border);
+  --_pg-bg-hover: var(--xie-color-surface);
+}
+
+.step:hover:not([disabled]),
+.page:hover:not([active]) {
+  background: var(--_pg-bg-hover);
+}
+
+.step:focus-visible,
+.page:focus-visible {
+  outline: 2px solid var(--xie-color-primary);
+  outline-offset: 1px;
+}
+
+/* 当前页：text/outline 实底主色，soft 主色 soft 底（均经 --_pg-active-* 旋钮） */
+.page[active] {
+  color: var(--_pg-active-fg);
+  background: var(--_pg-active-bg);
+  border-color: var(--_pg-active-bg);
+  font-weight: 600;
+}
+
+.step[disabled],
+:host([disabled]) .step,
+:host([disabled]) .page {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+:host([disabled]) .page[active] {
+  opacity: 0.45;
+}
+
+.ellipsis {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: calc(var(--_pg-h) - 8px);
+  height: var(--_pg-h);
+  color: var(--xie-color-muted);
+  user-select: none;
+}

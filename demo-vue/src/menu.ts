@@ -81,6 +81,14 @@ export const MENU: MenuGroup[] = [
       { id: 'collapse', label: 'Collapse 折叠区域', tag: 'x-collapse', status: 'done' },
       { id: 'breadcrumb', label: 'Breadcrumb 面包屑', tag: 'x-breadcrumb', status: 'done' },
       { id: 'carousel', label: 'Carousel 轮播图', tag: 'x-carousel', status: 'done' },
+      { id: 'pagination', label: 'Pagination 分页', tag: 'x-pagination', status: 'done' },
+    ],
+  },
+  {
+    id: 'data',
+    label: '数据展示',
+    items: [
+      { id: 'table', label: 'Table 数据表格', tag: 'x-table', status: 'done' },
     ],
   },
   {

@@ -2,7 +2,7 @@
 
 基于原生 Web Components 实现的 UI 组件库，零框架依赖，可在任意框架或裸 HTML 中使用。
 
-> 当前进度：**M0–M3 已基本落地**（42 个组件，覆盖基础/布局/表单/导航/反馈五分类，P1 已交 spinner/tag、popover/dropdown、progress/divider/alert、tabs/accordion、breadcrumb 五批），M4 进行中（已交付 menu 三件套 + tabs/accordion/breadcrumb），M5 工程化仅文档站。
+> 当前进度：**M0–M3 已基本落地**（43 个组件，覆盖基础/布局/表单/导航/反馈五分类，P1 已交 spinner/tag、popover/dropdown、progress/divider/alert、tabs/accordion、breadcrumb、pagination 六批），M4 进行中（已交付 menu 三件套 + tabs/accordion/breadcrumb/carousel/pagination + table（列配置/本地远程/分页 wiring/排序/行选择/三态/外观旋钮全量落地，demo 已接入）），M5 工程化仅文档站。
 > 全局架构与规划设计见 [design.md](./design.md)，下一阶段优先序与决策倾向见 [plan.md](./plan.md)。
 
 ## 特性
@@ -12,25 +12,6 @@
 - 统一的设计令牌（CSS Custom Properties），内置 light / dark 主题
 - 统一的属性、事件、插槽、a11y 规范
 - **入口只做注册**：`import` 一次即可直接用标签，无需具名导入任何组件
-
-## 安装
-
-> 📦 **尚未发布到 npm**（规划 P3：P0 技术债清理 + 部分 P1 完成后发第一个 beta）。当前接入方式：本地构建后通过 npm `file:` 协议或 `npm link` 引用。
-
-```bash
-# 仓库内构建产物
-yarn build
-
-# 消费项目本地引用（二选一）
-yarn add file:/path/to/xie-ui
-npm link ./path/to/xie-ui   # 开发调试期
-```
-
-发布后可直接：
-
-```bash
-yarn add @xie-work/xie-ui
-```
 
 ## 引入方式
 
@@ -45,7 +26,7 @@ import '@xie-work/xie-ui';
 ### 2. 浏览器直接通过 `<script type="module">` 引入
 
 ```html
-<script type="module" src="https://unpkg.com/@xie-work/xie-ui/dist/index.js"></script>
+<script type="module" src="https://unpkg.com/@xie-work/xie-ui@0.1.0/dist/index.js"></script>
 <x-button variant="solid">确定</x-button>
 ```
 
@@ -184,6 +165,7 @@ template: {
 | Collapse | `<x-collapse>` | ✅ 已交付（P1，折叠区域：「触发钮 + 可折叠内容」的独立自由片段，与 accordion-item 分工——item 是自带分隔线、可被根收编单开互斥的「面板行」，本件容器不表态（无框无底零留白，外观交消费方/x-box 自理）不与任何根协调；折叠动画同走 grid `0fr↔1fr` 高度自适应（三层结构沿用 accordion 防坑结论）；`open`（反射）写它即开合，`label` 快捷 / `slot=trigger` 自定义两段式；`placement` top/bottom——bottom 把钮缀到内容尾部即「展开全文/Read more」形态（column-reverse 只翻视觉序，DOM/朗读序不变）；用户点钮派发 `x-change`（detail:{open}，程序化写不派发）、`toggle(force?)`；钮默认轻呈现（链接感文本+尖角，展开旋转 180°）；aria-expanded/controls + role=region，reduced-motion 瞬变） |
 | Breadcrumb | `<x-breadcrumb>` + `<x-breadcrumb-item>` | ✅ 已交付（P1，面包屑：根单源下沉 `separator`（slash/chevron/none，chevron 吃内部已登记图标）并把末项回写 `current`（不可点 + `aria-current=page`）；`max-items` 收纳过长路径——首项与末项恒在、中间折成「…」挂到第一个被折叠项上，点它全展开并派发 `x-toggle`（「…」不占格，至少能合并两项才折）；`size` 只下发字号与间距；item 写了 `href` 即真链接（右键/新标签页等原生能力都在），点击先派发可取消 `x-select`（detail:{href,text}）——`preventDefault()` 即换前端路由，不写 href 退为占位锚（链接与文本共用一个 `<a>`，靠 href 有无可点，免拆二选一也不会出现两个无名 slot）；`nav` 地标 + role=list/listitem，格内文字单行不折字） |
 | Carousel | `<x-carousel>` + `<x-carousel-item>` | ✅ 已交付（P1，轮播图：实现走**原生 scroll-snap**（滑轨 overflow-x:auto + 每张自声明 flex:0 0 100%，拖拽/触控板/惯性全免费，JS 只做翻页协调）；`value` 当前张序（不反射，写它即滚向该张，静态 attribute 也生效）；`loop` 无限滚动（首尾克隆哨兵 data-clone 不计张数，环绕/拖过端点都只挪一步、落定同位瞬移真张，哨兵 aria-hidden+inert；关则端点箭头置灰、自动播放停）；每张 `scroll-snap-stop:always` 快速甩动逐站停靠不跳张；`interval` 自动播放 ms（悬停/聚焦内部/页签隐藏暂停，移开恢复）；`arrows` 左右圆钮（缺省开，Boolean 缺省真值不落 attribute 故不反射、镜像成宿主 no-arrows 假标记供 CSS 消费——tabs 同款坑）；`indicator` dot/line/none；`next()/prev()/goTo(i)`；落定优先 scrollend（老浏览器退回 120ms debounce）取整回写并统一派发 `x-change`（拖拽/按钮/自动/程序化同一条路径）；无障碍全套（region+carousel 描述、每张自动「第 n 张共 m 张」、指示钮 aria-current）；reduced-motion 切张瞬移；高度由消费方给或张内容撑开；键盘不截←→防误伤张内横向内容；part=track/prev/next/indicators） |
+| Pagination | `<x-pagination>` | ✅ 已交付（P1，分页独立件（为未来 x-table 的 `slot="pagination"` 内容源）：`total`÷`page-size` 内部算 `pageCount`，`page`（反射）单源；页码省略走 MUI 同款窗口算法（首尾恒在、当前页摆 `sibling-count` 格、够不着填「…」）；首/末页时上一步/下一步自动禁用，单页默认整体隐藏（`always-visible` 强常驻）；观感对齐 FlyonUI/daisyUI 口径：`variant` 三档 text 无框 ghost（缺省，悬停才上色、当前页实底主色）/ soft 淡底簇（当前页主色 soft）/ outline 描边；点页码/翻页派发可取消 `x-change`（detail:{page,pageSize,pageCount}，`preventDefault()` 即 page 回退），程序化写 page 只同步不派发避回环（x-tabs 同口径）；`next()/prev()`；`size` sm/md/lg 走宿主局部变量；当前页 `aria-current=page`、首/末双箭头暂不做（注册表无 chevrons-left，按「图标只收库内实际用到的」不新增）；part=nav/pages/prev/next/page/ellipsis |
 | Drawer | `<x-drawer>` + `<x-drawer-header>` / `<x-drawer-footer>` | ✅ 已交付（M0；快捷用法只给 `title`/`subtitle` 即自动生成带关闭按钮的头部（显式 header 时让位），footer 自动贴底、按钮写 `command="close"` 即可关本抽屉；与内容无分隔线；Esc 走与对话框共享的浮层栈，只关最上层） |
 | ThemePanel | `<x-theme-panel>` | ✅ 已交付（M0，基于抽屉的右侧设置面板） |
 | Icon | `<x-icon>` | ✅ 已交付（M0，仅收录本库内部组件实际使用的图标，不派生更多） |
@@ -217,7 +199,7 @@ template: {
 | Tooltip | `<x-tooltip>` | ✅ 已交付（M0，文字提示：包裹触发内容（同 x-badge 锚定态的包裹结构）、悬停/聚焦弹一枚深色小气泡；`content` 纯文本（空则不弹）、`placement` 四向、`delay` 显示延时（默认 150ms）、`open` 强制常开；气泡 `pointer-events:none` 不拦操作、shadow 内 absolute 定位（会被祖先 overflow 裁剪、与 x-select 同取舍）；反色实底随主题联动） |
 | Popover | `<x-popover>` | ✅ 已交付（P1，气泡卡片：包裹结构（默认插槽触发件 + `slot=content` 面板内容），面板为 shadow 内 `position:fixed` 实底卡片（不受祖先 overflow 裁剪），坐标由 `core/anchor.ts` 按 `placement` 四向算出（主轴空间不足自动翻转、交叉轴居中后视口夹紧）；`trigger` click/hover（hover 移开 150ms 延时收、不设陷阱）；click 模式吃 P0-1 基建：打开即聚焦、Tab 锁面板内、关闭归还来源，Esc 走全局浮层栈只关最上层，面板外 pointerdown 即关；滚动/缩放跟随重定位；`show()/hide()/toggle()` 与反射 `open` 等价；认领 `close` 命令） |
 | Dropdown | `<x-dropdown>` + `<x-dropdown-content>` | ✅ 已交付（P1，下拉菜单：x-popover 的菜单化子类（只覆盖四个旋钮：起边对齐、面板 minWidth 跟触发件宽、点内容行即关、haspopup=menu），开合/Esc 栈/外部点关/焦点归还/fixed 落位零重复实现；菜单行用配套部件 `<x-dropdown-content>` 归组（自动挂 slot="content"、默认纵排铺满，行与触发件不再平铺成兄弟；轻量也可直接多元素挂 slot="content"），点行派发 `x-select`（detail:{item} = 被点的行）；超高 320px 滚动） |
-| Table | `<x-table>` | 📋 规划中（M4，动手前先纸面钉死 API 面：数据驱动 vs slot 驱动、受控性、行内编辑依赖校验引擎，见 [plan.md](./plan.md)） |
+| Table | `<x-table>` + `<x-table-column>` | ✅ 已交付（M4，数据驱动：`x-table-column`（不可见配置件：field支持a.b.c点路径/title/width/align/sortable/visible + `formatter`）声明列、`data` 喂行，根在单一 shadow 内命令式交叉渲染 thead/tbody；**本地/远程双模式**——`data=` 本地内切页、`load(url|fn, params?)` 远程受控（自动注入 page/pageSize/sort 参数、回填 rows/total、`reload()` 保页重取、`__seq` 防翻页竞态、失败/取消保留旧视图）；事件 `x-load`(可取消)/`x-loaded`/`x-load-error`/`x-page-change`(可取消)/`x-sort`(可取消)/`x-selection-change`(可取消)；**分页 wiring**——放 `<x-pagination slot="pagination">` 即自动双向接线（单向下发 total/pageSize/page、接住翻页转可取消 `x-page-change`）；**排序**——`x-table-column sortable` 表头点击/键盘循环 none→asc→desc、`sortBy/sortDir` 反射，本地排全量再切页、远程注入参数重取；**行选择**——`selection=single|multiple` 自动追加选择列（`x-checkbox`，控件 pointer-events:none 点整行即选）、`row-key` 定身份令选中跨页/跨重取保持、`selectedRows/selectedKeys` 只读 + `clearSelection()/selectRows()`（均不派发）；**三态**——`loading` 叠 spinner 浮层、`error` 失败态（保留旧数据不清屏）、空态，各可投 `slot=loading/empty/error` 自定义面板；**外观旋钮**——`stripe` 斑马纹/`bordered` 全网格/`density=default|compact|loose` 行高密度/`sticky` 固定表头（:host flex 列 + .scroll flex 项，宿主限高即吸附可滚），纯 CSS 反射属性驱动） |
 
 > 完整路线图见 [design.md](./design.md#7-组件路线图分期)，下一阶段优先序与决策倾向见 [plan.md](./plan.md)。
 

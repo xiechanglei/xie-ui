@@ -1,0 +1,206 @@
+/* x-table —— 数据表格根壳。单元格（th/td）在单一 shadow 内命令式生成，样式集中于此。
+   外观全部吃令牌：描边 --xie-color-border、表头底 --xie-color-surface、正文 --xie-color-fg、
+   次要 --xie-color-muted、主色 --xie-color-primary(+soft)、内距 --xie-space-*、字号 --xie-font-size-md、圆角 --xie-radius。
+   stripe/bordered/density/sticky 为纯 CSS 旋钮，由宿主反射属性驱动（见文件末「外观旋钮」段）。 */
+:host {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  /* 默认充满父元素宽：块级流里 width:auto 本已撑满，但作 flex/grid 行向子项时会缩成内容宽
+     （同 x-carousel 惯例显式写 100%；flex-shrink 缺省为 1，同排多件时仍按比例让位不溢出） */
+  width: 100%;
+  font-family: var(--xie-font-family);
+  font-size: var(--xie-font-size-md);
+  color: var(--xie-color-fg);
+}
+:host([hidden]) {
+  display: none;
+}
+
+/* 滚动容器：作为 flex 列的主项撑满宿主高度（宿主给高度才可滚、sticky 表头才生效；否则按内容高） */
+.scroll {
+  position: relative;
+  overflow: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  border-radius: var(--xie-radius);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  border-spacing: 0;
+  text-align: left;
+}
+
+/* 列配置件的默认 slot：子件本身 display:none，这里再兜一层防布局影响 */
+.columns {
+  display: none;
+}
+
+th,
+td {
+  padding: var(--xie-space-3);
+  border-bottom: 1px solid var(--xie-color-border);
+  text-align: inherit;
+  vertical-align: middle;
+}
+
+.thead th {
+  font-weight: 600;
+  color: var(--xie-color-muted);
+  background: var(--xie-color-surface);
+  white-space: nowrap;
+  user-select: none;
+}
+
+/* 可排序列表头：指针 + 右侧箭头占位，data-sort 驱方向（asc/desc 高亮、'' 中性） */
+.thead th[data-sortable] {
+  cursor: pointer;
+  position: relative;
+  padding-right: calc(var(--xie-space-3) + 14px);
+}
+.thead th[data-sortable]:hover {
+  color: var(--xie-color-fg);
+}
+.thead th[data-sortable]:focus-visible {
+  outline: 2px solid var(--xie-color-primary);
+  outline-offset: -2px;
+}
+.thead th[data-sortable]::after {
+  content: '\2195'; /* ↕ 中性 */
+  position: absolute;
+  right: var(--xie-space-3);
+  opacity: 0.4;
+  font-size: 0.85em;
+}
+.thead th[data-sort="asc"]::after {
+  content: '\2191'; /* ↑ */
+  opacity: 1;
+  color: var(--xie-color-primary);
+}
+.thead th[data-sort="desc"]::after {
+  content: '\2193'; /* ↓ */
+  opacity: 1;
+  color: var(--xie-color-primary);
+}
+
+.tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* ── 行选择：整行可点、选择控件居中收窄；控件仅指示（pointer-events 关，点由行/表头统一处理）── */
+:host([selection="single"]) .tbody tr,
+:host([selection="multiple"]) .tbody tr {
+  cursor: pointer;
+}
+.col-select,
+.cell-select {
+  width: 44px;
+  text-align: center;
+}
+.col-select {
+  padding-left: var(--xie-space-3);
+  padding-right: 0;
+}
+.cell-select {
+  padding-left: var(--xie-space-3);
+  padding-right: 0;
+}
+.col-select x-checkbox,
+.cell-select x-checkbox {
+  pointer-events: none;
+  vertical-align: middle;
+}
+/* 选中行淡主色底（在斑马纹之上） */
+.tbody tr[data-selected] {
+  background: var(--xie-color-primary-soft);
+}
+
+/* ── 三态覆盖：loading 为浮层（叠在当前数据上），empty/error 走文档流（表体无行时占位）── */
+.state-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--xie-space-2);
+  z-index: 2;
+  color: var(--xie-color-muted);
+  background: color-mix(in srgb, var(--xie-color-surface) 55%, transparent);
+}
+.state-empty,
+.state-error {
+  padding: var(--xie-space-5) var(--xie-space-3);
+  text-align: center;
+  color: var(--xie-color-muted);
+}
+.state-error {
+  color: var(--xie-color-danger);
+}
+.state-default {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--xie-space-2);
+}
+.state-loading[hidden],
+.state-empty[hidden],
+.state-error[hidden] {
+  display: none;
+}
+
+/* 页脚挂载点：内含恒在的 <slot name=pagination>，无分页时若铺常驻内距会留幽灵间距，
+   故排版只在宿主 has-pagination 标记（组件按是否分发到 x-pagination 切该标记）下生效 */
+.footer {
+  display: block;
+}
+:host([has-pagination]) .footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: var(--xie-space-3);
+}
+
+/* loading 期间压暗表体（浮层 spinner 叠在其上），不拦截滚动 */
+:host([loading]) .tbody {
+  opacity: 0.5;
+}
+
+/* ── 外观旋钮（反射属性驱动，纯 CSS）─────────────────────────────────────── */
+
+/* 斑马纹：偶数行浅底（选中行仍走上面的主色 soft，优先级更高因同权重靠后声明） */
+:host([stripe]) .tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--xie-color-fg) 4%, transparent);
+}
+:host([stripe]) .tbody tr[data-selected] {
+  background: var(--xie-color-primary-soft);
+}
+
+/* 全网格描边：外框 + 每格四边（覆盖默认仅底边） */
+:host([bordered]) .table {
+  border: 1px solid var(--xie-color-border);
+}
+:host([bordered]) th,
+:host([bordered]) td {
+  border: 1px solid var(--xie-color-border);
+}
+:host([bordered]) .tbody tr:last-child td {
+  border-bottom: 1px solid var(--xie-color-border);
+}
+
+/* 固定表头：thead th 吸附滚动容器顶（宿主需给 .scroll/表格外层高度，否则无滚动即无效果） */
+:host([sticky]) .thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+/* 行高密度：compact 收内距、loose 放内距（default 用 th/td 基准 --xie-space-3） */
+:host([density="compact"]) th,
+:host([density="compact"]) td {
+  padding: var(--xie-space-1) var(--xie-space-2);
+}
+:host([density="loose"]) th,
+:host([density="loose"]) td {
+  padding: var(--xie-space-4) var(--xie-space-3);
+}

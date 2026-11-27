@@ -1,12 +1,22 @@
 /* x-table —— 数据表格根壳。单元格（th/td）在单一 shadow 内命令式生成，样式集中于此。
-   外观全部吃令牌：描边 --xie-color-border、表头底 --xie-color-surface、正文 --xie-color-fg、
-   次要 --xie-color-muted、主色 --xie-color-primary(+soft)、内距 --xie-space-*、字号 --xie-font-size-md、圆角 --xie-radius。
-   stripe/bordered/density/sticky 为纯 CSS 旋钮，由宿主反射属性驱动（见文件末「外观旋钮」段）。 */
+   观感基调：简约白底卡片——外框 + 内边距常驻，表头大字加粗无底色带，正文小字，
+   行与行默认虚线分隔（bordered 仅把行间虚线切实线），悬停行浅底反馈；斑马纹已取消。
+   外观全部吃令牌：描边 --xie-color-border、悬停底 --xie-color-surface、表头底 --xie-color-bg、
+   正文 --xie-color-fg、主色 --xie-color-primary(+soft)、内距 --xie-space-*、字号 sm/md/lg、圆角 --xie-radius。
+   bordered/density/sticky 为纯 CSS 旋钮，由宿主反射属性驱动（见文件末「外观旋钮」段）。 */
 :host {
   position: relative;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
+  /* 常驻外框画在宿主而非 .scroll：页脚（分页 slot）与表体共享同一边框，都住在卡片内；
+     圆角 min 封顶：主题全局 radius 滑到 full 时表格不至于变成胶囊（容器越大圆角应越受限） */
+  border: 1px solid var(--xie-color-border);
+  border-radius: min(var(--xie-radius), var(--xie-space-4));
+  overflow: hidden;
+  /* 单元格基准内距走变量：density 旋钮只改变量，边缘格的「容器内边距」叠加自动跟随 */
+  --_tbl-pad-x: var(--xie-space-4);
+  --_tbl-pad-y: var(--xie-space-4);
   /* 默认充满父元素宽：块级流里 width:auto 本已撑满，但作 flex/grid 行向子项时会缩成内容宽
      （同 x-carousel 惯例显式写 100%；flex-shrink 缺省为 1，同排多件时仍按比例让位不溢出） */
   width: 100%;
@@ -18,18 +28,22 @@
   display: none;
 }
 
-/* 滚动容器：作为 flex 列的主项撑满宿主高度（宿主给高度才可滚、sticky 表头才生效；否则按内容高） */
+/* 滚动容器：作为 flex 列的主项撑满宿主高度（宿主给高度才可滚、sticky 表头才生效；否则按内容高）。
+   外框/圆角在 :host；内边距绝不能写在这里——sticky 表头吸附于内容盒边缘，容器 padding 带会变成
+   行内容从表头上方穿过的通道；卡片式呼吸区改由边缘格 padding 叠加模拟（见下「内边距」段） */
 .scroll {
   position: relative;
   overflow: auto;
   flex: 1 1 auto;
   min-height: 0;
-  border-radius: var(--xie-radius);
+  box-sizing: border-box;
 }
 
 .table {
   width: 100%;
-  border-collapse: collapse;
+  /* separate + 零间距：collapse 模式下单元格边框画在独立层，sticky 表头滚动时会被行分隔线盖过；
+     改 separate 后边框归属各格，表头实底 + z-index 才能完整压住滚过的内容（视觉零差异） */
+  border-collapse: separate;
   border-spacing: 0;
   text-align: left;
 }
@@ -41,53 +55,74 @@
 
 th,
 td {
-  padding: var(--xie-space-3);
+  padding: var(--_tbl-pad-y) var(--_tbl-pad-x);
   border-bottom: 1px solid var(--xie-color-border);
   text-align: inherit;
   vertical-align: middle;
 }
 
+/* 内边距（卡片呼吸区）：用边缘格 padding 叠加模拟，不碰滚动容器自身（保 sticky 无穿透） */
 .thead th {
+  padding-top: calc(var(--_tbl-pad-y) + var(--xie-space-3));
+}
+.thead th:first-child,
+.tbody td:first-child {
+  padding-left: calc(var(--_tbl-pad-x) + var(--xie-space-4));
+}
+.thead th:last-child,
+.tbody td:last-child {
+  padding-right: calc(var(--_tbl-pad-x) + var(--xie-space-4));
+}
+.tbody tr:last-child td {
+  padding-bottom: calc(var(--_tbl-pad-y) + var(--xie-space-3));
+}
+
+/* 行分隔用虚线（默认）；表头下边仍实线分层，末行无分隔 */
+.tbody tr:last-child td {
+  border-bottom: none;
+}
+/* 表头：大字加粗、无底色带，只靠下边实线与体部分层；底色取页背景令牌，保证 sticky 时行滚过不透字 */
+.thead th {
+  font-size: var(--xie-font-size-lg);
   font-weight: 600;
-  color: var(--xie-color-muted);
-  background: var(--xie-color-surface);
+  color: var(--xie-color-fg);
+  background: var(--xie-color-bg);
   white-space: nowrap;
   user-select: none;
 }
 
-/* 可排序列表头：指针 + 右侧箭头占位，data-sort 驱方向（asc/desc 高亮、'' 中性） */
+/* 正文小字（表头 lg / 内容 sm 双档拉开层次） */
+.tbody td {
+  font-size: var(--xie-font-size-sm);
+  border-bottom-style: dashed;
+}
+
+/* 可排序列表头：指针；方向由内联 x-icon(chevron-down) 旋转表达，data-sort 驱态（asc/desc 主色、'' 中性） */
 .thead th[data-sortable] {
   cursor: pointer;
-  position: relative;
-  padding-right: calc(var(--xie-space-3) + 14px);
 }
 .thead th[data-sortable]:hover {
-  color: var(--xie-color-fg);
+  background: var(--xie-color-surface);
 }
 .thead th[data-sortable]:focus-visible {
   outline: 2px solid var(--xie-color-primary);
   outline-offset: -2px;
 }
-.thead th[data-sortable]::after {
-  content: '\2195'; /* ↕ 中性 */
-  position: absolute;
-  right: var(--xie-space-3);
-  opacity: 0.4;
-  font-size: 0.85em;
+.sort-icon {
+  margin-left: var(--xie-space-1);
+  font-size: 0.8em;
+  color: var(--xie-color-muted);
+  opacity: 0.5;
+  transition: transform 0.15s ease;
 }
-.thead th[data-sort="asc"]::after {
-  content: '\2191'; /* ↑ */
-  opacity: 1;
+.thead th[data-sort="asc"] .sort-icon {
+  transform: rotate(180deg); /* 下箭头翻成向上 */
   color: var(--xie-color-primary);
-}
-.thead th[data-sort="desc"]::after {
-  content: '\2193'; /* ↓ */
   opacity: 1;
-  color: var(--xie-color-primary);
 }
-
-.tbody tr:last-child td {
-  border-bottom: none;
+.thead th[data-sort="desc"] .sort-icon {
+  color: var(--xie-color-primary);
+  opacity: 1;
 }
 
 /* ── 行选择：整行可点、选择控件居中收窄；控件仅指示（pointer-events 关，点由行/表头统一处理）── */
@@ -101,11 +136,11 @@ td {
   text-align: center;
 }
 .col-select {
-  padding-left: var(--xie-space-3);
+  padding-left: var(--xie-space-4);
   padding-right: 0;
 }
 .cell-select {
-  padding-left: var(--xie-space-3);
+  padding-left: var(--xie-space-4);
   padding-right: 0;
 }
 .col-select x-checkbox,
@@ -113,9 +148,16 @@ td {
   pointer-events: none;
   vertical-align: middle;
 }
-/* 选中行淡主色底（在斑马纹之上） */
+/* 选中行淡主色底；悬停再压深一档（后声明+更高权重，盖过下面的普适 hover） */
 .tbody tr[data-selected] {
   background: var(--xie-color-primary-soft);
+}
+/* 行悬停浅底：无 selection 也给出反馈，有 selection 时与整行可点 cursor 配合 */
+.tbody tr:hover {
+  background: var(--xie-color-surface);
+}
+.tbody tr[data-selected]:hover {
+  background: color-mix(in oklab, var(--xie-color-primary-soft), var(--xie-color-primary) 6%);
 }
 
 /* ── 三态覆盖：loading 为浮层（叠在当前数据上），empty/error 走文档流（表体无行时占位）── */
@@ -150,15 +192,18 @@ td {
   display: none;
 }
 
-/* 页脚挂载点：内含恒在的 <slot name=pagination>，无分页时若铺常驻内距会留幽灵间距，
-   故排版只在宿主 has-pagination 标记（组件按是否分发到 x-pagination 切该标记）下生效 */
+/* 页脚挂载点（宿主外框内）：内含恒在的 <slot name=pagination>，无分页时若铺常驻内距会留幽灵间距，
+   故排版只在宿主 has-pagination 标记（组件按是否分发到 x-pagination 切该标记）下生效；
+   左右内距与边缘格叠加的卡片内边距同量级，分页与表体列缘对齐 */
 .footer {
   display: block;
 }
 :host([has-pagination]) .footer {
   display: flex;
   justify-content: flex-end;
-  padding-top: var(--xie-space-3);
+  /* 与表体之间的分层：沿用行间虚线口径，与最后一条数据隔开 */
+  border-top: 1px dashed var(--xie-color-border);
+  padding: var(--xie-space-3) calc(var(--_tbl-pad-x) + var(--xie-space-4));
 }
 
 /* loading 期间压暗表体（浮层 spinner 叠在其上），不拦截滚动 */
@@ -168,24 +213,9 @@ td {
 
 /* ── 外观旋钮（反射属性驱动，纯 CSS）─────────────────────────────────────── */
 
-/* 斑马纹：偶数行浅底（选中行仍走上面的主色 soft，优先级更高因同权重靠后声明） */
-:host([stripe]) .tbody tr:nth-child(even) {
-  background: color-mix(in srgb, var(--xie-color-fg) 4%, transparent);
-}
-:host([stripe]) .tbody tr[data-selected] {
-  background: var(--xie-color-primary-soft);
-}
-
-/* 全网格描边：外框 + 每格四边（覆盖默认仅底边） */
-:host([bordered]) .table {
-  border: 1px solid var(--xie-color-border);
-}
-:host([bordered]) th,
-:host([bordered]) td {
-  border: 1px solid var(--xie-color-border);
-}
-:host([bordered]) .tbody tr:last-child td {
-  border-bottom: 1px solid var(--xie-color-border);
+/* 行间实线：仅把默认的行间虚线分隔升级为实线，其余不动 */
+:host([bordered]) .tbody td {
+  border-bottom-style: solid;
 }
 
 /* 固定表头：thead th 吸附滚动容器顶（宿主需给 .scroll/表格外层高度，否则无滚动即无效果） */
@@ -195,12 +225,12 @@ td {
   z-index: 1;
 }
 
-/* 行高密度：compact 收内距、loose 放内距（default 用 th/td 基准 --xie-space-3） */
-:host([density="compact"]) th,
-:host([density="compact"]) td {
-  padding: var(--xie-space-1) var(--xie-space-2);
+/* 行高密度：compact 收内距、loose 放内距（只改基准变量，边缘格叠加的内边距与排序箭头占位自动跟随） */
+:host([density="compact"]) {
+  --_tbl-pad-x: var(--xie-space-3);
+  --_tbl-pad-y: var(--xie-space-2);
 }
-:host([density="loose"]) th,
-:host([density="loose"]) td {
-  padding: var(--xie-space-4) var(--xie-space-3);
+:host([density="loose"]) {
+  --_tbl-pad-x: var(--xie-space-4);
+  --_tbl-pad-y: var(--xie-space-5);
 }

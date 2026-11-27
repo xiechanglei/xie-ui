@@ -17,7 +17,20 @@
  *
  * 非观察 property（函数/对象不走 attribute，与 x-select.options 同范式）：
  *  - formatter?: (value, row, index) => string   单元格文本格式化（金额/日期/枚举→文案）；
- *              缺省则对 field 原值做字符串化。仅影响文本，不接管整格渲染（富单元格留后续）。
+ *              缺省则对 field 原值做字符串化。仅影响文本，不接管整格渲染。
+ *  - 富单元格（template 通道）：在列内放一个原生 `<template>`，根件每行克隆它作单元格内容，
+ *              支持三种插值：`{{value}}`（本列字段值）、`{{index}}`（行号，当前页内 0 起）、
+ *              `{{row.a.b}}`（行数据点路径）；覆盖文本节点与属性值。模板里的组件标签（如 x-badge）
+ *              会正常升级、吃主题联动。
+ *  - 富单元格（cell 工厂通道，逻辑式）：`cell` 每行调用一次，返回 Node 直接进格、返回字符串走
+ *              textContent、返回 null/undefined 落回 template/formatter。动态逻辑（按值换组件、闭包绑监听）
+ *              走这条；Vue/React 场景用它挂「组件岛」（mount helper 产出真 DOM），配 `cleanup` 回收。
+ *              重建（翻页/排序/换数据）会重复调用，必须是纯工厂、每次返回新节点。
+ *              注：名字是 cell 不是 render——render 已被基类模板方法占用，同名 property 会 shadow 它。
+ *  - 优先级：cell > template > formatter > 原值字符串化。
+ *  - cleanup?: (cell, value, row, index) => void   仅 cell 工厂产出的 Node 格：根件丢弃旧格**前**调用，
+ *              cell 即工厂当初返回的那个 Node；用于卸载组件岛（root.unmount / render(null, container)）防泄漏。
+ *              template/文本格不走 cleanup（DOM 直接回收，无此必要）。
  *
  * 对外只读方法（供 x-table 内部消费，非消费者 API）：
  *  - valueOf(row)         取本列在该行的原始值（走 field 点路径）
@@ -74,6 +87,12 @@ class XTableColumn extends XBaseElement {
   /** 单元格文本格式化（仅 property，函数不上 attribute）；缺省字符串化原值 */
   formatter?: (value: unknown, row: XTableRow, index: number) => string;
 
+  /** 富单元格工厂（cell 通道）：Node 直接进格 / 字符串走 textContent / null|undefined 落回 template/formatter；纯工厂，重建会重复调用 */
+  cell?: (value: unknown, row: XTableRow, index: number) => Node | string | null | undefined;
+
+  /** cell 格回收钩子：根件丢弃旧 cell Node 格前调用；template/文本格不调 */
+  cleanup?: (cell: Node, value: unknown, row: XTableRow, index: number) => void;
+
   constructor() {
     super();
     this.attachShadow({ mode: 'open' });
@@ -118,6 +137,11 @@ class XTableColumn extends XBaseElement {
     if (!w) return '';
     // 纯数字（可含小数）→ 补 px；其余（120px/20%/12rem/auto…）交浏览器解析
     return /^-?\d*\.?\d+$/.test(w) ? `${w}px` : w;
+  }
+
+  /** 富单元格模板（template 通道）：取本列 light DOM 里第一个原生 <template>；无则 null（落回文本口径） */
+  get templateEl(): HTMLTemplateElement | null {
+    return this.querySelector('template');
   }
 }
 

@@ -25,7 +25,9 @@ class XCheckboxItem extends XCheckbox {
           disabled=${this.derive(() => this.disabled)}
           aria-label=${this.derive(() => this.label || undefined)}
           aria-checked=${this.derive(() => (this.indeterminate ? 'mixed' : String(!!this.checked)))}
-        /><span class="mark" part="mark"></span>
+        /><svg class="mark" part="mark" viewBox="0 0 16 16" aria-hidden="true"
+          ><path class="tick" d="M4.3 8.3 6.8 10.8 11.7 5.6"></path
+          ><path class="dash" d="M4.6 8h6.8"></path></svg>
       </span>
       <span class="label" part="label">${this.derive(() => this.label)}</span>
       <slot></slot>

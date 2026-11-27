@@ -1,9 +1,11 @@
 <script setup lang="ts">
 // Table 数据表格：数据驱动（x-table-column 声明列 + data 喂行）。本地/远程双模式、分页 wiring、排序、行选择、三态、外观旋钮一站式。
 // 表格是 Web Component（非 Vue 组件），数据经 x-table 实例的 .data / .load() 命令式喂入，交互由 setup(root) 绑定。
+import { defineComponent, h, onUnmounted, ref } from 'vue';
 import Demo from '../components/Demo.vue';
 import CodeBlock from '../components/CodeBlock.vue';
 import ApiTable from '../components/ApiTable.vue';
+import { mountIsland, unmountIsland } from '../utils/vue-island';
 
 /* ---------- 基础（本地数据） ---------- */
 const BASIC_SOURCE = `<x-table id="tb-basic">
@@ -23,7 +25,7 @@ const setupBasic = (root: HTMLElement) => {
 };
 
 /* ---------- 分页 wiring + 排序 ---------- */
-const PAGESORT_SOURCE = `<x-table id="tb-page" page-size="8" stripe>
+const PAGESORT_SOURCE = `<x-table id="tb-page" page-size="8">
   <x-table-column field="id" title="编号" width="80" sortable></x-table-column>
   <x-table-column field="name" title="商品" sortable></x-table-column>
   <x-table-column field="qty" title="库存" align="right" width="100" sortable></x-table-column>
@@ -102,11 +104,166 @@ const setupTristate = (root: HTMLElement) => {
   bind('ts-clear', () => (t.data = []));
 };
 
+/* ---------- 富单元格（template 通道） ---------- */
+const CELL_SOURCE = `<x-table id="tb-cell" selection="multiple" row-key="name">
+  <x-table-column field="name" title="任务">
+    <template><b>{{value}}</b> <span style="color: var(--xie-color-muted); font-size: 12px">（{{row.dept}}）</span></template>
+  </x-table-column>
+  <x-table-column field="status" title="状态" width="110">
+    <template><x-tag size="sm" color="{{row.tagColor}}">{{value}}</x-tag></template>
+  </x-table-column>
+  <x-table-column field="seq" title="序" width="70" align="center">
+    <template>#{{index}}</template>
+  </x-table-column>
+  <x-table-column title="操作" width="100" align="right">
+    <template><x-button size="sm" variant="ghost" color="danger" data-act="del">删除</x-button></template>
+  </x-table-column>
+</x-table>
+<p id="cell-log" style="font-size: 13px; color: var(--xie-color-muted); margin-top: 8px">点「删除」只触发按钮本身，不会切换所在行的选中（格内交互件豁免）</p>`;
+const setupCell = (root: HTMLElement) => {
+  const t = root.querySelector('#tb-cell') as any;
+  const log = root.querySelector('#cell-log');
+  if (!t || !log) return;
+  t.data = [
+    { name: '发布流水线迁移', dept: '平台组', status: '进行中', tagColor: 'info' },
+    { name: '详情页设计走查', dept: '体验设计', status: '待评审', tagColor: 'warning' },
+    { name: '分页越界修复', dept: '平台组', status: '已解决', tagColor: 'success' },
+    { name: '数据看板原型', dept: '数据智能', status: '未开始', tagColor: 'default' },
+  ];
+  // shadow 内的事件冒泡到宿主时 target 被 retarget，用 composedPath 反查格内按钮
+  t.addEventListener('click', (e: Event) => {
+    const btn = e.composedPath().find((n) => n instanceof Element && n.matches?.('x-button[data-act="del"]'));
+    if (!btn) return;
+    const tr = e.composedPath().find((n) => n instanceof HTMLElement && n.tagName === 'TR') as HTMLElement | undefined;
+    log.textContent = `已点第 ${Number(tr?.dataset.ri ?? -1) + 1} 行的「删除」（行选中态未变）`;
+  });
+};
+
+/* ---------- 富单元格（cell 工厂） ---------- */
+const RENDER_SOURCE = `<x-table id="tb-render" page-size="3">
+  <x-table-column field="host" title="服务器"></x-table-column>
+  <x-table-column field="cpu" title="CPU 负载" width="180"></x-table-column>
+  <x-table-column field="state" title="状态" width="100"></x-table-column>
+  <x-table-column title="操作" width="90" align="right"></x-table-column>
+  <x-pagination slot="pagination"></x-pagination>
+</x-table>
+<p id="render-log" style="font-size: 13px; color: var(--xie-color-muted); margin-top: 8px">现存 cell 格：0</p>`;
+const setupRender = (root: HTMLElement) => {
+  const t = root.querySelector('#tb-render') as any;
+  const log = root.querySelector('#render-log');
+  if (!t || !log) return;
+  let live = 0;
+  const cols = t.querySelectorAll('x-table-column');
+  // CPU 列：cell 工厂拼迷你进度条，颜色按负载切档（纯 DOM，原生场景也能用，但优势在「有逻辑」）
+  cols[1].cell = (v: unknown) => {
+    const n = Number(v) || 0;
+    const wrap = document.createElement('span');
+    wrap.style.cssText = 'display:inline-flex;align-items:center;gap:8px;width:100%';
+    const track = document.createElement('span');
+    track.style.cssText = 'flex:1;height:6px;border-radius:3px;background:var(--xie-color-surface);overflow:hidden;display:inline-block';
+    const bar = document.createElement('span');
+    bar.style.cssText = `display:block;height:100%;width:${n}%;background:var(--xie-color-${n > 80 ? 'danger' : n > 50 ? 'warning' : 'success'})`;
+    track.appendChild(bar);
+    const num = document.createElement('span');
+    num.textContent = n + '%';
+    num.style.cssText = 'font-size:12px;color:var(--xie-color-muted);min-width:36px;text-align:right';
+    wrap.append(track, num);
+    live++;
+    log.textContent = `现存 cell 格：${live}（翻页/换数据时旧格先 cleanup 归零、再重新生成）`;
+    return wrap;
+  };
+  // cleanup 与 cell 成对：重建丢弃旧 CPU 格前回收计数（框架场景这里换成 root.unmount()）
+  cols[1].cleanup = () => {
+    live = Math.max(0, live - 1);
+  };
+  // 状态列：按值动态选组件配色（template 静态插值做不到的那类逻辑）
+  cols[2].cell = (v: unknown) => {
+    const tag = document.createElement('x-tag');
+    tag.size = 'sm';
+    tag.color = v === '在线' ? 'success' : v === '告警' ? 'danger' : 'default';
+    tag.textContent = String(v ?? '');
+    return tag;
+  };
+  // 操作列：cell 工厂直接闭包绑监听（不需 composedPath 反查、不需宿主监听里判源）
+  cols[3].cell = (_v: unknown, row: Record<string, unknown>) => {
+    const btn = document.createElement('x-button');
+    btn.size = 'sm';
+    btn.variant = 'soft';
+    btn.textContent = '重启';
+    btn.addEventListener('click', () => (log.textContent = `已下发重启指令：${String((row as { host: string }).host)}（行选择未开启，点按钮不干扰翻页）`));
+    return btn;
+  };
+  t.data = [
+    { host: 'web-01', cpu: 32, state: '在线' },
+    { host: 'web-02', cpu: 68, state: '在线' },
+    { host: 'db-01', cpu: 91, state: '告警' },
+    { host: 'cache-01', cpu: 12, state: '在线' },
+    { host: 'mq-01', cpu: 55, state: '维护' },
+    { host: 'web-03', cpu: 77, state: '在线' },
+  ];
+};
+
+/* ---------- Vue 组件岛（cell × mount helper） ---------- */
+// 真 Vue 组件：响应式冷却倒计时 + interval；卸载时 onUnmounted 自动清定时器——cleanup 的意义就是触发这条生命周期
+const RetryIsland = defineComponent({
+  props: { host: { type: String, required: true } },
+  setup(props) {
+    const secs = ref(3);
+    const timer = window.setInterval(() => {
+      if (secs.value > 0) {
+        secs.value -= 1;
+        if (secs.value === 0) clearInterval(timer);
+      }
+    }, 1000);
+    onUnmounted(() => clearInterval(timer));
+    // 岛内直接渲染 x-button（Web Component 标签对 Vue 来说就是自定义元素，属性走 property 反射、吃主题联动）
+    return () =>
+      h(
+        'x-button',
+        { size: 'sm', variant: 'soft', color: secs.value > 0 ? 'warning' : 'success', disabled: secs.value > 0 },
+        secs.value > 0 ? `冷却 ${secs.value}s` : `重启 ${props.host}`,
+      );
+  },
+});
+const ISLAND_SOURCE = `<x-table id="tb-island" page-size="3">
+  <x-table-column field="host" title="服务器"></x-table-column>
+  <x-table-column field="job" title="任务"></x-table-column>
+  <x-table-column title="Vue 岛" width="150"></x-table-column>
+  <x-pagination slot="pagination"></x-pagination>
+</x-table>
+<p id="island-log" style="font-size: 13px; color: var(--xie-color-muted); margin-top: 8px">现存 Vue 岛：0</p>`;
+const setupIsland = (root: HTMLElement) => {
+  const tab = root.querySelector('#tb-island') as any;
+  const log = root.querySelector('#island-log');
+  if (!tab || !log) return;
+  let mounted = 0;
+  let unmounted = 0;
+  const cols = tab.querySelectorAll('x-table-column');
+  // 接线就这两行：cell 用 mountIsland 挂 Vue 岛、cleanup 用 unmountIsland 拆岛（胶水见 utils/vue-island.ts）
+  cols[2].cell = (_v: unknown, row: Record<string, unknown>) => {
+    mounted += 1;
+    log.textContent = `现存 Vue 岛：${mounted - unmounted}（累计挂载 ${mounted} / 卸载 ${unmounted}）——先 cleanup 旧岛再挂新岛，不翻倍`;
+    return mountIsland(() => h(RetryIsland, { host: String((row as { host: string }).host) }));
+  };
+  cols[2].cleanup = (cell: Node) => {
+    unmountIsland(cell as HTMLElement);
+    unmounted += 1;
+  };
+  tab.data = [
+    { host: 'web-01', job: '夜间索引重建' },
+    { host: 'web-02', job: '缓存预热' },
+    { host: 'db-01', job: '慢查询巡检' },
+    { host: 'cache-01', job: '碎片整理' },
+    { host: 'mq-01', job: '死信回放' },
+    { host: 'web-03', job: '证书轮换' },
+  ];
+};
+
 /* ---------- 外观旋钮 ---------- */
 const APPEAR_SOURCE = `<div style="display: flex; flex-direction: column; gap: 22px">
   <div>
-    <div id="cap1" style="font-size: 12px; color: var(--xie-color-muted); margin-bottom: 6px">stripe 斑马纹 + bordered 全网格</div>
-    <x-table class="tb-ap" stripe bordered>
+    <div id="cap1" style="font-size: 12px; color: var(--xie-color-muted); margin-bottom: 6px">缺省观感：外框 + 内边距 + 行间虚线，表头大字加粗，悬停行浅底</div>
+    <x-table class="tb-ap">
       <x-table-column field="a" title="项目"></x-table-column>
       <x-table-column field="b" title="数值" align="right" width="90"></x-table-column>
     </x-table>
@@ -147,7 +304,7 @@ const T_PROPS_ROWS = [
   ['error', '错误态（反射）：load 失败置真、下次取数自动清', 'boolean', 'false'],
   ['selection', '选择模式（反射）', "'none' | 'single' | 'multiple'", "'none'"],
   ['row-key', '行唯一键字段（反射，支持点路径）：给定则选中跨页/跨刷新按值身份保持', 'string', "''"],
-  ['stripe / bordered / sticky', '外观开关（反射布尔）：斑马纹 / 全网格 / 固定表头（需宿主限高）', 'boolean', 'false'],
+  ['bordered / sticky', '外观开关（反射布尔）：行间实线（缺省仅外框+行间虚线）/ 固定表头（需宿主限高）', 'boolean', 'false'],
   ['density', '行高密度（反射）', "'default' | 'compact' | 'loose'", "'default'"],
 ];
 const T_METHODS_ROWS = [
@@ -180,6 +337,9 @@ const T_COL_ROWS = [
   ['sortable', '本列可排序（反射）：表头交互 + 参与排序', 'boolean', 'false'],
   ['visible', '本列是否参与渲染（反射）', 'boolean', 'true'],
   ['formatter', '单元格文本格式化 (value,row,index)=>string（仅 property）', 'function', '—'],
+  ['template（子元素）', '富单元格：列内放原生 <template>，每行克隆作整格，支持 {{value}} / {{index}} / {{row.a.b}} 插值（文本+属性），让位于 cell、优先于 formatter；格内交互件点击不触发行选中', '—', '—'],
+  ['cell', '富单元格工厂（仅 property，叫 cell 不叫 render 是为避开基类模板方法）：(value,row,index) => Node｜string｜null；Node 直接进格、字符串走 textContent、null/undefined 落回 template/formatter；动态逻辑与框架组件岛入口，须纯工厂（重建会重复调用）', 'function', '—'],
+  ['cleanup', 'cell 格回收钩子（仅 property）：重建丢弃旧 cell Node 格前、及宿主被移出文档时调用；框架场景在此 unmount 组件岛防泄漏；template/文本格不调', 'function', '—'],
 ];
 </script>
 
@@ -254,14 +414,65 @@ t.data = []; // 触发空态
     />
 
     <Demo
+      title="富单元格（template 通道）"
+      desc="列内放原生 template，每行克隆作单元格：{{value}} / {{index}} / {{row.a.b}} 插值覆盖文本与属性，模板里的 x-tag / x-button 正常升级吃主题；开行选择时点格内按钮不切换选中"
+      :source="CELL_SOURCE"
+      :script='`
+// 声明式：列内 <template> 接管整格，无一行 JS
+// <x-table-column field="status"><template><x-tag color="{{row.tagColor}}">{{value}}</x-tag></template></x-table-column>
+const t = document.querySelector("#tb-cell");
+t.data = rows; // 模板每行重新克隆+插值，翻页/排序后依然成立
+`'
+      :setup="setupCell"
+    />
+
+    <Demo
+      title="富单元格（cell 工厂）"
+      desc="列 property cell 每行调用一次：返回 Node 直接进格、字符串走文本、null 落回 template/formatter；监听可闭包直绑。cleanup 在重建丢弃旧格前回收（框架组件岛 unmount 的家）——翻页看现存计数归零重建"
+      :source="RENDER_SOURCE"
+      :script='`
+const cols = document.querySelectorAll("#tb-render x-table-column");
+cols[1].cell = (v) => { const bar = document.createElement("span"); /* 拼进度条 */ return bar; };
+cols[3].cell = (v, row) => { const b = document.createElement("x-button"); b.onclick = () => reboot(row); return b; };
+cols[3].cleanup = (cell) => { /* Vue/React 场景：root.unmount() 在这 */ };
+// 优先级：cell > template > formatter > 原值
+`'
+      :setup="setupRender"
+    />
+
+    <Demo
+      title="Vue 组件岛（cell × mount helper）"
+      desc="为什么需要这张卡：表格的单元格是 x-table 在自家 shadow DOM 里生成的，Vue 模板编译器伸不进去——想把「你自己的 Vue 组件」放进格子，就得把 VNode 单独挂载成真实 DOM 再交给表格（组件岛）。接线只两行：cell 用 mountIsland 挂岛、cleanup 用 unmountIsland 拆岛（完整源码见下方代码面板，约 20 行可直接拷走）。岛是活的：倒计时是 Vue 响应式，翻页/销毁时定时器随 onUnmounted 自动清理，看下方挂载/卸载计数。注意：其他容器组件（tabs / dialog / accordion 等）走 slot 分发，Vue 组件直接写即可，没有这个问题——完整讲解见「入门 → 在 Vue 中使用」"
+      :source="ISLAND_SOURCE"
+      :script='`
+// ① utils/vue-island.ts —— 全部胶水，不依赖 xie-ui 内部实现，拷进自己项目即用
+import { render as vueRender } from "vue";
+
+export function mountIsland(make) {        // 挂载：返回的容器节点就是要进格子的内容
+  const container = document.createElement("div");
+  vueRender(make(), container);            // Vue 运行时渲染 API：VNode → 任意真实 DOM 容器
+  return container;
+}
+export function unmountIsland(container) { // 卸载：同步触发岛内组件的 onUnmounted
+  vueRender(null, container);
+}
+
+// ② 接线到列：就这两行（RetryIsland 是个普通 Vue 组件：ref 倒计时 + interval，onUnmounted 清定时器）
+cols[2].cell = (v, row) => mountIsland(() => h(RetryIsland, { host: row.host }));
+cols[2].cleanup = (cell) => unmountIsland(cell); // 翻页/换数据/销毁时被表格同步调用
+`'
+      :setup="setupIsland"
+    />
+
+    <Demo
       title="外观旋钮"
-      desc="stripe 斑马纹 / bordered 全网格 / density 行高密度 / sticky 固定表头（宿主限高后可滚）——纯 CSS 反射属性驱动，可自由组合"
+      desc="bordered 行间实线 / density 行高密度 / sticky 固定表头（宿主限高后可滚）——缺省即外框 + 内边距 + 行间虚线 + 悬停浅底（纯 CSS 反射属性驱动，可自由组合）；斑马纹已取消"
       :source="APPEAR_SOURCE"
       :setup="setupAppear"
     />
 
     <h2>设计要点</h2>
-    <p>① <b>单一 shadow</b>：列宽、单元格流都靠浏览器在同一棵 <code>&lt;table&gt;</code> 内计算，拆进各自子件 shadow 会散架，故 thead/tbody/tr/td 一律由根件内部命令式生成（模板引擎无列表迭代指令，同 <code>x-select.__populate</code> 范式）。② <b><code>x-table-column</code> 是不可见配置件</b>：只承载列元数据、不渲染，根件靠 <code>slotchange</code> + 子件轻推内部 <code>x-table-column-change</code> 双通道认领（规避解析期父先于子升级的时序坑）。③ <b>data / 函数不进 static.properties</b>：基类只按 String/Number/Boolean 强转，数组经 attribute 往返必失真，故 <code>data</code> 用普通字段、<code>load</code> 的 <code>source</code>、<code>formatter</code> 均为 property。④ <b>本地/远程互斥</b>：<code>data=</code> 走本地内切、<code>load()</code> 走远程受控，后写接管；<code>__seq</code> 防翻页竞态，失败 / 取消<b>保留旧视图</b>。⑤ <b>分页是独立件</b>：表格只做 wiring、不自造分页——单向下发 <code>total/pageSize/page</code>（程序化写不回环），接住 <code>x-pagination</code> 的 <code>x-change</code> 转表层可取消 <code>x-page-change</code>。⑥ <b>选择靠 row-key 定身份</b>：设了 <code>row-key</code> 才谈得上跨页/跨刷新保持；选择控件 <code>pointer-events:none</code>，点整行即选中、无双触发。</p>
+    <p>① <b>单一 shadow</b>：列宽、单元格流都靠浏览器在同一棵 <code>&lt;table&gt;</code> 内计算，拆进各自子件 shadow 会散架，故 thead/tbody/tr/td 一律由根件内部命令式生成（模板引擎无列表迭代指令，同 <code>x-select.__populate</code> 范式）。② <b><code>x-table-column</code> 是不可见配置件</b>：只承载列元数据、不渲染，根件靠 <code>slotchange</code> + 子件轻推内部 <code>x-table-column-change</code> 双通道认领（规避解析期父先于子升级的时序坑）。③ <b>data / 函数不进 static.properties</b>：基类只按 String/Number/Boolean 强转，数组经 attribute 往返必失真，故 <code>data</code> 用普通字段、<code>load</code> 的 <code>source</code>、<code>formatter</code> 均为 property。④ <b>本地/远程互斥</b>：<code>data=</code> 走本地内切、<code>load()</code> 走远程受控，后写接管；<code>__seq</code> 防翻页竞态，失败 / 取消<b>保留旧视图</b>。⑤ <b>分页是独立件</b>：表格只做 wiring、不自造分页——单向下发 <code>total/pageSize/page</code>（程序化写不回环），接住 <code>x-pagination</code> 的 <code>x-change</code> 转表层可取消 <code>x-page-change</code>。⑥ <b>选择靠 row-key 定身份</b>：设了 <code>row-key</code> 才谈得上跨页/跨刷新保持；选择控件 <code>pointer-events:none</code>，点整行即选中、无双触发。⑦ <b>框架组件岛</b>：Vue/React 的 VNode 进不了表格的 shadow，唯一通路是「挂载成真实 DOM 岛」——<code>cell</code> 工厂里用 mount helper（本 demo 的 <code>utils/vue-island.ts</code>，Vue 侧就是 <code>render(vnode, container)</code> 两行），<code>cleanup</code> 里 unmount；重建先拆旧岛再挂新岛，宿主卸页时全量拆，不泄漏。注意全库只有 x-table 需要这套（其余容器组件走 slot 分发可直接写 Vue 组件），完整讲解见「入门 → 在 Vue 中使用」。</p>
 
     <h2>API</h2>
     <ApiTable title="x-table · 属性 Attributes" :columns="['属性', '说明', '类型', '默认值']" :rows="T_PROPS_ROWS" />

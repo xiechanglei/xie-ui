@@ -23,8 +23,9 @@
   --_accent-fg: var(--xie-color-primary-fg, #fff);
   /* 尺寸轴：盒子边长，缺省 md */
   --_box: 16px;
-  /* 形态轴：圆角，缺省 rounded（吃全局 --xie-radius-sm，随主题圆角滑杆联动） */
-  --_rad: var(--xie-radius-sm);
+  /* 形态轴：圆角，缺省 rounded（吃全局 --xie-radius-sm，随主题圆角滑杆联动）；
+     min 按盒宽 30% 封顶：滑杆到 full/lg 大档时小控件不至于被带成圆形（circle 形态轴不受影响） */
+  --_rad: min(var(--xie-radius-sm), calc(var(--_box) * 0.3));
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -58,44 +59,32 @@
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--_accent) 22%, transparent);
 }
 
-/* 勾选标记层：覆盖在盒子上，不吃点击 */
+/* 勾选标记层：覆盖在盒子上，不吃点击；内联 SVG 绘制，圆头线帽、细笔画，勾只占盒宽约 46%（留白才显精致） */
 .mark {
   position: absolute;
   inset: 0;
   pointer-events: none;
+  overflow: visible;
 }
-/* 对勾（::before）：checked 且非三方态时弹出 */
-.mark::before {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 48%;
-  width: 0.28em;
-  height: 0.56em;
-  border: solid var(--_accent-fg);
-  border-width: 0 2px 2px 0;
-  font-size: var(--_box);
-  transform: translate(-50%, -50%) rotate(45deg) scale(0);
+.mark .tick,
+.mark .dash {
+  fill: none;
+  stroke: var(--_accent-fg);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform-box: view-box;
+  transform-origin: center;
+  transform: scale(0);
   transition: transform 0.15s ease;
 }
-.native:checked:not(:indeterminate) ~ .mark::before {
-  transform: translate(-50%, -50%) rotate(45deg) scale(1);
+/* 对勾：checked 且非三方态时弹出 */
+.native:checked:not(:indeterminate) ~ .mark .tick {
+  transform: scale(1);
 }
-/* 三方态横线（::after）：indeterminate 时展开 */
-.mark::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 0.6em;
-  height: 2px;
-  background: var(--_accent-fg);
-  font-size: var(--_box);
-  transform: translate(-50%, -50%) scaleX(0);
-  transition: transform 0.15s ease;
-}
-.native:indeterminate ~ .mark::after {
-  transform: translate(-50%, -50%) scaleX(1);
+/* 三方态横线：indeterminate 时展开 */
+.native:indeterminate ~ .mark .dash {
+  transform: scaleX(1);
 }
 
 /* 尺寸轴：sm/md(缺省)/lg 覆盖盒边长 */

@@ -15,6 +15,7 @@ import '../../components/breadcrumb/index.js';
 import '../../components/carousel/index.js';
 import '../../components/table/index.js';
 import '../../components/pagination/index.js';
+import '../../components/tree/index.js';
 
 export type { XMenu } from '../../components/menu/x-menu.js';
 export type { XMenuGroup } from '../../components/menu/x-menu-group.js';
@@ -32,3 +33,5 @@ export type { XCarouselItem } from '../../components/carousel/x-carousel-item.js
 export type { XTable } from '../../components/table/x-table.js';
 export type { XTableColumn, TableColumnAlign, XTableRow } from '../../components/table/x-table-column.js';
 export type { XPagination } from '../../components/pagination/x-pagination.js';
+export type { XTree } from '../../components/tree/x-tree.js';
+export type { XTreeNode } from '../../components/tree/x-tree-node.js';

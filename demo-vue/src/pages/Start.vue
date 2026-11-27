@@ -90,6 +90,39 @@ const SNIP_THEME = `/* 覆盖 --xie-* 令牌即可换肤 */
 
 const SNIP_SCRIPT_MODULE = `<script type="module" src="/dist/index.js"><\/script>
 <x-button variant="solid">确定</x-button>`;
+
+const SNIP_VUE_ISLAND = `// utils/vue-island.ts —— 约 20 行胶水，不依赖 xie-ui 内部实现，可直接拷进自己项目
+import { render as vueRender } from 'vue';
+
+export function mountIsland(make) {        // 挂载：返回的容器节点就是要进格子的内容
+  const container = document.createElement('div');
+  vueRender(make(), container);            // Vue 运行时渲染 API：VNode → 任意真实 DOM 容器
+  return container;
+}
+export function unmountIsland(container) { // 卸载：同步触发岛内组件的 onUnmounted
+  vueRender(null, container);
+}`;
+
+const SNIP_ISLAND_USAGE = `<script setup>
+import { h, onMounted, ref } from 'vue';
+import { mountIsland, unmountIsland } from './utils/vue-island';
+import MyChart from './MyChart.vue';      // 你自己的任意 Vue 组件
+
+const tb = ref();
+onMounted(() => {
+  const cols = tb.value.querySelectorAll('x-table-column');
+  cols[2].cell = (value, row) => mountIsland(() => h(MyChart, { data: row.series }));
+  cols[2].cleanup = (node) => unmountIsland(node); // 翻页/换数据/销毁时被表格同步调用
+});
+<\/script>
+
+<template>
+  <x-table ref="tb" :data="rows">
+    <x-table-column field="name" title="名称"></x-table-column>
+    <x-table-column field="num" title="数值"></x-table-column>
+    <x-table-column title="趋势"></x-table-column> <!-- 这格由 cell 工厂渲染 MyChart -->
+  </x-table>
+</template>`;
 </script>
 
 <template>
@@ -151,6 +184,18 @@ const SNIP_SCRIPT_MODULE = `<script type="module" src="/dist/index.js"><\/script
 
     <p><b>双向绑定</b>：组件不内置 <code>v-model</code>，用「<code>:value</code> 绑定 + <code>@x-change</code> 回写」手动实现。</p>
     <CodeBlock :code="SNIP_VMODEL" lang="xml" />
+
+    <h3>4. 把 Vue 组件放进组件里：先分清两条内容通路</h3>
+    <p>把<b>你自己的 Vue 组件</b>（含第三方 Vue 组件）放进 xie-ui 组件内部，绝大多数情况<b>直接写就行、零胶水</b>，例外只有 x-table。判定标准看内容走哪条通路：</p>
+    <ul>
+      <li><b>slot 通路（绝大多数容器组件）</b>：<code>x-tabs</code> / <code>x-accordion</code> / <code>x-collapse</code> / <code>x-dialog</code> / <code>x-drawer</code> / <code>x-popover</code> / <code>x-dropdown</code> / <code>x-tooltip</code> / <code>x-menu</code> / <code>x-carousel</code> 等都用原生 <code>&lt;slot&gt;</code> 展示你放进 light DOM 的内容——Vue 组件由 Vue 自己渲染成真实 DOM，容器只负责摆放，照常写 <code>&lt;x-dialog&gt;&lt;MyChart /&gt;&lt;/x-dialog&gt;</code> 即可。</li>
+      <li><b>shadow 生成通路（全库目前仅 x-table）</b>：表格的 <code>&lt;td&gt;</code> 是组件<b>内部</b>在 shadow DOM 里按行数据命令式生成的，Vue 模板编译器伸不进别的组件的 shadow——要把 Vue 组件放进单元格，必须走「组件岛」：把 VNode 单独挂载成真实 DOM 再交给表格。</li>
+    </ul>
+    <p>组件岛的全部胶水就这两个函数（Vue 官方的运行时渲染 API，约 20 行，拷进自己项目用）：</p>
+    <CodeBlock :code="SNIP_VUE_ISLAND" lang="javascript" />
+    <p>接上 x-table 列的 <code>cell</code> / <code>cleanup</code> 两个钩子——<code>cell</code> 告诉表格「这格怎么造」，<code>cleanup</code> 告诉表格「丢弃旧格前怎么拆」（岛内 <code>onUnmounted</code>、定时器/订阅回收都正常触发，翻页/换数据/组件销毁时表格会同步调用，不泄漏）：</p>
+    <CodeBlock :code="SNIP_ISLAND_USAGE" lang="xml" />
+    <p>React 项目同理：岛用 <code>createRoot(container).render(el)</code> 挂、<code>root.unmount()</code> 拆。可运行示例见 <b>Table 页的「Vue 组件岛」卡</b>（岛内响应式倒计时 + 挂载/卸载计数）。</p>
 
     <h2>主题定制</h2>
     <p>覆盖 <code>--xie-*</code> 令牌即可换肤；在根元素设置 <code>data-xie-theme="dark"</code> 切换深色主题。</p>

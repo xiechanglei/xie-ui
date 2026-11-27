@@ -1,0 +1,12 @@
+/* x-tree —— 树容器壳。结构/层级样式全在 x-tree-node 的每层子容器上，这里只立基座。 */
+:host {
+  display: block;
+  box-sizing: border-box;
+  font-family: var(--xie-font-family);
+}
+:host([hidden]) {
+  display: none;
+}
+.tree {
+  display: block;
+}

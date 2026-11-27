@@ -82,6 +82,7 @@ export const MENU: MenuGroup[] = [
       { id: 'breadcrumb', label: 'Breadcrumb 面包屑', tag: 'x-breadcrumb', status: 'done' },
       { id: 'carousel', label: 'Carousel 轮播图', tag: 'x-carousel', status: 'done' },
       { id: 'pagination', label: 'Pagination 分页', tag: 'x-pagination', status: 'done' },
+      { id: 'tree', label: 'Tree 树形控件', tag: 'x-tree', status: 'done' },
     ],
   },
   {

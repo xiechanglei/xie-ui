@@ -21,7 +21,7 @@
  *  远程把 sortBy/sortDir 注入 load 参数并回到第 1 页重取。事件 `x-sort`（可取消）。
  *
  * ── 行选择 ────────────────────────────────────────────────────────────────
- *  `selection="single|multiple"` 时自动在最前追加一列选择控件（复用 x-checkbox，单选态用圆形视觉）；整行可点选中，
+ *  `selection="single|multiple"` 时自动在最前追加一列选择控件（复用 x-checkbox，方框视觉）；整行可点选中，
  *  控件本身 pointer-events:none（点行即选中，避免双触发）。`row-key`（点路径）给行一个稳定身份 → 选中跨页/跨刷新保持；
  *  未设 row-key 时按行对象身份（本地够用，远程翻页会丢）。事件 `x-selection-change`（可取消，veto 即回退）。
  *
@@ -30,7 +30,14 @@
  *  empty=「暂无数据」、error=「加载失败」）。优先级 loading > error > empty，由内部据状态切显隐。
  *
  * ── 外观旋钮（纯 CSS，反射属性驱动）──────────────────────────────────────────
- *  `stripe` 斑马纹、`bordered` 全网格描边、`density=default|compact|loose` 行高内距、`sticky` 固定表头（需宿主给高）。
+ *  `bordered` 行间实线（默认仅外框+行间虚线）、`density=default|compact|loose` 行高内距、`sticky` 固定表头（需宿主给高）。
+ *
+ * ── 富单元格（template + cell 工厂双通道）───────────────────────────────
+ *  template：列内放原生 `<template>`，每行克隆+插值 `{{value}}` / `{{index}}` / `{{row.a.b}}`（文本+属性）；
+ *  cell：列 property `(value,row,index)=>Node|string|null`，动态逻辑/框架组件岛入口（配 cleanup 重建前回收）。
+ *  优先级 cell > template > formatter > 原值字符串化。模板/节点里的组件标签正常升级、吃主题联动（innerHTML 字符串做不到）。
+ *  重建时每行重新生成（template 重克隆、cell 重调用），消费者侧 cell 工厂须是纯函数。
+ *  行选择开启时，格内交互件（按钮/链接/输入等，见 CELL_INTERACTIVE）点击不触发行选中，操作列天然安全。
  *
  * 属性：
  *  - data       行数组（property，不走 attribute——数组经基类 String() 化必失真，同 x-select.options）
@@ -43,7 +50,7 @@
  *  - error      错误态（反射）：load 失败置真、下次取数自动清；配合 slot="error"
  *  - selection  选择模式 none(默认)|single|multiple（反射）
  *  - rowKey     行唯一键字段（反射，支持点路径）：给定则选中/跨页按值身份保持
- *  - stripe / bordered / sticky  外观开关（反射布尔）
+ *  - bordered / sticky  外观开关（反射布尔）：全网格实线 / 固定表头
  *  - density    行高密度 default(默认)|compact|loose（反射）
  *
  * 方法：
@@ -67,6 +74,7 @@ import { XBaseElement, html, define, type PropertyOptions, type TemplateResult }
 import '../../tokens/index.js';
 import '../checkbox/index.js'; //  行选择控件复用 x-checkbox（注册副作用）
 import '../spinner/index.js'; //  loading 缺省态复用 x-spinner（注册副作用）
+import '../icon/x-icon.js'; //  可排序表头箭头复用 x-icon（注册副作用）
 import { XTableColumn, type XTableRow } from './x-table-column.js';
 import './x-table-column.js'; //  side-effect：注册配置件
 import tableStyles from './x-table.css?inline';
@@ -144,6 +152,41 @@ function cmpVal(a: unknown, b: unknown): number {
   return String(a).localeCompare(String(b), 'zh-Hans-CN', { numeric: true });
 }
 
+/** 单元格模板插值 token：`{{ ... }}`，内层表达式不含花括号 */
+const CELL_TOKEN = /\{\{\s*([^{}]+?)\s*\}\}/g;
+/** 单串插值：value/index/row.路径三类；未知 token 原样保留（便于排查拼错） */
+function cellTokens(text: string, value: unknown, row: XTableRow, index: number): string {
+  return text.replace(CELL_TOKEN, (whole, expr: string) => {
+    const e = expr.trim();
+    let out: unknown;
+    if (e === 'value') out = value;
+    else if (e === 'index') out = index;
+    else if (e.startsWith('row.')) out = getPath(row, e.slice(4));
+    else return whole;
+    return out == null ? '' : String(out);
+  });
+}
+/** 递归插值一棵克隆来的片段：文本节点换 data，元素换属性值；嵌套 template 的 content 不在 childNodes 里，天然不碰 */
+function cellInterpolate(node: Node, value: unknown, row: XTableRow, index: number): void {
+  if (node.nodeType === Node.TEXT_NODE) {
+    const t = node as Text;
+    t.data = cellTokens(t.data, value, row, index);
+  } else if (node.nodeType === Node.ELEMENT_NODE) {
+    const el = node as Element;
+    for (const attr of Array.from(el.attributes)) {
+      if (attr.value.indexOf('{{') !== -1) el.setAttribute(attr.name, cellTokens(attr.value, value, row, index));
+    }
+  }
+  for (const child of Array.from(node.childNodes)) cellInterpolate(child, value, row, index);
+}
+
+/** 格内交互件：行选择开启时，点落在这些元素（或其内部）不触发行选中；`data-x-no-select` 供消费者显式挂点 */
+const CELL_INTERACTIVE =
+  'a[href],button,input,select,textarea,summary,x-button,x-checkbox,x-radio,x-switch,x-slider,x-select,x-file-input,[data-x-no-select]';
+
+/** cell 格的回收登记：td → 产出上下文；重建/卸载丢弃旧格前据此调列 cleanup，消费完即删 */
+const renderCells = new WeakMap<HTMLTableCellElement, { cell: Node; col: XTableColumn; row: XTableRow; index: number }>();
+
 class XTable extends XBaseElement {
   static tag = 'x-table';
 
@@ -157,7 +200,6 @@ class XTable extends XBaseElement {
     sortDir: { type: 'String', reflect: true, default: '' },
     selection: { type: 'String', reflect: true, default: 'none' },
     rowKey: { type: 'String', reflect: true, default: '' },
-    stripe: { type: 'Boolean', reflect: true, default: false },
     bordered: { type: 'Boolean', reflect: true, default: false },
     sticky: { type: 'Boolean', reflect: true, default: false },
     density: { type: 'String', reflect: true, default: 'default' },
@@ -174,7 +216,6 @@ class XTable extends XBaseElement {
   declare sortDir: string;
   declare selection: TableSelection;
   declare rowKey: string;
-  declare stripe: boolean;
   declare bordered: boolean;
   declare sticky: boolean;
   declare density: TableDensity;
@@ -298,6 +339,8 @@ class XTable extends XBaseElement {
   }
 
   override disconnectedCallback(): void {
+    // 宿主被整体移出文档（如 SPA 卸页）：现存 cell 格的组件岛也要回收，防跨页面泄漏
+    this.__disposeRenderCells(this.shadowRoot ?? this);
     this.removeEventListener('x-table-column-change', this.__onColumns as EventListener);
     if (this.__pg) this.__pg.removeEventListener('x-change', this.__onPgChange as EventListener);
     super.disconnectedCallback();
@@ -494,9 +537,12 @@ class XTable extends XBaseElement {
     return this.rowKey ? String(getPath(row, this.rowKey)) : row;
   }
 
-  /** 整行点击：命中当前页某行即切换其选中（控件 pointer-events:none，点落到 tr） */
+  /** 整行点击：命中当前页某行即切换其选中（控件 pointer-events:none，点落到 tr）；格内交互件豁免 */
   private __onRowClick = (event: Event): void => {
     if (this.selection === 'none') return;
+    // 富单元格里常有操作按钮：点落在交互件（含显式 data-x-no-select）上不切换选中
+    const hit = event.target as Element | null;
+    if (hit?.closest?.(CELL_INTERACTIVE)) return;
     const tr = (event.target as Element | null)?.closest?.('tbody tr') as HTMLElement | null;
     if (!tr) return;
     const ri = Number(tr.dataset.ri);
@@ -598,6 +644,20 @@ class XTable extends XBaseElement {
     return box;
   }
 
+  /** cell 格回收：对 scope 内登记过的格调列 cleanup；消费即删、cleanup 抛错不阻断（重建/卸载路径共用） */
+  private __disposeRenderCells(scope: ParentNode): void {
+    for (const td of Array.from(scope.querySelectorAll<HTMLTableCellElement>('td'))) {
+      const rec = renderCells.get(td);
+      if (!rec) continue;
+      renderCells.delete(td);
+      try {
+        rec.col.cleanup?.(rec.cell, rec.col.valueOf(rec.row), rec.row, rec.index);
+      } catch {
+        /* 回收失败不拦正事 */
+      }
+    }
+  }
+
   /** 命令式重建 thead/tbody：列 × 当前页行交叉，含选择列与三态覆盖。首版全量重建（后台千行内可接受）。 */
   private __sync(): void {
     const root = this.shadowRoot;
@@ -640,15 +700,22 @@ class XTable extends XBaseElement {
         th.dataset.sortable = '';
         th.dataset.field = col.field;
         const dir = col.field === this.sortBy ? this.sortDir : '';
-        th.dataset.sort = dir; // 'asc' | 'desc' | ''，CSS 据此起箭头
+        th.dataset.sort = dir; // 'asc' | 'desc' | ''，CSS 据此旋转箭头图标
         th.setAttribute('aria-sort', dir === 'asc' ? 'ascending' : dir === 'desc' ? 'descending' : 'none');
         th.tabIndex = 0; // 纳入 Tab 序，Enter/Space 经委派触发排序
+        const icon = document.createElement('x-icon');
+        icon.name = 'chevron-down';
+        icon.className = 'sort-icon';
+        icon.setAttribute('aria-hidden', 'true');
+        th.appendChild(icon);
       }
       hr.appendChild(th);
     }
     thead.replaceChildren(hr);
 
     // ── 数据行（仅当前页）──
+    // 先回收旧 cell 格（丢弃前调列 cleanup）再生成新格：任何时刻框架组件岛不瞬时翻倍
+    this.__disposeRenderCells(tbody);
     const trs = rows.map((row, index) => {
       const tr = document.createElement('tr');
       tr.dataset.ri = String(index); // 供点击委派反查 row
@@ -665,7 +732,24 @@ class XTable extends XBaseElement {
       for (const col of this.__columns) {
         const td = document.createElement('td');
         td.style.textAlign = col.align;
-        td.textContent = col.textOf(row, index);
+        // 优先级：cell > template > formatter > 原值（cell 工厂返 null/undefined 视同未接管，继续落回）
+        const out = col.cell ? col.cell(col.valueOf(row), row, index) : undefined;
+        if (out == null) {
+          const tpl = col.templateEl;
+          if (tpl) {
+            // 富单元格（template 通道）：每行从原模板重新克隆+插值，模板本体不被消耗、重建可重复
+            const frag = tpl.content.cloneNode(true) as DocumentFragment;
+            cellInterpolate(frag, col.valueOf(row), row, index);
+            td.appendChild(frag);
+          } else {
+            td.textContent = col.textOf(row, index);
+          }
+        } else if (typeof out === 'string') {
+          td.textContent = out;
+        } else {
+          td.appendChild(out);
+          renderCells.set(td, { cell: out, col, row, index }); // 挂了组件岛才需登记回收
+        }
         tr.appendChild(td);
       }
       return tr;

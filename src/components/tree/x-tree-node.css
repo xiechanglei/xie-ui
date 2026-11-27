@@ -1,0 +1,118 @@
+/* x-tree-node —— 树节点行。颜色/间距/圆角只消费全局令牌，随主题联动。
+   层级不靠 JS 算 depth：缩进与引导线写在「子容器」这一层，DOM 嵌套多深就自动缩进多深。
+   注意：初始默认值不反射成宿主 attribute，故缺省态一律写在基座，属性选择器只做覆盖。 */
+:host {
+  display: block;
+  box-sizing: border-box;
+  font-family: var(--xie-font-family);
+  font-size: var(--xie-font-size-md);
+}
+:host([hidden]) {
+  display: none;
+}
+
+/* ---------------- 行 ---------------- */
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--xie-space-2);
+  box-sizing: border-box;
+  min-height: 28px;
+  padding: 3px var(--xie-space-2);
+  border-radius: var(--xie-radius-sm);
+  color: var(--xie-color-fg);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.row:hover {
+  background: var(--xie-color-surface);
+}
+.row:focus-visible {
+  outline: 2px solid var(--xie-color-primary);
+  outline-offset: -2px;
+}
+:host([disabled]) .row {
+  color: var(--xie-color-muted);
+  cursor: not-allowed;
+}
+:host([disabled]) .row:hover {
+  background: transparent;
+}
+/* 不可展开又不可勾选的叶子没有可交互语义，别装出可点的样子 */
+:host(:not([checkable])) .row[data-leaf] {
+  cursor: default;
+}
+:host(:not([checkable])) .row[data-leaf]:hover {
+  background: transparent;
+}
+
+/* ---------------- 展开箭头：收起朝右，展开转 90°；叶子占位隐身，保证同层标题对齐 ---------------- */
+.toggle {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  color: var(--xie-color-muted);
+  transition: transform 0.2s ease;
+}
+.toggle x-icon {
+  width: 14px;
+  height: 14px;
+}
+:host([expanded]) .toggle {
+  transform: rotate(90deg);
+}
+.row[data-leaf] .toggle {
+  visibility: hidden;
+}
+
+.box {
+  flex: 0 0 auto;
+}
+
+/* ---------------- 标题区：slot=header 优先，label 属性是快捷路径 ---------------- */
+.label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.preset {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------------- 子容器折叠动画：grid 0fr↔1fr（与 x-accordion-item 同款） ----------------
+   横向的缩进/引导线可以放在 .children（容器自身，不影响轨道高度）；
+   但纵向 padding 必须放在裁切区更内一层（.children-pad）：若写在 grid 轨道项 .children-inner 上，
+   纵向 padding 会计入项的 min-content，抬高 0fr 轨道下限，导致收起的子树回不了零。 */
+.children {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.25s ease;
+  margin-left: 15px; /* 对齐到父行箭头中心（行内边距 8 + 箭头 14 的一半） */
+  border-left: 1px solid var(--xie-color-border);
+}
+:host([expanded]) .children {
+  grid-template-rows: 1fr;
+}
+.children-inner {
+  overflow: hidden;
+  min-height: 0;
+  visibility: hidden;
+  transition: visibility 0s 0.25s;
+}
+:host([expanded]) .children-inner {
+  visibility: visible;
+  transition: visibility 0s;
+}
+.children-pad {
+  padding-left: var(--xie-space-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .children,
+  .toggle,
+  .row {
+    transition: none;
+  }
+}

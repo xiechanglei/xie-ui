@@ -9,7 +9,7 @@
 import { XBaseElement, html, define, type PropertyOptions, type TemplateResult } from '../../core/element.js';
 import '../../tokens/index.js';
 import iconStyles from './x-icon.css?inline';
-import { getIcon } from './icons.js';
+import { getIcon, hasIcon, registerIcon, registerIcons, type XuiGlobal } from './icons.js';
 
 class XIcon extends XBaseElement {
   static tag = 'x-icon';
@@ -38,7 +38,7 @@ class XIcon extends XBaseElement {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      stroke-width="2"
+      stroke-width="1.5"
       stroke-linecap="round"
       stroke-linejoin="round"
       role="img"
@@ -69,6 +69,21 @@ class XIcon extends XBaseElement {
 function numOrUnit(v: string, unit: string): string {
   if (!v) return '';
   return /^\d*\.?\d+$/.test(v) ? v + unit : v;
+}
+
+/**
+ * 全局机制挂载点 window.Xui —— 有意不进 ESM 导出面（本库对外只有组件与组件类型）。
+ * 应用侧用它注册自己的图标：window.Xui?.registerIcons({ home: '<path .../>' })。
+ */
+declare global {
+  interface Window {
+    /** xie-ui 运行时机制入口；首次加载组件时创建，重复加载不覆盖 */
+    Xui?: XuiGlobal;
+  }
+}
+
+if (typeof window !== 'undefined' && !window.Xui) {
+  window.Xui = { registerIcon, registerIcons, hasIcon };
 }
 
 declare global {

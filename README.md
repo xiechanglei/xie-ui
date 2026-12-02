@@ -2,6 +2,8 @@
 
 基于原生 Web Components 实现的 UI 组件库，零框架依赖，可在任意框架或裸 HTML 中使用。
 
+> 🌐 **在线浏览文档站 / Demo**：<https://unpkg.com/@xie-work/xie-ui@1.0.0/dist/demo-vue/>（随包发布的静态产物，无需本地构建即可体验全部已交付组件）
+
 > 当前进度：**M0–M3 已基本落地**（43 个组件，覆盖基础/布局/表单/导航/反馈五分类，P1 已交 spinner/tag、popover/dropdown、progress/divider/alert、tabs/accordion、breadcrumb、pagination 六批），M4 进行中（已交付 menu 三件套 + tabs/accordion/breadcrumb/carousel/pagination + table（列配置/本地远程/分页 wiring/排序/行选择/三态/外观旋钮全量落地，demo 已接入）），M5 工程化仅文档站。
 > 全局架构与规划设计见 [design.md](./design.md)，下一阶段优先序与决策倾向见 [plan.md](./plan.md)。
 
@@ -26,7 +28,7 @@ import '@xie-work/xie-ui';
 ### 2. 浏览器直接通过 `<script type="module">` 引入
 
 ```html
-<script type="module" src="https://unpkg.com/@xie-work/xie-ui@0.1.0/dist/index.js"></script>
+<script type="module" src="https://unpkg.com/@xie-work/xie-ui@1.0.0/dist/index.js"></script>
 <x-button variant="solid">确定</x-button>
 ```
 

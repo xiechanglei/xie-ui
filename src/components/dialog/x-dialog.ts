@@ -118,8 +118,15 @@ class XDialog extends XBaseElement {
     const scrim = this.__scrim();
     // 遮罩是 flex 居中容器：点在面板外的空白处 target 才是 .scrim 本身；
     // 点在面板内（含插槽进来的 light DOM 内容）会被重定向成宿主/面板，不会命中这里，无需坐标计算。
+    // 还须要求按下也落在遮罩：面板内框选文字、拖到遮罩上松手时，click 的 target 是两者共同祖先（遮罩），
+    // 只查 click 会误判成「点了遮罩」而误关（同 Element Plus / AntD 的 mousedown+mouseup 双校验口径）。
+    let downOnScrim = false;
+    scrim.addEventListener('mousedown', (event) => {
+      downOnScrim = event.button === 0 && event.target === scrim;
+    });
     scrim.addEventListener('click', (event) => {
-      if (event.target === scrim) this.__closeByUser();
+      if (event.target === scrim && downOnScrim) this.__closeByUser();
+      downOnScrim = false;
     });
     // 监听默认插槽：显式 header 可能是后续动态插入的
     const slot = this.shadowRoot!.querySelector('slot')!;

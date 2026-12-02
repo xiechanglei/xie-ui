@@ -88,7 +88,7 @@ const SNIP_THEME = `/* 覆盖 --xie-* 令牌即可换肤 */
 <!-- 深色：在根元素标注 data-xie-theme="dark" -->
 <html data-xie-theme="dark"></html>`;
 
-const SNIP_SCRIPT_MODULE = `<script type="module" src="/dist/index.js"><\/script>
+const SNIP_SCRIPT_MODULE = `<script type="module" src="https://unpkg.com/@xie-work/xie-ui@1.0.0/dist/index.js"><\/script>
 <x-button variant="solid">确定</x-button>`;
 
 const SNIP_VUE_ISLAND = `// utils/vue-island.ts —— 约 20 行胶水，不依赖 xie-ui 内部实现，可直接拷进自己项目
@@ -147,6 +147,7 @@ onMounted(() => {
     <CodeBlock code="import '@xie-work/xie-ui';" lang="javascript" />
     <p>入口不导出任何运行时 API：<code>import</code> 即完成「注入令牌 + 注册组件」，随后直接写 <code>&lt;x-button&gt;</code> 标签即可。本库定位为即插即用的 UI 组件，不对外暴露内部基类 / 工具。</p>
     <h3>2. 浏览器中通过 &lt;script type="module"&gt;</h3>
+    <p>无需打包工具，直接引用 CDN 上的全量产物（也可换成本地 <code>/dist/index.js</code>），加载即完成注册：</p>
     <CodeBlock :code="SNIP_SCRIPT_MODULE" lang="xml" />
 
     <h2>第一个组件</h2>

@@ -24,6 +24,7 @@ const ITEM_PROPS_ROWS = [
   ['icon', '节点图标（反射，吃内部登记名）：不写 = 小圆点；写了只换 glyph，节点体量与点档一致', 'string', "''"],
   ['time', '时间标签（内容上方 muted 小字，缺省不渲染行）', 'string', "''"],
   ['side', '内容侧（反射）：start | end；alternate 时由容器轮流指派，单独写也可强制某侧（自动切三列中轴布局）', 'string', "''"],
+  ['pulse', '呼吸灯（反射布尔）：整个节点（光晕+点/图标）透明度明暗脉动，标记「进行中/当前状态」，常用于状态流转场景；与 slot=icon 自定义节点内容不叠加；prefers-reduced-motion: reduce 下自动停掉动画', 'boolean', 'false'],
 ];
 const ITEM_MEMBERS_ROWS = [
   ['插槽', 'default = 内容体（标题/正文/头像随便组合）；name="icon" = 覆盖节点本体（放 x-avatar 等，presence 即隐光晕）'],
@@ -35,7 +36,7 @@ const ITEM_MEMBERS_ROWS = [
 <template>
   <div>
     <h1>Timeline 时间线</h1>
-    <p class="lead">事件序列两件套：<code>&lt;x-timeline&gt;</code> 协调流向 / 首尾线段淡出 / 左右交替，<code>&lt;x-timeline-item&gt;</code> 是其中一件事（节点 + 时间标签 + 任意内容体）。线段由节点列自绘，不用手写分隔符。</p>
+    <p class="lead">事件序列两件套：<code>&lt;x-timeline&gt;</code> 协调流向 / 首尾线段淡出 / 左右交替，<code>&lt;x-timeline-item&gt;</code> 是其中一件事（节点 + 时间标签 + 任意内容体）。线段由节点列自绘，不用手写分隔符；项写 <code>pulse</code> 即让节点呼吸闪动，适合标记状态流转里的「进行中」。</p>
 
     <h2>引入</h2>
     <p>入口只做注册，引入后可直接在模板里书写 <code>x-timeline / x-timeline-item</code> 标签（Vue 侧配置见「介绍」页）。</p>
@@ -126,6 +127,18 @@ const ITEM_MEMBERS_ROWS = [
     />
 
     <Demo
+      title="状态流转（pulse 呼吸灯）"
+      desc="pulse 点亮「进行中」那一格的节点，配合 dot-color 区分已完成/进行中/待处理，适合审批流、订单状态等流转过程"
+      :source='`
+<x-timeline dot-color="success">
+  <x-timeline-item icon="check" time="已提交">提交申请</x-timeline-item>
+  <x-timeline-item pulse dot-color="warning" time="审核中">主管审核</x-timeline-item>
+  <x-timeline-item time="待发布">发布上线</x-timeline-item>
+</x-timeline>
+`'
+    />
+
+    <Demo
       title="活动日志"
       desc="slot=icon 放 x-avatar 覆盖节点本体（光晕自动退场），内容体不带 time 也可把时间写进正文"
       :source='`
@@ -148,6 +161,7 @@ const ITEM_MEMBERS_ROWS = [
 
     <h2>说明</h2>
     <p>无障碍：容器 <code>.base</code> 挂 <code>role=list</code> 与 <code>aria-label</code>（label 属性联动），各 <code>x-timeline-item</code> 连上即自补 <code>role=listitem</code>（未自写 role 才补）。线段首尾淡出、方向与交替侧均为容器单源下发（幂等全量扇出，动态增删项自动收敛）；脱离容器单独用也成立——缺省垂直、线段画满。水平布局建议给容器一个固定宽度，超宽时由浏览器默认横向滚动兜底。</p>
+    <p><code>pulse</code> 呼吸灯仅对 dot / icon 两态节点生效，<code>slot="icon"</code> 自定义内容不加透明度动画（避免误伤宿主组件观感）；动画纯装饰，静态节点本身已能传达状态，故 <code>prefers-reduced-motion: reduce</code> 下自动停掉脉动。建议配合 <code>dot-color</code> 区分已完成 / 进行中 / 待处理三种状态。</p>
 
     <h2>API · x-timeline</h2>
     <ApiTable title="属性 Attributes" :columns="['属性', '说明', '类型', '默认值']" :rows="TL_PROPS_ROWS" />

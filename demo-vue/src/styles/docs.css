@@ -260,6 +260,81 @@ body {
   color: var(--xie-color-primary, #2563eb);
 }
 
+/* 精选图标：工具栏（取色器 + 语义色预置 + 跟随主题），紧凑无边框的图标网格 */
+.curated-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.curated-color {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--xie-color-muted, #71717a);
+}
+.curated-color input[type='color'] {
+  inline-size: 34px;
+  block-size: 26px;
+  padding: 0;
+  border: 1px solid var(--xie-color-border, #e4e4e7);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+.curated-swatch {
+  inline-size: 26px;
+  block-size: 26px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.1s ease, border-color 0.15s ease;
+}
+.curated-swatch:hover {
+  transform: scale(1.1);
+}
+.curated-swatch.is-active {
+  border-color: var(--xie-color-fg, #18181b);
+}
+.curated-reset {
+  font-size: 13px;
+  color: var(--xie-color-muted, #71717a);
+  background: transparent;
+  border: 1px solid var(--xie-color-border, #e4e4e7);
+  border-radius: 6px;
+  padding: 3px 10px;
+  cursor: pointer;
+}
+.curated-reset:hover {
+  color: var(--xie-color-fg, #18181b);
+  border-color: var(--xie-color-primary, #2563eb);
+}
+
+/* 精选图标画廊：紧凑、无外边框/无名称，只靠 hover 淡底提示可点击（点击即复制注册片段）；色由工具栏控制，hover 不改色 */
+.curated-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 2px;
+  width: 100%;
+  color: var(--xie-color-fg, #18181b);
+}
+.curated-gallery__cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1 / 1;
+  border-radius: 8px;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.15s ease;
+}
+.curated-gallery__cell:hover {
+  background: var(--xie-color-primary-soft, color-mix(in srgb, var(--xie-color-primary, #2563eb) 10%, transparent));
+}
+
 /* ---- 代码高亮配色（highlight.js 只打 class，颜色在此自定义并随主题切换）----
    不引 hljs 官方主题 CSS：那会给代码面板强加固定底色。这里保持面板透底（.demo-card__code 的 tint），
    仅给 token 上色；浅色为基准，深色用 :root[data-xie-theme="dark"] 覆盖。 */

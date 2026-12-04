@@ -10,9 +10,12 @@
  *  - dot-color  节点色（反射，全库统一 7 角色）：primary(缺省) | secondary | success | warning | danger | info | default(中性)；
  *               不写时吃容器 dot-color，都没有则 primary
  *  - line-color 本节点「之前」那段线的颜色（反射，7 角色）：不写时吃容器 line-color，都没有则淡边框色
- *  - icon     节点图标（反射，吃内部登记名）：不写 = 小圆点；写了只换 glyph，节点体量与点档一致
+ *  - icon      节点图标（反射，吃内部登记名）：不写 = 小圆点；写了只换 glyph，节点体量与点档一致
  *  - time     时间标签（内容上方 muted 小字，缺省不渲染行）
  *  - side     内容侧（反射）'start' | 'end'：alternate 时由容器轮流指派；单独写也可强制某侧（自动切三列中轴布局）
+ *  - pulse    呼吸灯（反射 Boolean）：整个节点（光晕+点/图标）透明度明暗脉动，标记「进行中/当前状态」——
+ *             常用于状态流转场景里点亮正在走的那一格；与 slot[name="icon"] 自定义节点内容不叠加
+ *             （插槽内容是宿主自己的组件，透明度动画容易误伤其内部观感，故仅在 dot/icon 两态生效）
  *
  * 插槽：default = 内容体；name="icon" = 覆盖节点本体（放 x-avatar 等，presence 即隐光晕——
  * presence 非 signal 驱动不了细粒度绑定，照惯例回写宿主假标记 `has-icon-content` 由 CSS 消费）。
@@ -38,6 +41,7 @@ class XTimelineItem extends XBaseElement {
     icon: { type: 'String', reflect: true, default: '' },
     time: { type: 'String', default: '' },
     side: { type: 'String', reflect: true, default: '' },
+    pulse: { type: 'Boolean', reflect: true, default: false },
   };
 
   static styles = [timelineItemStyles];
@@ -47,6 +51,7 @@ class XTimelineItem extends XBaseElement {
   declare icon: string;
   declare time: string;
   declare side: TimelineItemSide;
+  declare pulse: boolean;
 
   constructor() {
     super();

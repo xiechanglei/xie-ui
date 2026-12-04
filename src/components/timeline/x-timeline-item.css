@@ -121,6 +121,29 @@ slot[name="icon"] { display: none; }
 /* 插槽节点尺寸由内容自定（如 x-avatar 32px），避让半径加大防线穿节点 */
 :host([has-icon-content]) { --_tl-nh: 19px; }
 
+/* 呼吸灯（pulse）：整个节点（光晕+点/图标）透明度明暗脉动，标记「进行中/当前状态」，
+   常用于状态流转场景点亮正在走的那一格；与 x-status 的 pulse 同节奏、同一观感语言。
+   不与 slot[name="icon"] 自定义内容叠加（宿主自己的组件不加透明度动画，避免误伤其内部观感） */
+:host([pulse]) .node {
+  animation: x-tl-pulse 1.4s ease-in-out infinite;
+}
+@keyframes x-tl-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* 降低动效偏好：停掉脉动 —— 静态节点本身已能传达状态，不靠动画说话（同 x-status 范式） */
+@media (prefers-reduced-motion: reduce) {
+  :host([pulse]) .node {
+    animation: none;
+  }
+}
+
 .content {
   grid-column: 2;
   grid-row: 1;

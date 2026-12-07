@@ -50,6 +50,25 @@
   border-color: var(--_line);
 }
 
+/* —— gradient：135° 斜向角色色淡洗（8%→62% 处消隐）叠在 surface/bg 混合实底上 + 左侧色条（统计卡观感） ——
+   色条用 ::before 绝对定位叠在卡面左缘，不吃 border/padding，不影响布局与圆角；
+   渐变不落到透明：底层是 62% surface + 38% bg 的实卡面，放任何页面背景上观感一致，且随明暗主题翻转。 */
+:host([variant='gradient']) {
+  position: relative;
+  background:
+    linear-gradient(135deg, color-mix(in oklab, var(--_accent) 8%, transparent), transparent 62%),
+    color-mix(in oklab, var(--xie-color-surface) 62%, var(--xie-color-bg) 38%);
+  color: var(--xie-color-fg);
+}
+:host([variant='gradient'])::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--_line);
+  border-radius: inherit;
+}
+
 /* —— 横向尺寸：full 即 block 天然充满；fit 只包住子元素 —— */
 :host([width='fit']) {
   width: fit-content;

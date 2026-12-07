@@ -8,7 +8,7 @@
  * 两轴不互相窥探：写了 color 不会把 variant 推导成 solid。
  *
  * 属性：
- *  - variant    solid(实底色面) | outline(透明+描边) | soft(淡底) | ghost(默认，全透明只留间距)（反射）
+ *  - variant    solid(实底色面) | outline(透明+描边) | soft(淡底) | gradient(斜向角色淡洗+实卡面底+左侧色条) | ghost(默认，全透明只留间距)（反射）
  *  - color      default(默认，中性卡面) | primary | secondary | success | warning | danger | info（反射）
  *  - width      full(默认：block 横向充满父元素) | fit(只包住子元素)（反射）
  *  - padding    内边距：令牌别名 none|xs|sm|md|lg|xl 或任意 CSS 长度（默认 lg=16px）
@@ -28,7 +28,7 @@ import '../../tokens/index.js';
 import boxStyles from './x-box.css?inline';
 
 /** 形态轴（与 x-button 同名同义，消费方式按面容器特化） */
-export type BoxVariant = 'solid' | 'outline' | 'soft' | 'ghost';
+export type BoxVariant = 'solid' | 'outline' | 'soft' | 'gradient' | 'ghost';
 /** 颜色轴 */
 export type BoxColor = 'default' | 'primary' | 'secondary' | 'success' | 'warning' | 'danger' | 'info';
 /** 横向尺寸模式 */

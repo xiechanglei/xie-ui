@@ -33,10 +33,22 @@ const SHADOW_DEMO = `<x-flex gap="lg" wrap align="center">
   <x-box shadow="lg" width="fit" padding="sm" variant="solid">lg</x-box>
 </x-flex>`;
 
+// 渐变统计卡（gradient 形态：斜向角色色淡洗 + 实卡面底 + 左侧色条）
+// 外层 x-flex 显式 width:100%：column 演示台下多行 flex 的自动高度会走内容性尺寸路径，
+// 按「每卡一行」算高致卡片被拉高（最终又单行排布），定宽后恢复单行高。
+const statCard = (c: string, title: string, num: string, sub: string) => `<x-box variant="gradient" color="${c}" style="flex: 1 1 220px">
+    <x-flex direction="column" gap="xs">
+      <x-text variant="caption">${title}</x-text>
+      <x-text variant="title" style="font-size: 28px; font-weight: 700">${num}</x-text>
+      <x-text variant="caption">${sub}</x-text>
+    </x-flex>
+  </x-box>`;
+const GRADIENT_DEMO = `<x-flex gap="md" wrap style="width: 100%">\n  ${['primary|企业总数|1|待审核 0 家', 'success|师傅总数|3|待审核 0 人', 'warning|工单总数|3|待派单 0 单'].map((s) => { const [c, t, n, sub] = s.split('|'); return statCard(c, t, n, sub); }).join('\n  ')}\n</x-flex>`;
+
 // API 表数据（严格对齐 src/components/box/x-box.ts）
 const BOX_PROPS_ROWS = [
-  ['variant', '形态（填充样式，反射）；缺省不写即 ghost', "'ghost' | 'solid' | 'outline' | 'soft'", "'ghost'"],
-  ['color', '语义色（与形态正交，反射）；default 为中性，仅 solid/soft/outline 下看得出差异', "'default' | 'primary' | 'secondary' | 'success' | 'warning' | 'danger' | 'info'", "'default'"],
+  ['variant', '形态（填充样式，反射）；缺省不写即 ghost', "'ghost' | 'solid' | 'outline' | 'soft' | 'gradient'", "'ghost'"],
+  ['color', '语义色（与形态正交，反射）；default 为中性，仅 solid/soft/outline/gradient 下看得出差异', "'default' | 'primary' | 'secondary' | 'success' | 'warning' | 'danger' | 'info'", "'default'"],
   ['width', '横向尺寸（反射）：full 充满父元素 / fit 只包住子元素', "'full' | 'fit'", "'full'"],
   ['padding', '内边距：令牌别名或任意 CSS 长度', "'none' | 'xs' | 'sm' | 'md' | 'lg' | 'xl' | <length>", "'lg'（16px）"],
   ['radius', '圆角：别名或任意长度；默认吃 --xie-radius 旋钮，随主题面板联动', "'none' | 'sm' | 'md' | 'lg' | 'full' | <length>", "'md'"],
@@ -59,7 +71,7 @@ const BOX_SLOTS_ROWS = [['default', '任意内容（文字、组件、x-flex 排
 
     <Demo
       title="形态 variant"
-      desc="ghost（缺省，全透明只留间距）/ solid（实底色面）/ soft（淡底）/ outline（描边）"
+      desc="ghost（缺省，全透明只留间距）/ solid（实底色面）/ soft（淡底）/ outline（描边）/ gradient（左起渐隐底，见下）"
       :column="true"
       :source='`
 <x-flex gap="md" wrap>
@@ -72,6 +84,13 @@ const BOX_SLOTS_ROWS = [['default', '任意内容（文字、组件、x-flex 排
     />
 
     <Demo title="语义色 color" desc="default（缺省中性）+ 6 强调角色，与形态正交；color 不会反推 variant" :column="true" :source="COLOR_DEMO" />
+
+    <Demo
+      title="渐变 gradient"
+      desc="135° 斜向由角色色淡洗渐隐，叠在 surface/bg 混合实卡面上，左缘附一条角色色竖条；典型用于统计/概览卡，color 轴照常生效"
+      :column="true"
+      :source="GRADIENT_DEMO"
+    />
 
     <Demo
       title="宽度：充满 / 包住内容"

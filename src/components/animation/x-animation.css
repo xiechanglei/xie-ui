@@ -1,0 +1,123 @@
+/* x-animation —— 动效包裹件。动画全部落在 shadow 内 .fx 包裹层（@keyframes 定义在 shadow 样式串里，
+   只能被同 tree scope 的元素引用；宿主属外层 scope，animation 落宿主会静默不生效——x-timeline pulse
+   动 .node 同理）。宿主只提供盒子与 3D 透视（perspective 须打在变换元素的父级上）。
+   旋钮范式同 x-box：name 预设经属性选择器给 --_kf/--_dur0/--_ease0/--_iters0；消费者显式属性由 TS
+   命令式写成 --_dur/--_ease/--_iters/--_delay 覆盖预设档（var 嵌套 fallback 优先级）。
+   坑：display:contents 无盒子、transform/animation 不生效，故包裹件天然多一层盒子。 */
+:host {
+  display: inline-block;
+  box-sizing: border-box;
+}
+/* 透视只发给 3D 翻转预设（perspective 须打在变换元素 .fx 的父级）。
+   不无条件落宿主：perspective 一旦存在就产生 containing block + 层叠上下文，
+   被包内容里的 position:fixed（dialog/dropdown 等浮层件）会被宿主钉住，逃逸布局失效。 */
+:host([name='flip-x']),
+:host([name='flip-y']) {
+  perspective: 800px;
+}
+:host([block]) {
+  display: block;
+}
+:host([hidden]) {
+  display: none;
+}
+
+.fx {
+  display: inline-block;
+  width: 100%;
+  animation-name: var(--_kf, none);
+  animation-duration: var(--_dur, var(--_dur0, 1s));
+  animation-timing-function: var(--_ease, var(--_ease0, ease-in-out));
+  animation-iteration-count: var(--_iters, var(--_iters0, infinite));
+  animation-delay: var(--_delay, 0s);
+  animation-fill-mode: both;
+}
+:host([block]) .fx {
+  display: block;
+}
+
+/* —— 触发方式：hover 悬停才动；click 由 TS 在点击时重放 .x-anim-run（先摘再挂，强制重头播）。
+   类挂宿主（用户可见的 light DOM），带 x- 前缀避免撞消费者自己的类名。 —— */
+:host([trigger='hover']) .fx {
+  animation-name: none;
+}
+:host([trigger='hover']:hover) .fx {
+  animation-name: var(--_kf, none);
+}
+:host([trigger='click']) .fx {
+  animation-name: none;
+}
+:host([trigger='click'].x-anim-run) .fx {
+  animation-name: var(--_kf, none);
+}
+
+/* —— 暂停：定格在当前帧 —— */
+:host([pause]) .fx {
+  animation-play-state: paused;
+}
+
+/* —— 预设档：各自的节奏/缓动/默认圈数（连续档 infinite，一次性档 1） —— */
+:host([name='spin'])   { --_kf: x-anim-spin;   --_dur0: 2s;   --_ease0: linear; }
+:host([name='flip-x']) { --_kf: x-anim-flip-x; --_dur0: 2.5s; }
+:host([name='flip-y']) { --_kf: x-anim-flip-y; --_dur0: 2.5s; }
+:host([name='pulse'])  { --_kf: x-anim-pulse;  --_dur0: 1.6s; }
+:host([name='float'])  { --_kf: x-anim-float;  --_dur0: 3s; }
+:host([name='bounce']) { --_kf: x-anim-bounce; --_dur0: 1.2s; }
+:host([name='jelly'])  { --_kf: x-anim-jelly;  --_dur0: 0.9s; --_iters0: 1; }
+:host([name='shake'])  { --_kf: x-anim-shake;  --_dur0: 0.5s; --_iters0: 1; }
+:host([name='wobble']) { --_kf: x-anim-wobble; --_dur0: 0.9s; --_iters0: 1; }
+
+@keyframes x-anim-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes x-anim-flip-x {
+  to { transform: rotateX(360deg); }
+}
+@keyframes x-anim-flip-y {
+  to { transform: rotateY(360deg); }
+}
+@keyframes x-anim-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+@keyframes x-anim-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8%); }
+}
+@keyframes x-anim-bounce {
+  0%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-16%); }
+  50% { transform: translateY(-4%); }
+  70% { transform: translateY(-8%); }
+}
+/* 果冻：横向/纵向交替挤压回弹（animate.css jello 口径） */
+@keyframes x-anim-jelly {
+  0%, 100% { transform: scale(1, 1); }
+  30% { transform: scale(1.25, 0.75); }
+  40% { transform: scale(0.75, 1.25); }
+  50% { transform: scale(1.15, 0.85); }
+  65% { transform: scale(0.95, 1.05); }
+  75% { transform: scale(1.05, 0.95); }
+}
+@keyframes x-anim-shake {
+  0%, 100% { transform: translateX(0); }
+  10%, 30%, 50%, 70%, 90% { transform: translateX(-6%); }
+  20%, 40%, 60%, 80% { transform: translateX(6%); }
+}
+@keyframes x-anim-wobble {
+  0%, 100% { transform: translateX(0) rotate(0); }
+  15% { transform: translateX(-10%) rotate(-4deg); }
+  30% { transform: translateX(8%) rotate(3deg); }
+  45% { transform: translateX(-6%) rotate(-2deg); }
+  60% { transform: translateX(4%) rotate(1.5deg); }
+  75% { transform: translateX(-2%) rotate(-1deg); }
+}
+
+/* 减动偏好一票否决：含 hover/click 门控（选择器需同级带上，否则压过基座规则） */
+@media (prefers-reduced-motion: reduce) {
+  :host .fx,
+  :host([trigger='hover']:hover) .fx,
+  :host([trigger='click'].x-anim-run) .fx {
+    animation-name: none;
+  }
+}

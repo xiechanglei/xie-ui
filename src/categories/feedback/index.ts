@@ -14,6 +14,7 @@ import '../../components/alert/index.js';
 import '../../components/tooltip/index.js';
 import '../../components/popover/index.js';
 import '../../components/dropdown/index.js';
+import '../../components/context-menu/index.js';
 
 export type { XDrawer, DrawerPlacement } from '../../components/drawer/x-drawer.js';
 export type { XDrawerHeader } from '../../components/drawer/x-drawer-header.js';
@@ -26,3 +27,9 @@ export type { XAlert, AlertVariant, AlertColor } from '../../components/alert/x-
 export type { XTooltip, TooltipPlacement } from '../../components/tooltip/x-tooltip.js';
 export type { XPopover, PopoverPlacement, PopoverTrigger } from '../../components/popover/x-popover.js';
 export type { XDropdown, XDropdownContent } from '../../components/dropdown/index.js';
+export type {
+  XContextMenu,
+  XContextContent,
+  XContextItem,
+  ContextItemColor,
+} from '../../components/context-menu/index.js';

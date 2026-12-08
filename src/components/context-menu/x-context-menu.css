@@ -1,0 +1,29 @@
+/* x-context-menu —— 右键菜单面板：沿用 x-popover 的 fixed 落位/阴影/进出动画，此处只把面板从
+   「卡片」收口成「菜单」（与 x-dropdown 同档参数：4px 内边距 / 160px 起宽 / 高度上限滚动）。
+   行外观不在这里——行是 <x-context-item> 自带的 shadow 样式，故无 dropdown 那套 ::slotted 兜底皮肤。 */
+.panel {
+  padding: 4px;
+  min-width: 160px;
+  max-height: min(320px, 70vh);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+/* 平铺写法（多个 item 直接挂 slot="content"）也默认纵排铺满 */
+.content {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+/* 分隔线：轻描淡写，左右留出与行内边距同宽的缩进 */
+.content::slotted(hr) {
+  margin: 4px var(--xie-space-3);
+  border: 0;
+  border-top: 1px solid var(--xie-color-border);
+}
+.panel::-webkit-scrollbar {
+  width: 8px;
+}
+.panel::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--xie-color-muted) 35%, transparent);
+  border-radius: 9999px;
+}

@@ -1,0 +1,96 @@
+/* x-context-item 样式。整行一个操作，皮肤对齐 x-dropdown 的默认行（32px 行高 / 12px 横内边距 /
+   radius-sm / 中性 fg / hover surface），保证右键菜单与下拉菜单同一族观感；
+   因行结构收在 shadow 内（不像 dropdown 走 ::slotted 弱特异度），作者侧仍可正常覆盖。
+   color 为全库语义色轴：只换文字/图标色与 hover 底色，不改行高与排版。 */
+:host {
+  display: block;
+  box-sizing: border-box;
+
+  /* 行色轴三件套：缺省即中性菜单行（fg / surface hover / muted 图标），color 整档覆盖 */
+  --_fg: var(--xie-color-fg);
+  --_hover-bg: var(--xie-color-surface);
+  --_icon: var(--xie-color-muted);
+}
+:host([hidden]) {
+  display: none;
+}
+
+.base {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--xie-space-2);
+  width: 100%;
+  min-height: 32px;
+  padding: 0 var(--xie-space-3);
+  border-radius: var(--xie-radius-sm);
+  font-family: inherit;
+  font-size: var(--xie-font-size-md);
+  line-height: 1.4;
+  color: var(--_fg);
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.base:hover {
+  background: var(--_hover-bg);
+}
+.base:focus-visible {
+  outline: 2px solid var(--xie-color-primary);
+  outline-offset: -2px;
+}
+
+/* 颜色轴：文字与图标走语义色，hover 底用同色淡化（danger 删除、success 完成…一眼可辨） */
+:host([color="default"]) { --_fg: var(--xie-color-fg); --_hover-bg: var(--xie-color-surface); --_icon: var(--xie-color-muted); }
+:host([color="primary"]) { --_fg: var(--xie-color-primary); --_hover-bg: var(--xie-color-primary-soft); --_icon: var(--xie-color-primary); }
+:host([color="secondary"]) { --_fg: var(--xie-color-secondary); --_hover-bg: var(--xie-color-secondary-soft); --_icon: var(--xie-color-secondary); }
+:host([color="success"]) { --_fg: var(--xie-color-success); --_hover-bg: var(--xie-color-success-soft); --_icon: var(--xie-color-success); }
+:host([color="warning"]) { --_fg: var(--xie-color-warning); --_hover-bg: var(--xie-color-warning-soft); --_icon: var(--xie-color-warning); }
+:host([color="danger"]) { --_fg: var(--xie-color-danger); --_hover-bg: var(--xie-color-danger-soft); --_icon: var(--xie-color-danger); }
+:host([color="info"]) { --_fg: var(--xie-color-info); --_hover-bg: var(--xie-color-info-soft); --_icon: var(--xie-color-info); }
+
+:host([disabled]) .base {
+  opacity: 0.45;
+  cursor: not-allowed;
+  background: none;
+}
+
+.label {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+}
+/* 标签二选一：写了 label 属性即隐藏默认插槽，避免两处文本叠显 */
+:host([label]) .label slot:not([name]) {
+  display: none;
+}
+
+/* 备注区：靠右、弱化色；无内容不占位（是否占位由件内 updated 同步的 data-has-note 决定，
+   理由：.note 里恒有 slot + 插值占位，:empty 判不住） */
+.note {
+  flex: 0 0 auto;
+  margin-left: var(--xie-space-4);
+  font-size: var(--xie-font-size-sm);
+  color: var(--xie-color-muted);
+  white-space: nowrap;
+}
+:host(:not([data-has-note])) .note {
+  display: none;
+}
+:host([note]) .note slot[name='note'] {
+  display: none;
+}
+
+/* 图标仅在提供时占位并留间距；颜色跟行色轴（缺省弱化，写了 color 即同色） */
+.base ::slotted([slot='icon']) {
+  display: inline-flex;
+  align-items: center;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  color: var(--_icon);
+}

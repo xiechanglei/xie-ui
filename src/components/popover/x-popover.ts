@@ -19,6 +19,11 @@
  * 在收起前派发冒泡的 `x-select`（detail:{ item }，item = 被点的直接子元素）。
  * 开合状态看反射的 open 属性；面板内其余动作交给内容自己派发。
  * 定制：暴露 part="anchor" / part="panel"。
+ *
+ * 子类旋钮除 dropdown 用的四件套外，另为 x-context-menu 开了四个（缺省值即 popover 旧行为）：
+ * anchorRect() 锚点矩形取源（默认宿主元素矩形，可覆写为指针虚拟锚点）、anchorGap 面板间距、
+ * closeOnScroll 滚动即关（默认滚动跟随重定位；虚拟锚点滚完悬在半空时改关更合理）、
+ * trapScope() 焦点陷阱范围（默认宿主，可收紧为仅面板）。
  */
 
 import { XBaseElement, html, define, type PropertyOptions, type TemplateResult } from '../../core/element.js';
@@ -27,6 +32,7 @@ import {
   ANCHOR_GAP,
   type AnchorAlign,
   type AnchorPlacement,
+  type AnchorRect,
 } from '../../core/anchor.js';
 import { pushOverlayCloser, popOverlayCloser, trapFocus, releaseFocus, scrollTargetsFor } from '../../core/overlay.js';
 import '../../tokens/index.js';
@@ -49,6 +55,9 @@ class XPopover extends XBaseElement {
   /** 认领 close 命令：面板内的关闭按钮可经 dispatchCommand 关掉本浮层（同 drawer/dialog 语义） */
   static commands = { close: 'hide' };
 
+  /** 归组写法的行容器名单（__emitSelect 上溯时行 = 这些容器的直接子级）；名单判定免跨件 import，新菜单类件在此登记 */
+  private static readonly ROW_CONTAINERS = ['X-DROPDOWN-CONTENT', 'X-CONTEXT-CONTENT'];
+
   declare open: boolean;
   declare placement: PopoverPlacement;
   declare trigger: PopoverTrigger;
@@ -58,6 +67,9 @@ class XPopover extends XBaseElement {
   protected fitTriggerWidth = false;
   protected closeOnChoose = false;
   protected popupKind = 'dialog';
+  /** —— 子类旋钮（x-context-menu 覆盖）：面板与锚点间距 / 滚动即关（true 时不再跟随重定位） —— */
+  protected anchorGap = ANCHOR_GAP;
+  protected closeOnScroll = false;
 
   /** 面板是否已按 open 落好监听与陷阱（updated 里与 this.open 比对做增量切换） */
   private __shown = false;
@@ -110,7 +122,7 @@ class XPopover extends XBaseElement {
 
   override disconnectedCallback(): void {
     this.__teardown();
-    if (this.__shown) releaseFocus(this);
+    if (this.__shown) releaseFocus(this.trapScope());
     this.__shown = false;
     super.disconnectedCallback();
   }
@@ -129,13 +141,13 @@ class XPopover extends XBaseElement {
     pushOverlayCloser(this.__requestClose);
     // 焦点陷阱只给 click 模式（hover 跟随鼠标，锁 Tab 反而出格）；面板 visibility 已即时生效，
     // trapFocus 内的 getClientRects 能量到，进入即聚焦（见 core/overlay.ts 注释）
-    if (this.trigger === 'click') trapFocus(this.__panel(), this);
+    if (this.trigger === 'click') trapFocus(this.__panel(), this.trapScope());
   }
 
   private __applyHide(): void {
     this.__shown = false;
     this.__teardown();
-    releaseFocus(this);
+    releaseFocus(this.trapScope());
   }
 
   private __teardown(): void {
@@ -155,24 +167,41 @@ class XPopover extends XBaseElement {
   /** fixed 面板贴触发件对应侧；主轴空间不足翻转、交叉轴按 panelAlign 对齐后夹紧。
    *  注意顺序：minWidth 必须先于测量写入——面板的 CSS min-width（如 dropdown 的 160px）可能大于
    *  跟手后的终宽，先量后写会让首开拿错误宽度算坐标（left 落位偏半个面板宽，再开才正常） */
-  private __position(): void {
+  protected __position(): void {
     const panel = this.__panel();
     if (!panel) return;
-    const r = this.getBoundingClientRect();
+    const r = this.anchorRect();
     if (this.fitTriggerWidth) panel.style.minWidth = `${Math.round(r.width)}px`;
     const placed = placePanel(
-      { left: r.left, top: r.top, width: r.width, height: r.height },
+      r,
       { width: panel.offsetWidth, height: panel.offsetHeight },
       this.placement,
-      ANCHOR_GAP,
+      this.anchorGap,
       this.panelAlign,
     );
     panel.style.left = `${placed.left}px`;
     panel.style.top = `${placed.top}px`;
   }
 
+  /** 锚点矩形取源（子类旋钮）：缺省为宿主元素矩形——虚拟锚点（指针坐标）类浮层覆写这里 */
+  protected anchorRect(): AnchorRect {
+    const r = this.getBoundingClientRect();
+    return { left: r.left, top: r.top, width: r.width, height: r.height };
+  }
+
+  /**
+   * 焦点陷阱范围（子类旋钮）：缺省为宿主——包裹式浮层的 Tab 序含触发件与面板（dropdown 语义）。
+   * 只需锁住面板内容（如右键菜单：宿主那块区域是正文，不该进 Tab 环）的子类覆写为面板本身。
+   */
+  protected trapScope(): HTMLElement {
+    return this;
+  }
+
   private __reposition = (): void => {
-    if (this.__shown) this.__position();
+    if (!this.__shown) return;
+    // 滚动即关（closeOnScroll）：虚拟锚点滚完就悬在半空，跟随没有意义，对齐原生右键菜单
+    if (this.closeOnScroll) this.open = false;
+    else this.__position();
   };
 
   private __panel(): HTMLElement {
@@ -197,18 +226,23 @@ class XPopover extends XBaseElement {
   };
 
   /** 派发 x-select 语义事件：item 取从点击目标上溯到的「行」层——宿主直接子级（平铺/包装 div 写法），
-   *  或 x-dropdown-content 的直接子级（归组写法时不能停在容器上，行才是用户要的 item） */
-  private __emitSelect(target: Element): void {
+   *  或行容器（x-dropdown-content / x-context-content）的直接子级（归组写法时不能停在容器上，行才是用户要的 item）。
+   *  detailExtras 供子类合入上下文（如 x-context-menu 带 originalEvent），缺省不改变派发形状 */
+  protected __emitSelect(target: Element, detailExtras?: Record<string, unknown>): void {
     let node: Element | null = target;
     while (
       node &&
       node.parentElement !== this &&
-      node.parentElement?.tagName !== 'X-DROPDOWN-CONTENT'
+      !XPopover.ROW_CONTAINERS.includes(node.parentElement?.tagName ?? '')
     ) {
       node = node.parentElement;
     }
     this.dispatchEvent(
-      new CustomEvent('x-select', { bubbles: true, composed: true, detail: { item: node ?? target } }),
+      new CustomEvent('x-select', {
+        bubbles: true,
+        composed: true,
+        detail: { item: node ?? target, ...detailExtras },
+      }),
     );
   }
 

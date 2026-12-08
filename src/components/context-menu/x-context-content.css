@@ -1,0 +1,32 @@
+/* x-context-content —— 右键菜单内容容器：纵向排列、逐行铺满（行外观由 x-context-item 自带）。
+   比 x-dropdown-content 少一套 ::slotted 兜底行皮肤：本件语义明确只装 x-context-item，
+   不做「任意元素当行」的宽松写法，免得两种观感混在同一个菜单里。 */
+:host {
+  display: block;
+}
+:host([hidden]) {
+  display: none;
+}
+.group {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+/* 分组小标题（label 属性）：弱化色小字，没写就不占位 */
+.title {
+  display: none;
+  box-sizing: border-box;
+  padding: var(--xie-space-2) var(--xie-space-3) 2px;
+  font-size: var(--xie-font-size-sm);
+  color: var(--xie-color-muted);
+  white-space: nowrap;
+}
+:host([label]) .title {
+  display: block;
+}
+/* 组内分隔线（与面板侧 .content::slotted(hr) 同档参数） */
+.group slot::slotted(hr) {
+  margin: 4px var(--xie-space-3);
+  border: 0;
+  border-top: 1px solid var(--xie-color-border);
+}

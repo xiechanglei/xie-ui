@@ -105,6 +105,7 @@ export const MENU: MenuGroup[] = [
       { id: 'tooltip', label: 'Tooltip 文字提示', tag: 'x-tooltip', status: 'done' },
       { id: 'popover', label: 'Popover 气泡卡片', tag: 'x-popover', status: 'done' },
       { id: 'dropdown', label: 'Dropdown 下拉菜单', tag: 'x-dropdown', status: 'done' },
+      { id: 'context-menu', label: 'ContextMenu 右键菜单', tag: 'x-context-menu', status: 'done' },
     ],
   },
 ];

@@ -1,4 +1,4 @@
-/* x-select —— 下拉选择。外框双轴沿用输入类约定；触发件为无边框 button，弹层为 fixed 自绘 listbox。
+/* x-select —— 下拉选择。外框双轴沿用输入类约定；触发件为无边框 input（非 filterable 时 readonly），弹层为 fixed 自绘 listbox。
    注意：初始默认值不反射，缺省态(outline/primary/md)写在基座，属性选择器只做覆盖。 */
 :host {
   /* 颜色轴锚点：写在 :host 上，外框与同级 fixed 弹层都能继承到 --_accent */
@@ -19,6 +19,10 @@
 :host([disabled]) {
   opacity: 0.55;
   cursor: not-allowed;
+}
+/* 可搜索模式输入光标落在文本处；缺省 readonly 态仍是指针（光标隐藏见 .trigger[readonly]） */
+:host([filterable]:not([disabled])) {
+  cursor: text;
 }
 
 .field {
@@ -48,8 +52,7 @@
   flex: 1 1 auto;
   align-self: stretch;
   min-width: 0;
-  display: flex;
-  align-items: center;
+  display: block;
   margin: 0;
   padding: 0 calc(var(--xie-space-3) + 24px) 0 var(--xie-space-3);
   border: 0;
@@ -61,16 +64,15 @@
   cursor: inherit;
   text-align: start;
 }
-
-.value {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+/* 只读态（非 filterable）：行为观感向旧 button 对齐——不显光标、不可选字 */
+.trigger[readonly] {
+  caret-color: transparent;
+  user-select: none;
 }
-.value[data-ph] {
+/* 未选占位：沿用旧 .value[data-ph] 的 muted 色 */
+.trigger::placeholder {
   color: var(--xie-color-muted);
+  opacity: 1;
 }
 
 /* 右侧展开指示：弹层打开时翻转 */
@@ -172,6 +174,26 @@
 .option[data-disabled] {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+/* 无命中/空选项源的弹层占位行：不参与选中态与键盘高亮 */
+.empty {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 var(--xie-space-3);
+  color: var(--xie-color-muted);
+  cursor: default;
+}
+/* 远程搜索等待态占位行（loading）：同占位行几何，spinner 跟随当前文字色 */
+.loading {
+  display: flex;
+  align-items: center;
+  gap: var(--xie-space-2);
+  height: 32px;
+  padding: 0 var(--xie-space-3);
+  color: var(--xie-color-muted);
+  cursor: default;
 }
 
 /* 尺寸轴 */

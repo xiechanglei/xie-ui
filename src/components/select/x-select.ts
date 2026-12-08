@@ -28,7 +28,8 @@
  *  - `loading`（反射）：纯视图态，发请求前置真、回来置假（谁设谁关，不随 options 赋值自动清除）；
  *    弹层打开且 loading 时用 spinner 占位行顶掉整个列表与空态（防误点过期旧命中）并屏蔽键盘选中。
  *
- * 事件：选择变化派发可取消的 `x-change`（单选 detail:{ value: string, previousValue }；多选 detail:{ value: string[], previousValue: string[] }），取消则回退；
+ * 事件：选择变化派发可取消的 `x-change`（单选 detail:{ value: string, previousValue }；多选 detail:{ value: string[], previousValue: string[] }），取消则回退到 previousValue；
+ * 回退基线取「上次确认值」：用户点选由本件写入，外部直写 `el.value`（程序化回显 / v-model / 表单重置）同样视为已确认并追平基线；
  * 可搜索模式键入派发 `x-search`（不可取消，仅通知关键词，受 `delay` 防抖）。
  * FCCE：value 经 internals 计入 form；`required` 未选时走原生校验。形态 variant / 语义色 color / 尺寸 size 沿用输入类约定。
  */
@@ -174,6 +175,7 @@ class XSelect extends XBaseElement {
   }
 
   protected render(): TemplateResult {
+    // .chevron 绝对定位落在 .field 右侧（触发件 padding-right 已留位），:host(.popup-open) 驱其翻转
     return html`<div class="field" part="field">
       <input
         class="trigger"
@@ -191,6 +193,7 @@ class XSelect extends XBaseElement {
         readonly=${this.derive(() => !this.filterable)}
         placeholder=${this.derive(() => this.placeholder)}
       />
+      <x-icon class="chevron" part="chevron" name="chevron-down" size="16px"></x-icon>
       <div class="src" part="source"><slot></slot></div>
     </div>
     <ul
@@ -239,6 +242,10 @@ class XSelect extends XBaseElement {
       this.__populate();
     }
     this.__sync();
+    // 外部直写 value（宿主程序化赋值 / v-model / 表单重置）视为「已确认」：同步 veto 回退基线，
+    // 否则内嵌方（如 x-pagination 的每页条数选择器）先程序化回显再被取消时会退回到升级前的空值。
+    // 用户点选路径由 __choose 自己维护 __committed，这里只是把外部写入追平，不改变既有语义。
+    this.__committed = this.value ?? '';
   }
 
   override disconnectedCallback(): void {

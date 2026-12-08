@@ -14,6 +14,8 @@
  * ── 分页 wiring（独立 x-pagination 已先期交付）───────────────────────────────
  *  放 `<x-pagination slot="pagination">` 进本件 light DOM 即自动：① 单向下发 total/pageSize/page（程序化写不回环）；
  *  ② 接住对端 x-change → 派发可取消 `x-page-change`（preventDefault 即 snap 回）；③ 未取消则本地重切 / 远程 reload。
+ *  对端开了 `page-size-options` 时同理接住 `x-page-size-change` → 转成本件同名可取消事件（改档即换页，
+ *  页码按「原页首条仍可见」跟着走；远程模式重取）。同名所以内层那路由本件吞掉转译，外层一次动作只收到一份。
  *  宿主按「有无被分发 x-pagination」切 `has-pagination` 标记供页脚排版。
  *
  * ── 排序 ─────────────────────────────────────────────────────────────────
@@ -66,6 +68,8 @@
  *  - x-loaded          取数成功落定：detail:{ rows, total, page }
  *  - x-load-error      取数失败：detail:{ error, params }（loading 复位、旧数据保留、error 置真）
  *  - x-page-change     翻页前（cancelable）：detail:{ page, pageSize }
+ *  - x-page-size-change 改每页条数前（cancelable）：detail:{ pageSize, previousPageSize, page }
+ *                      ——来自内嵌分页的同名事件不外泄，监听本件只会收到本件翻译后的一份
  *  - x-sort            排序变更前（cancelable）：detail:{ sortBy, sortDir }
  *  - x-selection-change 选中变更前（cancelable）：detail:{ row, selected, rows, keys }
  */
@@ -342,7 +346,10 @@ class XTable extends XBaseElement {
     // 宿主被整体移出文档（如 SPA 卸页）：现存 cell 格的组件岛也要回收，防跨页面泄漏
     this.__disposeRenderCells(this.shadowRoot ?? this);
     this.removeEventListener('x-table-column-change', this.__onColumns as EventListener);
-    if (this.__pg) this.__pg.removeEventListener('x-change', this.__onPgChange as EventListener);
+    if (this.__pg) {
+      this.__pg.removeEventListener('x-change', this.__onPgChange as EventListener);
+      this.__pg.removeEventListener('x-page-size-change', this.__onPgSize as EventListener);
+    }
     super.disconnectedCallback();
   }
 
@@ -450,10 +457,16 @@ class XTable extends XBaseElement {
       this.__pushPg();
       return;
     }
-    if (this.__pg) this.__pg.removeEventListener('x-change', this.__onPgChange as EventListener);
+    if (this.__pg) {
+      this.__pg.removeEventListener('x-change', this.__onPgChange as EventListener);
+      this.__pg.removeEventListener('x-page-size-change', this.__onPgSize as EventListener);
+    }
     this.__pg = found ?? null;
     this.toggleAttribute('has-pagination', !!this.__pg);
-    if (this.__pg) this.__pg.addEventListener('x-change', this.__onPgChange as EventListener);
+    if (this.__pg) {
+      this.__pg.addEventListener('x-change', this.__onPgChange as EventListener);
+      this.__pg.addEventListener('x-page-size-change', this.__onPgSize as EventListener);
+    }
     this.__pushPg();
   };
 
@@ -489,6 +502,44 @@ class XTable extends XBaseElement {
       return;
     }
     this.page = next; // 触发 reflect + updated；远程模式下 updated 不送数，故下面显式处理
+    if (this.__remote) void this.__fetch();
+    else {
+      this.__clampPage();
+      this.__sync();
+      this.__pushPg();
+    }
+  };
+
+  /**
+   * 接住分页的 x-page-size-change（对端在写入前派发，故本层否决能直接顺传上去）：
+   * 转成可取消的同名表层事件；被取消则 preventDefault 对端事件令其不改档，放行那么本件接档并重切/重取。
+   */
+  private __onPgSize = (event: Event): void => {
+    // 同名事件（分页自身那条也会沿 light DOM 冒泡进本件）：就地吞掉，外层只收本件翻译后的一份，
+    // 免得监听表分页变化的消费方一次动作收到两遍（stopPropagation 不影响 preventDefault 顺传链）
+    event.stopPropagation();
+    const detail = (event as CustomEvent<{ pageSize: number; page: number }>).detail;
+    const next = Number(detail?.pageSize);
+    if (!Number.isFinite(next) || next <= 0 || next === this.pageSize) return;
+    if (event.defaultPrevented) {
+      this.__pushPg();
+      return;
+    }
+    const ok = this.dispatchEvent(
+      new CustomEvent('x-page-size-change', {
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+        detail: { pageSize: next, previousPageSize: this.pageSize, page: Number(detail?.page) || 1 },
+      }),
+    );
+    if (!ok) {
+      event.preventDefault(); // 本件层被取消：连对端一起拦下（其 pageSize/page 尚未写入，不会留下半改状态）
+      return;
+    }
+    this.pageSize = next;
+    const page = Number(detail?.page);
+    if (Number.isFinite(page) && page >= 1) this.page = page;
     if (this.__remote) void this.__fetch();
     else {
       this.__clampPage();

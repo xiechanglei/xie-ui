@@ -46,6 +46,29 @@
   gap: var(--_pg-gap);
 }
 
+/* 每页条数选择器：条首一小段（文字 + x-select + 单位），未开 page-size-options 时整段不占位 */
+.sizes {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--xie-space-1);
+  margin-right: var(--xie-space-2);
+}
+:host(:not([has-sizes])) .sizes {
+  display: none;
+}
+.sizes-text {
+  color: var(--xie-color-muted);
+  font-size: var(--_pg-fs);
+  white-space: nowrap;
+  user-select: none;
+}
+/* 定宽：选 10 还是 100 都不抖行宽（高度由件内 select 自己的 size 档跟：sm/md→sm、lg→md）。
+   88px = 左内边距 12 + 三位候选文本 30 + 右侧 chevron 留位 36（x-select 的 padding-right = space-3 + 24px）+ 边框与余量；
+   再窄弹层里的「100」就会被省略号截掉（探针已锁定这条） */
+.size-select {
+  width: 88px;
+}
+
 /* 页码方块装在内层 .pages 里（命令式 append、无空白文本节点）——gap 必须落在这层才吃得到，
    否则各格 inline-flex 紧贴；外层 .pg 的 gap 只管 prev/pages/next 三段 */
 .pages {

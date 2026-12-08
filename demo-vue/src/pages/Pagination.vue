@@ -35,6 +35,29 @@ const SIBLING_SOURCE = `<div style="padding: 8px 0">
   <x-pagination total="1000" page-size="10" sibling-count="2" page="50"></x-pagination>
 </div>`;
 
+const PAGESIZE_SOURCE = `<div style="padding: 8px 0">
+  <x-pagination id="pg-size" total="233" page-size="10" page-size-options="10,20,50,100"></x-pagination>
+  <p id="pg-size-status" style="font-size: 13px; color: var(--xie-color-muted)">当前 10 条/页 · 第 1 页 / 共 24 页</p>
+</div>`;
+
+const setupPageSize = (root: HTMLElement) => {
+  const pg = root.querySelector('#pg-size');
+  const status = root.querySelector('#pg-size-status');
+  if (!pg || !status) return;
+  const show = (pageSize: number, page: number, pageCount: number) => {
+    status.textContent = `当前 ${pageSize} 条/页 · 第 ${page} 页 / 共 ${pageCount} 页`;
+  };
+  // 换档只派 x-page-size-change（detail.page 已按「原页首条仍可见」换算），翻页派 x-change
+  pg.addEventListener('x-page-size-change', (e) => {
+    const d = (e as CustomEvent<{ pageSize: number; page: number; pageCount: number }>).detail;
+    show(d.pageSize, d.page, d.pageCount);
+  });
+  pg.addEventListener('x-change', (e) => {
+    const d = (e as CustomEvent<{ pageSize: number; page: number; pageCount: number }>).detail;
+    show(d.pageSize, d.page, d.pageCount);
+  });
+};
+
 const ALWAYS_SOURCE = `<div style="display: flex; align-items: center; gap: 24px; flex-wrap: wrap; padding: 8px 0">
   <div>
     <x-pagination total="5" page-size="10"></x-pagination>
@@ -43,6 +66,10 @@ const ALWAYS_SOURCE = `<div style="display: flex; align-items: center; gap: 24px
   <div>
     <x-pagination total="5" page-size="10" always-visible></x-pagination>
     <div style="font-size: 12px; color: var(--xie-color-muted); margin-top: 6px">always-visible → 强制常驻</div>
+  </div>
+  <div>
+    <x-pagination total="5" page-size="10" page-size-options="10,20"></x-pagination>
+    <div style="font-size: 12px; color: var(--xie-color-muted); margin-top: 6px">带条数选择器 → 单页也不隐藏</div>
   </div>
 </div>`;
 
@@ -75,6 +102,7 @@ const PG_PROPS_ROWS = [
   ['total', '总条数', 'number', '0'],
   ['page', '当前页（反射，1..pageCount，读取时夹紧）', 'number', '1'],
   ['page-size', '每页条数（≤0 视同 1）', 'number', '10'],
+  ['page-size-options', '每页条数候选（反射）："10,20,50,100"（逗号/空格分隔，也接受数组赋值）；非空即显内嵌选择器，当前 pageSize 不在候选里会自动并入', 'string', "''"],
   ['sibling-count', '当前页左右各留几格页码（MUI siblingCount）', 'number', '1'],
   ['variant', '样式变体（反射）：text 无框 ghost（当前页实底主色）/ soft 淡底簇（当前页主色 soft）/ outline 描边', "'text' | 'soft' | 'outline'", "'text'"],
   ['size', '尺寸（反射）', "'sm' | 'md' | 'lg'", "'md'"],
@@ -87,9 +115,11 @@ const PG_METHODS_ROWS = [
 ];
 const PG_EVENTS_ROWS = [
   ['x-change', '翻页后派发（bubbles+composed+cancelable），detail:{ page, pageSize, pageCount }；preventDefault() 即拦下、page 回退到翻页前'],
+  ['x-page-size-change', '换每页条数前派发（bubbles+composed+cancelable），detail:{ pageSize, previousPageSize, page, previousPage, pageCount }——page 已按「原页首条仍可见」换算。一次动作只派这一个（不补 x-change）；preventDefault() 则档与页双双不动；外部直写 el.pageSize 不派发'],
 ];
 const PG_PARTS_ROWS = [
   ['nav / pages / prev / next / page / ellipsis', '—', '骨架各段，便于外部定制排布与钮样式'],
+  ['sizes / size-select', '—', '条首的每页条数一小段（文字 + 内嵌 x-select），定宽不抖行宽；可经 size-select 透传改宽度'],
 ];
 </script>
 
@@ -134,8 +164,22 @@ pg.addEventListener("x-change", (e) => console.log(e.detail.page)); // { page, p
     />
 
     <Demo
+      title="每页条数选择"
+      desc="page-size-options 非空即条首多挂一只内嵌 x-select（候选自动并入当前档）；换档只派 x-page-size-change，页码按「原页首条仍可见」跟随，选择器宽高/禁用跟随宿主 size/disabled"
+      :source="PAGESIZE_SOURCE"
+      :script='`
+const pg = document.querySelector("#pg-size");
+pg.addEventListener("x-page-size-change", (e) => {
+  // { pageSize, previousPageSize, page, previousPage, pageCount }
+  console.log("改为", e.detail.pageSize, "条/页，落在第", e.detail.page, "页");
+});
+`'
+      :setup="setupPageSize"
+    />
+
+    <Demo
       title="单页显隐"
-      desc="pageCount≤1 默认整体隐藏（无需翻页就不占位）；always-visible 强制常驻"
+      desc="pageCount≤1 默认整体隐藏（无需翻页就不占位）；always-visible 强制常驻；开了 page-size-options 时不隐藏（控件不能因为只剩一页就消失）"
       :source="ALWAYS_SOURCE"
     />
 
@@ -159,7 +203,7 @@ pg.addEventListener("x-change", (e) => {
     />
 
     <h2>设计要点</h2>
-    <p>数据口径单一：消费者只管 <code>total / page-size / page</code>，<b>页数是派生的</b>（<code>pageCount</code> getter），不重复声明。翻页交互（点页码 / 上下步）收敛到内部 <code>__goto</code>：夹紧去重 → 置 <code>page</code>（单源）→ 派发<b>可取消的 <code>x-change</code></b>，被否决则把 <code>page</code> 回退到翻页前——这就是表格「守卫式翻页」的落点。外部直接写 <code>el.page</code> 只同步高亮、<b>不派发</b>事件（避免回环，与 <code>x-tabs</code> 同口径），因此 <code>x-table</code> 能安全地单向下发页码。首/末双箭头钮暂不做：注册表只有 <code>chevron-left/right</code>，按「图标只收库内实际用到的」策略不为单件新增。</p>
+    <p>数据口径单一：消费者只管 <code>total / page-size / page</code>，<b>页数是派生的</b>（<code>pageCount</code> getter），不重复声明。翻页交互（点页码 / 上下步）收敛到内部 <code>__goto</code>：夹紧去重 → 置 <code>page</code>（单源）→ 派发<b>可取消的 <code>x-change</code></b>，被否决则把 <code>page</code> 回退到翻页前——这就是表格「守卫式翻页」的落点。外部直接写 <code>el.page</code> 只同步高亮、<b>不派发</b>事件（避免回环，与 <code>x-tabs</code> 同口径），因此 <code>x-table</code> 能安全地单向下发页码。每页条数选择器直接<b>内嵌库内的 <code>x-select</code></b>（不重做一只）：候选是数组，故 <code>x-select</code> 常驻模板、显隐走宿主 <code>has-sizes</code> 标记，候选/回显/尺寸/禁用由 <code>__sync</code> 命入（当前档不在候选里会自动并入，免得回显一个选不中的值）；换档与翻页同口径——<b>先派可取消事件、放行才写值</b>，页码按 MUI TablePagination 的「原页首条仍可见」换算。一个坑：内层 <code>x-select</code> 的 <code>x-change</code> 与分页自身的 <code>x-change</code> 同名，故在 select 元素上就地 <code>stopPropagation()</code>、只对外翻译成本件的 <code>x-page-size-change</code>；被上游否决时再顺手 <code>preventDefault()</code>，让选择器自己回退选中值。首/末双箭头钮暂不做：注册表只有 <code>chevron-left/right</code>，按「图标只收库内实际用到的」策略不为单件新增。</p>
 
     <h2>API</h2>
     <ApiTable title="x-pagination · 属性 Attributes" :columns="['属性', '说明', '类型', '默认值']" :rows="PG_PROPS_ROWS" />

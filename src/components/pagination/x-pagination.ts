@@ -7,30 +7,40 @@
  *
  * 页码省略采用 MUI 同款窗口算法：首尾恒在、当前页左右各铺 `siblingCount` 格、够不着处填「…」。
  * 单页（pageCount≤1）默认整体隐藏（`always-visible` 可强制常驻）；首/末页时上一步/下一步自动禁用。
+ * 开了 `page-size-options` 时条首多挂一只每页条数选择器（内嵌 x-select），此时不再自动隐藏——
+ * 条上带着用户要用的控件，不能因为只剩一页就把它抹掉。
  * 首/末双箭头钮暂不做——注册表只有 `chevron-left/right`、无 `chevrons-left`，按「图标只收库内实际用到的」策略不新增。
  *
  * 属性：
- *  - total           总条数（默认 0）
- *  - page            当前页（反射，1..pageCount，读取时夹紧）
- *  - page-size       每页条数（默认 10，<=0 视同 1）
- *  - sibling-count   当前页左右各留几格页码（MUI siblingCount，默认 1）
- *  - variant         样式变体（反射）：text（缺省，无框 ghost，当前页实底主色）/ soft（淡底簇，当前页主色 soft）/ outline（描边框）
- *  - size            尺寸（反射）：sm / md（缺省）/ lg
- *  - disabled        禁用整条分页（反射）
- *  - always-visible  pageCount≤1 时是否仍常驻（反射，默认 false=隐藏）
+ *  - total             总条数（默认 0）
+ *  - page              当前页（反射，1..pageCount，读取时夹紧）
+ *  - page-size         每页条数（默认 10，<=0 视同 1）
+ *  - page-size-options 每页条数候选（反射）：`"10,20,50,100"`（逗号/空格分隔，也接受数组赋值）；
+ *                      非空即显示选择器，留空/不写 = 不显示。当前 pageSize 不在候选里会自动并进去，
+ *                      免得选择器回显一个选不中的值
+ *  - sibling-count     当前页左右各留几格页码（MUI siblingCount，默认 1）
+ *  - variant           样式变体（反射）：text（缺省，无框 ghost，当前页实底主色）/ soft（淡底簇，当前页主色 soft）/ outline（描边框）
+ *  - size              尺寸（反射）：sm / md（缺省）/ lg
+ *  - disabled          禁用整条分页（反射）
+ *  - always-visible    pageCount≤1 时是否仍常驻（反射，默认 false=隐藏）
  *
  * 事件：
- *  - x-change  翻页后派发（bubbles+composed+cancelable），detail:{ page, pageSize, pageCount }
- *              —— preventDefault() 取消：page 回退到翻页前
+ *  - x-change             翻页后派发（bubbles+composed+cancelable），detail:{ page, pageSize, pageCount }
+ *                          —— preventDefault() 取消：page 回退到翻页前
+ *  - x-page-size-change   换档后派发（bubbles+composed+cancelable），detail:{ pageSize, previousPageSize,
+ *                          page, previousPage, pageCount }——page 是换档后落到的页（按「原页首条仍可见」换算，
+ *                          MUI TablePagination 口径）。一次动作只派这一个事件（不再补 x-change，免消费者取两次数）；
+ *                          preventDefault() 取消：pageSize 与 page 双双不改。外部写 `el.pageSize` 不派发（避免回环）
  *
  * 方法：`next()` / `prev()`（等价点下一步/上一步，会派发 x-change）；只读 `pageCount`。
  * 无障碍：nav aria-label、当前页 aria-current="page"、上/下一步 aria-label；省略号为纯文本不进 Tab 序。
- * 定制：暴露 part="nav" / "pages" / "prev" / "next" / "page" / "ellipsis"。
+ * 定制：暴露 part="nav" / "sizes" / "size-select" / "pages" / "prev" / "next" / "page" / "ellipsis"。
  */
 
 import { XBaseElement, html, define, type PropertyOptions, type TemplateResult } from '../../core/element.js';
 import '../../tokens/index.js';
 import '../icon/index.js';
+import '../select/index.js';
 import paginationStyles from './x-pagination.css?inline';
 
 /** 省略符哨兵（页码序列里以此标记「…」占位） */
@@ -45,6 +55,7 @@ class XPagination extends XBaseElement {
     total: { type: 'Number', default: 0 },
     page: { type: 'Number', reflect: true, default: 1 },
     pageSize: { type: 'Number', default: 10 },
+    pageSizeOptions: { type: 'String', reflect: true, default: '' },
     siblingCount: { type: 'Number', default: 1 },
     variant: { type: 'String', reflect: true, default: 'text' },
     size: { type: 'String', reflect: true, default: 'md' },
@@ -57,11 +68,15 @@ class XPagination extends XBaseElement {
   declare total: number;
   declare page: number;
   declare pageSize: number;
+  declare pageSizeOptions: string;
   declare siblingCount: number;
   declare variant: 'text' | 'soft' | 'outline';
   declare size: 'sm' | 'md' | 'lg';
   declare disabled: boolean;
   declare alwaysVisible: boolean;
+
+  /** 上一次下发给内嵌选择器的候选串（变了才重建 options，免逐次刷新） */
+  private __sizesKey?: string;
 
   constructor() {
     super();
@@ -70,7 +85,9 @@ class XPagination extends XBaseElement {
 
   protected render(): TemplateResult {
     // 上/下一步为静态壳（含 x-icon），显隐随 disabled/page/pageCount 反应式翻转；页码序列在 .pages 里命令式重建
+    // 每页条数选择器常驻在模板里（候选是数组，只能命令式喂 x-select.options），显隐走 has-sizes 宿主标记
     return html`<nav class="pg" part="nav" aria-label="分页">
+      <div class="sizes" part="sizes"><span class="sizes-text">每页</span><x-select class="size-select" part="size-select" size="sm" variant="outline" label="每页条数"></x-select><span class="sizes-text">条</span></div>
       <button type="button" class="step prev" part="prev" aria-label="上一页" disabled=${this.derive(() => this.disabled || this.__clamped() <= 1)}><x-icon name="chevron-left" size="18px"></x-icon></button>
       <div class="pages" part="pages"></div>
       <button type="button" class="step next" part="next" aria-label="下一页" disabled=${this.derive(() => this.disabled || this.__clamped() >= this.pageCount)}><x-icon name="chevron-right" size="18px"></x-icon></button>
@@ -82,6 +99,7 @@ class XPagination extends XBaseElement {
     this.shadowRoot!.querySelector('.next')!.addEventListener('click', this.__onNext);
     // 页码按钮命令式重建，用事件委托接一次点击，免逐钮挂卸
     this.shadowRoot!.querySelector('.pages')!.addEventListener('click', this.__onPagesClick as EventListener);
+    this.shadowRoot!.querySelector('.size-select')!.addEventListener('x-change', this.__onSizePick as EventListener);
     this.__sync();
   }
 
@@ -91,9 +109,12 @@ class XPagination extends XBaseElement {
 
   /** 总页数（只读）：至少 1，防 total=0 时除零/空跑 */
   get pageCount(): number {
-    const size = this.pageSize > 0 ? this.pageSize : 1;
-    const total = this.total > 0 ? this.total : 0;
-    return Math.max(1, Math.ceil(total / size));
+    return this.__pageCountFor(this.pageSize);
+  }
+
+  /** 按指定档算总页数（换档事件要在写入前就把新档的 pageCount 交给消费者） */
+  private __pageCountFor(size: number): number {
+    return Math.max(1, Math.ceil((this.total > 0 ? this.total : 0) / (size > 0 ? size : 1)));
   }
 
   /** 当前页夹紧到 [1, pageCount]（读取用，不回写） */
@@ -135,6 +156,84 @@ class XPagination extends XBaseElement {
     this.__onPrev();
   }
 
+  /* ------------------------------ 每页条数选择器 ------------------------------ */
+
+  /** 解析候选：字符串按逗号/空格（含中文顿号）分隔，也接受数组/数字直写；去重升序、只留正整数 */
+  private __parseSizes(): number[] {
+    const raw = this.pageSizeOptions as unknown;
+    const parts = (Array.isArray(raw) ? raw : String(raw ?? '').split(/[,，、\s]+/)) as unknown[];
+    const out = new Set<number>();
+    for (const p of parts) {
+      const n = Math.floor(Number(p));
+      if (Number.isFinite(n) && n > 0) out.add(n);
+    }
+    return [...out].sort((a, b) => a - b);
+  }
+
+  /** 换档后落在哪一页：让「原页首条」仍可见（MUI TablePagination 口径），再夹紧到新档页数 */
+  private __pageForSize(next: number): number {
+    const oldSize = this.pageSize > 0 ? this.pageSize : 1;
+    const first = (this.__clamped() - 1) * oldSize;
+    return Math.min(Math.max(1, Math.floor(first / next) + 1), this.__pageCountFor(next));
+  }
+
+  /** 改档：先派可取消的 x-page-size-change，放行才一次写入 pageSize+page（被取消则两值都不动） */
+  private __applySize(raw: number): boolean {
+    if (this.disabled) return false;
+    const next = Math.floor(Number(raw));
+    if (!Number.isFinite(next) || next <= 0) return true; // 脏值：不改档也不拦（选择器保持自身一致）
+    if (next === this.pageSize) return true;
+    const previousPage = this.__clamped();
+    const page = this.__pageForSize(next);
+    const ok = this.dispatchEvent(
+      new CustomEvent('x-page-size-change', {
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+        detail: {
+          pageSize: next,
+          previousPageSize: this.pageSize,
+          page,
+          previousPage,
+          pageCount: this.__pageCountFor(next),
+        },
+      }),
+    );
+    if (!ok) return false;
+    this.pageSize = next; // 触发 reflect + updated → __sync（重建页码窗口 + 回写选择器值）
+    this.page = page;
+    return true;
+  }
+
+  /**
+   * 内嵌 x-select 的选中回调：本件把它翻译成 x-page-size-change。
+   * stopPropagation 是必需的——select 的 x-change 也叫这名、detail 却是 {value}，
+   * 任其透出宿主会与分页自身的 x-change 撞名；被上游取消则顺手 preventDefault，让 select 自己回退选中值。
+   */
+  private __onSizePick = (event: Event): void => {
+    event.stopPropagation();
+    const value = (event as CustomEvent<{ value: string }>).detail?.value;
+    if (!this.__applySize(Number(value))) event.preventDefault();
+  };
+
+  /** 同步选择器：候选（变了才重建）、回显值、尺寸映射（sm/md→sm、lg→md）、禁用态 */
+  private __syncSizes(list: number[]): void {
+    const sel = this.shadowRoot?.querySelector('x-select');
+    if (!sel) return;
+    // 当前档不在候选里就并进去：否则选择器回显一个列表中选不中的值
+    const cur = Math.floor(this.pageSize > 0 ? this.pageSize : 1);
+    const opts = list.includes(cur) ? list : [...list, cur].sort((a, b) => a - b);
+    const key = opts.join(',');
+    if (key !== this.__sizesKey) {
+      this.__sizesKey = key;
+      sel.options = opts.map((n) => ({ value: String(n), label: String(n) }));
+    }
+    const value = String(this.pageSize > 0 ? Math.floor(this.pageSize) : 1);
+    if (sel.value !== value) sel.value = value;
+    sel.size = this.size === 'lg' ? 'md' : 'sm';
+    sel.disabled = this.disabled;
+  }
+
   /** 依 MUI 窗口算法算出页码序列（ELLIPSIS 代表「…」） */
   private __range(): number[] {
     const total = this.pageCount;
@@ -159,8 +258,12 @@ class XPagination extends XBaseElement {
     if (!root) return;
     const pages = root.querySelector<HTMLElement>('.pages');
     if (!pages) return;
-    // 单页：alwaysVisible 关时隐藏整条（display 交 :host 属性选择器，此处只切 attribute）
-    this.toggleAttribute('sparse', this.pageCount <= 1 && !this.alwaysVisible);
+    const sizes = this.__parseSizes();
+    this.toggleAttribute('has-sizes', sizes.length > 0);
+    this.__syncSizes(sizes);
+    // 单页：alwaysVisible 关时隐藏整条（display 交 :host 属性选择器，此处只切 attribute）；
+    // 开了选择器则不隐藏——控件本身不能因为只剩一页就消失
+    this.toggleAttribute('sparse', this.pageCount <= 1 && !this.alwaysVisible && sizes.length === 0);
 
     const current = this.__clamped();
     const frag = document.createDocumentFragment();

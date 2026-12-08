@@ -29,7 +29,7 @@ const PAGESORT_SOURCE = `<x-table id="tb-page" page-size="8">
   <x-table-column field="id" title="编号" width="80" sortable></x-table-column>
   <x-table-column field="name" title="商品" sortable></x-table-column>
   <x-table-column field="qty" title="库存" align="right" width="100" sortable></x-table-column>
-  <x-pagination slot="pagination"></x-pagination>
+  <x-pagination slot="pagination" page-size-options="8,16,32"></x-pagination>
 </x-table>`;
 const setupPageSort = (root: HTMLElement) => {
   const t = root.querySelector('#tb-page') as any;
@@ -61,7 +61,7 @@ const REMOTE_SOURCE = `<x-table id="tb-remote" page-size="6">
   <x-table-column field="id" title="ID" width="70"></x-table-column>
   <x-table-column field="title" title="工单标题"></x-table-column>
   <x-table-column field="status" title="状态" align="right" width="90"></x-table-column>
-  <x-pagination slot="pagination"></x-pagination>
+  <x-pagination slot="pagination" page-size-options="6,12,24"></x-pagination>
 </x-table>`;
 const setupRemote = (root: HTMLElement) => {
   const t = root.querySelector('#tb-remote') as any;
@@ -319,11 +319,12 @@ const T_EVENTS_ROWS = [
   ['x-loaded', '取数成功：detail:{ rows, total, page }'],
   ['x-load-error', '取数失败：detail:{ error, params }（loading 复位、旧数据保留、error 置真）'],
   ['x-page-change', '翻页前（cancelable）：detail:{ page, pageSize }；由分页 wiring 触发，被取消则页码 snap 回'],
+  ['x-page-size-change', '改每页条数前（cancelable）：detail:{ pageSize, previousPageSize, page }；分页开了 page-size-options 时由表翻译上报（同名内层事件不外泄），被取消则不改档；远程模式自动带新 pageSize 重取'],
   ['x-sort', '排序变更前（cancelable）：detail:{ sortBy, sortDir }'],
   ['x-selection-change', '选中变更前（cancelable）：detail:{ row, selected, rows, keys }；被取消则回退'],
 ];
 const T_SLOTS_ROWS = [
-  ['pagination', '投 <x-pagination>，表格自动双向接线（下发 total/pageSize/page、接住翻页驱动本地重切或远程 reload）'],
+  ['pagination', '投 <x-pagination>（可带 page-size-options），表格自动双向接线（下发 total/pageSize/page、接住翻页与换档驱动本地重切或远程 reload）'],
   ['loading', '自定义加载面板；缺省叠一层 x-spinner 浮层于当前数据之上'],
   ['empty', '自定义空态面板；缺省「暂无数据」'],
   ['error', '自定义错误面板；缺省「加载失败」'],
@@ -367,7 +368,7 @@ t.data = [{ name: "张薇", role: "前端工程师", dept: "研发部" } /* ... 
 
     <Demo
       title="分页 wiring + 排序"
-      desc="放 x-pagination 进 slot=pagination 即自动接线（按 page-size 内切本地数据）；sortable 列表头点击循环 升序→降序→原序"
+      desc="放 x-pagination 进 slot=pagination 即自动接线（按 page-size 内切本地数据）；分页条首挂上 page-size-options 后，换档会驱动表重切且页码按「原页首条仍可见」跟随；sortable 列表头点击循环 升序→降序→原序"
       :source="PAGESORT_SOURCE"
       :script='`
 const t = document.querySelector("#tb-page");
@@ -472,7 +473,7 @@ cols[2].cleanup = (cell) => unmountIsland(cell); // 翻页/换数据/销毁时�
     />
 
     <h2>设计要点</h2>
-    <p>① <b>单一 shadow</b>：列宽、单元格流都靠浏览器在同一棵 <code>&lt;table&gt;</code> 内计算，拆进各自子件 shadow 会散架，故 thead/tbody/tr/td 一律由根件内部命令式生成（模板引擎无列表迭代指令，同 <code>x-select.__populate</code> 范式）。② <b><code>x-table-column</code> 是不可见配置件</b>：只承载列元数据、不渲染，根件靠 <code>slotchange</code> + 子件轻推内部 <code>x-table-column-change</code> 双通道认领（规避解析期父先于子升级的时序坑）。③ <b>data / 函数不进 static.properties</b>：基类只按 String/Number/Boolean 强转，数组经 attribute 往返必失真，故 <code>data</code> 用普通字段、<code>load</code> 的 <code>source</code>、<code>formatter</code> 均为 property。④ <b>本地/远程互斥</b>：<code>data=</code> 走本地内切、<code>load()</code> 走远程受控，后写接管；<code>__seq</code> 防翻页竞态，失败 / 取消<b>保留旧视图</b>。⑤ <b>分页是独立件</b>：表格只做 wiring、不自造分页——单向下发 <code>total/pageSize/page</code>（程序化写不回环），接住 <code>x-pagination</code> 的 <code>x-change</code> 转表层可取消 <code>x-page-change</code>。⑥ <b>选择靠 row-key 定身份</b>：设了 <code>row-key</code> 才谈得上跨页/跨刷新保持；选择控件 <code>pointer-events:none</code>，点整行即选中、无双触发。⑦ <b>框架组件岛</b>：Vue/React 的 VNode 进不了表格的 shadow，唯一通路是「挂载成真实 DOM 岛」——<code>cell</code> 工厂里用 mount helper（本 demo 的 <code>utils/vue-island.ts</code>，Vue 侧就是 <code>render(vnode, container)</code> 两行），<code>cleanup</code> 里 unmount；重建先拆旧岛再挂新岛，宿主卸页时全量拆，不泄漏。注意全库只有 x-table 需要这套（其余容器组件走 slot 分发可直接写 Vue 组件），完整讲解见「入门 → 在 Vue 中使用」。</p>
+    <p>① <b>单一 shadow</b>：列宽、单元格流都靠浏览器在同一棵 <code>&lt;table&gt;</code> 内计算，拆进各自子件 shadow 会散架，故 thead/tbody/tr/td 一律由根件内部命令式生成（模板引擎无列表迭代指令，同 <code>x-select.__populate</code> 范式）。② <b><code>x-table-column</code> 是不可见配置件</b>：只承载列元数据、不渲染，根件靠 <code>slotchange</code> + 子件轻推内部 <code>x-table-column-change</code> 双通道认领（规避解析期父先于子升级的时序坑）。③ <b>data / 函数不进 static.properties</b>：基类只按 String/Number/Boolean 强转，数组经 attribute 往返必失真，故 <code>data</code> 用普通字段、<code>load</code> 的 <code>source</code>、<code>formatter</code> 均为 property。④ <b>本地/远程互斥</b>：<code>data=</code> 走本地内切、<code>load()</code> 走远程受控，后写接管；<code>__seq</code> 防翻页竞态，失败 / 取消<b>保留旧视图</b>。⑤ <b>分页是独立件</b>：表格只做 wiring、不自造分页——单向下发 <code>total/pageSize/page</code>（程序化写不回环），接住 <code>x-pagination</code> 的 <code>x-change</code> / <code>x-page-size-change</code> 转表层可取消 <code>x-page-change</code> / <code>x-page-size-change</code>（后者同名，内层那条由表吞掉转译，外层一次动作只收到一份）。⑥ <b>选择靠 row-key 定身份</b>：设了 <code>row-key</code> 才谈得上跨页/跨刷新保持；选择控件 <code>pointer-events:none</code>，点整行即选中、无双触发。⑦ <b>框架组件岛</b>：Vue/React 的 VNode 进不了表格的 shadow，唯一通路是「挂载成真实 DOM 岛」——<code>cell</code> 工厂里用 mount helper（本 demo 的 <code>utils/vue-island.ts</code>，Vue 侧就是 <code>render(vnode, container)</code> 两行），<code>cleanup</code> 里 unmount；重建先拆旧岛再挂新岛，宿主卸页时全量拆，不泄漏。注意全库只有 x-table 需要这套（其余容器组件走 slot 分发可直接写 Vue 组件），完整讲解见「入门 → 在 Vue 中使用」。</p>
 
     <h2>API</h2>
     <ApiTable title="x-table · 属性 Attributes" :columns="['属性', '说明', '类型', '默认值']" :rows="T_PROPS_ROWS" />

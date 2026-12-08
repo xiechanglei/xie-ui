@@ -1,7 +1,7 @@
 # xie-ui 后续规划（plan）
 
-> 盘点时点：2026-10-28（最近更新 2026-12-08：P1 已交 spinner/tag + popover/dropdown + progress/divider/alert + tabs/accordion + breadcrumb + pagination 六批，另交 carousel/collapse 等；table 全量交付——列配置/本地远程/分页 wiring/排序/行选择/三态/外观旋钮 + demo 接入；select 可搜索体系 filterable/delay/loading；context-menu 右键菜单三件套——行件 API 已收口为 `note` 备注 + `color` 语义色轴，文档站图标走精选集运行时注册）。已完成 44 个组件，
-> M0–M3 基本落地，M4 已交 menu 三件套 + tabs 三件套 + accordion 两件 + breadcrumb 两件 + table 两件，M5 仅文档站；包体积基线 **280.73 kB / gzip 60.92 kB**。
+> 盘点时点：2026-10-28（最近更新 2026-12-08：P1 已交 spinner/tag + popover/dropdown + progress/divider/alert + tabs/accordion + breadcrumb + pagination 六批，另交 carousel/collapse 等；table 全量交付——列配置/本地远程/分页 wiring/排序/行选择/三态/外观旋钮 + demo 接入；select 可搜索体系 filterable/delay/loading；context-menu 右键菜单三件套——行件 API 已收口为 `note` 备注 + `color` 语义色轴，文档站图标走精选集运行时注册；x-pagination 补每页条数选择 `page-size-options`（内嵌 x-select））。已完成 44 个组件，
+> M0–M3 基本落地，M4 已交 menu 三件套 + tabs 三件套 + accordion 两件 + breadcrumb 两件 + table 两件，M5 仅文档站；包体积基线 **283.78 kB / gzip 61.63 kB**（含补回的 x-select 展开箭头）。
 > 本文是下一阶段的候选规划，按「先还债、再补全、后攻坚」排序，动哪个以当期讨论为准。
 
 ## 现状快照
@@ -12,7 +12,7 @@
 | M1 基础（input/textarea/checkbox/radio/badge/avatar） | 🔶 spinner ✅、tag ✅、progress ✅（P1 第三批）；缺 space |
 | M2 表单系统（form/select/switch/slider/upload + FCCE） | ✅ 完成（date-picker 未做、校验规则面窄） |
 | M3 反馈与浮层（dialog/toast/tooltip/drawer） | 🔶 alert ✅（P1 第三批）、popover/dropdown ✅（P1 第二批，首吃 P0-1 基建）、context-menu ✅（右键菜单三件套，dropdown 的锚点分支）；焦点管理 ✅（P0-1 已做）；divider ✅ |
-| M4 导航与数据展示（menu/tabs/accordion/breadcrumb/pagination/table） | ✅ menu 三件套 ✅、tabs 三件套 ✅、accordion 两件 ✅（P1 第四批）、breadcrumb 两件 ✅（P1 第五批）、pagination ✅（P1 第六批提前）；table 两件 ✅（M4，列配置/本地远程/分页 wiring/排序/行选择/三态/外观旋钮全量落地 + demo） |
+| M4 导航与数据展示（menu/tabs/accordion/breadcrumb/pagination/table） | ✅ menu 三件套 ✅、tabs 三件套 ✅、accordion 两件 ✅（P1 第四批）、breadcrumb 两件 ✅（P1 第五批）、pagination ✅（P1 第六批提前，含 `page-size-options` 每页条数选择）；table 两件 ✅（M4，列配置/本地远程/分页 wiring/排序/行选择/三态/外观旋钮全量落地 + demo） |
 | M5 工程化 | 🔶 仅文档站；无 CI / 自动化测试 / 发布流程 |
 
 ## P0 · 收尾性技术债（优先，拖越久返工越大）
@@ -55,7 +55,7 @@
 | `x-tabs` ✅ | nav | 已交（P1 第四批）：标签页三件套 x-tabs/x-tab/x-tab-panel，按 value 配对单选；tab 自动挂 slot=tab（同 dropdown-content）、panel 显隐由根挂/摘 hidden；键盘 roving+方向键漫游即时激活、fill 等分；初次协调靠 slotchange（解析期反应队列父先于子，微任务会落空） |
 | `x-accordion` ✅ | nav/layout | 已交（P1 第四批）：x-accordion + x-accordion-item，折叠复用 x-menu-group 的 grid 0fr↔1fr；根协调单开互斥（multiple 可关）+ 派发 x-change，item 可独立使用；程序化改 expanded 不触发互斥/事件 |
 | `x-breadcrumb` ✅ | nav | 已交（P1 第五批）：x-breadcrumb + x-breadcrumb-item 两件套。根单源下沉 `separator`（slash/chevron/none，chevron 复用内部 chevron-right）+ 末项回写 `current`；`max-items` 收纳长路径（首项与末项恒在、中间折成「…」挂到第一个被折叠项、点它全展开并派发 `x-toggle`）；item 写了 `href` 即真链接，点击先派可取消 `x-select`（`preventDefault()` 即换前端路由） |
-| `x-pagination` ✅ | nav | 已交（P1 第六批提前，先于 table 交付）：分页独立件，`total`÷`page-size` 算 `pageCount`、`page`（反射）单源，MUI 同款页码省略窗口，可取消 `x-change`（veto 即回退）、程序化写不派发；作未来 x-table 的 `slot="pagination"` 内容源；无头探针 15 项全绿 |
+| `x-pagination` ✅ | nav | 已交（P1 第六批提前，先于 table 交付）：分页独立件，`total`÷`page-size` 算 `pageCount`、`page`（反射）单源，MUI 同款页码省略窗口，可取消 `x-change`（veto 即回退）、程序化写不派发；作未来 x-table 的 `slot="pagination"` 内容源；无头探针 15 项→**31 项**全绿。**追加（2026-12-08）**：每页条数选择 `page-size-options`——内嵌库内 `<x-select>`（候选自动并入当前档、88px 定宽防抖行），换档先派可取消 `x-page-size-change`（veto 双双不动、成功才按 MUI 锚定换算 `page` 且不补发 `x-change`）；顺带修 x-select 的 `__committed` 回退基线不追平外部直写 `value`、x-table 同名事件去重（外层一次动作只收一份），并补回触发件换型时丢失的 `.chevron` 展开箭头（只改模板、CSS 不动，探针 3 + 1 条锁住），表探针 78 项全绿 |
 | `x-popover` / `x-dropdown` ✅ | feedback | 已交（P1 第二批）：新增 `core/anchor.ts` 落位公用（fixed 面板四向/翻转/夹紧），popover 吃 P0-1 焦点陷阱 + Esc 栈，dropdown 继承 popover 只覆盖四旋钮；~~反哺 select 弹层~~ 已评估**不做**（见下方「已评估不做的事」） |
 | `x-context-menu` ✅（三件套） | feedback | 已交（2026-12-08）：右键菜单 x-context-menu + x-context-content + x-context-item。同为 popover 子类，只多一个**锚点旋钮**（`anchorRect()` 换成指针零尺寸矩形 + `anchorGap=0`）与右击触发；`x-open`（可取消）作动态菜单入口、`closeOnScroll` 即关、`trapScope()` 把陷阱收到面板；行件语义自洽不借 dropdown 件（见下方「已评估不做的事」与 design.md 记账） |
 
@@ -88,7 +88,7 @@
   - 属性：`data`（行数组，property+信号，不走 attribute，同 x-select.options）、`loading`（反射）、`page-size`、`total`、`row-key`；
   - 方法：`load(url | (params)=>Promise, params?)`（自动注入 `{page, pageSize, sortBy, sortDir}`，回填 data/total、期间置 loading）、
     `reload()`、`setData(rows)`、`select(keys)` / `clearSelection()`、`sort(field, dir)`；
-  - 事件：`x-load` / `x-loaded` / **`x-load-error`**（异步 API 错误面别漏）、`x-sort-change`、`x-page-change`、
+  - 事件：`x-load` / `x-loaded` / **`x-load-error`**（异步 API 错误面别漏）、`x-sort-change`、`x-page-change`、`x-page-size-change`（换每页条数，✅ 随 page-size-options 落地）、
     `x-row-click`（detail:{row,index,originalEvent}）、`x-selection-change`；可取消契约沿用 x-close/x-select 惯例。
 
 - **④ 排序 / 筛选 / 分页：受控 or 非受控**（原挂账问题）——建议随 ① 联动：本地数据模式非受控（根内排/内切页），
@@ -103,7 +103,7 @@
 - **⑥ 分批落地进度（均 tsc+build 全绿 + 无头 CDP 探针）**：新建 `src/components/table/`（`x-table.ts`/`x-table.css`/`x-table-column.ts`/`x-table-column.css`/`index.ts`），已接入 `categories/nav`。
   - **列属性面（2026-11-20 首批）**：`x-table-column` 不可见配置件——`field`（支持 `a.b.c` 点路径）/`title`/`width`（纯数字补 px，`cssWidth` 归一）/`align`（反射）/`sortable`（反射，仅置开关+aria-sort）/`visible`（反射）；非观察 `formatter(value,row,index)=>string`；只读 `valueOf/textOf/cssWidth`；`:host display:none`，变更轻推内部 `x-table-column-change`。
   - **根骨架（首批）**：单一 shadow 内**命令式**建 thead/tbody（模板引擎无迭代指令，同 x-select.__populate）；`data` 为非观察数组字段（不走 attribute，免被 String化）；列认领走 `slotchange` + 子件轻推双通道（规避解析期父先于子升级时序坑，同 x-tabs）。
-  - **load/reload + 分页 wiring（2026-11-20 第二批，探针 23 项全绿）**：本地/远程双模式（`data=` 本地内切、`load()` 远程受控，后写接管）；`load(url|fn, params?)` 自动注入 `{page,pageSize,sortBy,sortDir}`、回填 rows/total（`pickRows/pickTotal` 兼容 rows|items|data|list + total|count）、`reload()` 保页重取；`__seq` 防翻页竞态；事件 `x-load`(cancelable)/`x-loaded`/`x-load-error`/`x-page-change`(cancelable)；**失败/取消保留旧视图**（`__remote` 只在取数成功那刻切）；分页 wiring 靠 `slot=pagination` 的 `slotchange` 认领 x-pagination，单向下发 total/pageSize/page（程序化写不回环）、接住 `x-change` 转表层可取消 `x-page-change`（veto 即 snap 回），`has-pagination` 宿主标记驱页脚排版。
+  - **load/reload + 分页 wiring（2026-11-20 第二批，探针 23 项全绿）**：本地/远程双模式（`data=` 本地内切、`load()` 远程受控，后写接管）；`load(url|fn, params?)` 自动注入 `{page,pageSize,sortBy,sortDir}`、回填 rows/total（`pickRows/pickTotal` 兼容 rows|items|data|list + total|count）、`reload()` 保页重取；`__seq` 防翻页竞态；事件 `x-load`(cancelable)/`x-loaded`/`x-load-error`/`x-page-change`(cancelable)；**失败/取消保留旧视图**（`__remote` 只在取数成功那刻切）；分页 wiring 靠 `slot=pagination` 的 `slotchange` 认领 x-pagination，单向下发 total/pageSize/page（程序化写不回环）、接住 `x-change` 转表层可取消 `x-page-change`（veto 即 snap 回），`has-pagination` 宿主标记驱页脚排版。**补（2026-12-08）**：同步接住分页的换档事件并转为表层可取消 `x-page-size-change`（本地重切页 + MUI 换算页码、远程注入 `pageSize` 重取），且分页自身那条同名事件沿 light DOM 冒泡进表时**就地 `stopPropagation()`**——外层一次动作只收到一份。
   - **排序行为（2026-11-20 第三批，探针 32 项全绿）**：`sortBy`/`sortDir` 升为反射属性（''=未排序）；可排序表头经委派（常驻 thead 接 click/keydown，th 每次重建免重绑）循环 none→asc→desc→none；本地用 `cmpVal`（空值垫底、皆数字按数值、否则中文+`numeric:true` 感知字符串）排全量后切页；远程置入 sortBy/sortDir 且回第 1 页后 `__fetch`；表头渲染 aria-sort/data-sort(驱 CSS 箭头)/tabIndex；事件 `x-sort`（cancelable，veto 即不改状态）。
   - **三态 + 外观旋钮（2026-11-20 第四批）**：三态——`loading`（绝对浮层叠 spinner 于当前数据上）/空态/`error`（文档流占位，`load` 失败置真、下次取数自动清）各带缺省面板 + `slot=loading/empty/error` 富覆盖（`toggleAttribute('hidden')` 路由）；外观——`stripe`（`:nth-child(even)`）/`bordered`（th/td 全网格）/`density=default|compact|loose`（改 padding）/`sticky`（`.thead th position:sticky`）均为反射属性驱 CSS；`:host` 改 flex 列 + `.scroll` flex 项（`min-height:0`）使宿主限高时 sticky 可滚。
   - **行选择（2026-11-20 第五批，探针 52 项全绿）**：`selection=none|single|multiple` + `row-key`（支持点路径，`__key` 定行身份）均反射；`__selected:Set` 存选中键，multiple 表头全选列带 indeterminate、single 每行 radio（shape=circle）；选择控件（`x-checkbox`，`pointer-events:none`，不 import 对方模块走 `CheckboxLike` 结构接口），点整行即选无双触发；`row-key` 给定则选中跨页/跨重取保持；`selectedRows/selectedKeys` 只读 getter + `clearSelection()/selectRows()`（均不派发）；事件 `x-selection-change`（cancelable，veto 即回退）。
@@ -118,9 +118,9 @@
 
 - **自动化测试**：把历轮会话手写的无头探针固化成 CI 可跑的 e2e（headless Chrome 脚本 + 断言清单），
   每组件保 3–5 条核心交互断言，防回归。注意既有约束：effect 微任务语义（写后等一拍再读）、
-  dist 缓存需 cache-buster。
+  dist 缓存需 cache-buster。现有探针清单可直接收编：cdp-pg（分页 31 条）/ cdp-tb（表 78 条）/ cdp-select-search / cdp-select-page / cdp-pg-size（每页条数几何与交互）/ cdp-sweep-all（全量页面巡检）43 页 clean。
 - **CI**：lint + tsc + build + e2e 一条龙。
-- **体积护栏**：size-limit 进 CI，gzip 预算设线（基线 60.92 kB），防无意识膨胀。
+- **体积护栏**：size-limit 进 CI，gzip 预算设线（基线 61.63 kB），防无意识膨胀。
 - **发布**：semver 流程，P0 + 部分 P1 完成后发第一个 beta，拿真实项目试吃。
 - **React wrapper**：`createElement`/`defineComponent` 一行封装（体积成本极低），Web Components 框架中立红利所在。
 - **VSCode Web Tags 自定义数据**（custom-data），提升消费者体验。

@@ -118,7 +118,8 @@
 
 - **自动化测试**：把历轮会话手写的无头探针固化成 CI 可跑的 e2e（headless Chrome 脚本 + 断言清单），
   每组件保 3–5 条核心交互断言，防回归。注意既有约束：effect 微任务语义（写后等一拍再读）、
-  dist 缓存需 cache-buster。现有探针清单可直接收编：cdp-pg（分页 31 条）/ cdp-tb（表 78 条）/ cdp-select-search / cdp-select-page / cdp-pg-size（每页条数几何与交互）/ cdp-sweep-all（全量页面巡检）43 页 clean。
+  dist 产物每轮重建（`.tmp-check/serve.mjs` 已统一发 `Cache-Control: no-store`，不再靠手工 cache-buster；
+  自带静态服务的脚本走 8299，与 8199 互不冲突，但被强杀后会遗留占用 8299 的 node 使下一个脚本 EADDRINUSE，需先清）。现有探针清单可直接收编：cdp-pg（分页 31 条）/ cdp-tb（表 78 条）/ cdp-select-search / cdp-select-page / cdp-pg-size（每页条数几何与交互）/ cdp-sweep-all（全量页面巡检）43 页 clean。
 - **CI**：lint + tsc + build + e2e 一条龙。
 - **体积护栏**：size-limit 进 CI，gzip 预算设线（基线 61.63 kB），防无意识膨胀。
 - **发布**：semver 流程，P0 + 部分 P1 完成后发第一个 beta，拿真实项目试吃。

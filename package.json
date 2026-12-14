@@ -1,6 +1,6 @@
 {
   "name": "@xie-work/xie-ui",
-  "version": "1.1.3",
+  "version": "1.1.4",
   "description": "一个简单的ui库，基于web component实现",
   "type": "module",
   "access": "public",
@@ -25,19 +25,23 @@
     "dist"
   ],
   "unpkg": "./dist/index.js",
+  "web-types": "./dist/web-types.json",
+  "html": {
+    "customData": ["./dist/vscode-html-custom-data.json"]
+  },
   "sideEffects": true,
   "engines": {
     "node": ">=18"
   },
   "scripts": {
     "dev": "vite build --watch --mode development",
-    "build": "vite build",
+    "build": "vite build && node scripts/gen-ide-metadata.mjs",
     "type-check": "tsc --noEmit -p tsconfig.json",
     "test": "vite --open /test/",
     "demo:vue": "vite --config demo-vue/vite.config.ts --open",
     "build:demo:vue": "vite build --config demo-vue/vite.config.ts",
     "type-check:demo:vue": "vue-tsc --noEmit -p demo-vue/tsconfig.json",
-    "build:all": "vite build && vite build --config demo-vue/vite.config.ts",
+    "build:all": "vite build && node scripts/gen-ide-metadata.mjs && vite build --config demo-vue/vite.config.ts",
     "prepublishOnly": "yarn build:all"
   },
   "keywords": [],

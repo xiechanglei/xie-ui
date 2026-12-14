@@ -202,6 +202,16 @@ const cols = [
 
 岛内 effect cleanup 会在翻页/换数据/宿主移除时同步触发（x-table 先回收旧岛再生成新岛，存活岛数不会瞬时翻倍）。
 
+### IDE 补全（属性 / 事件 / 插槽提示）
+
+包里随构建附带两份 **IDE 元数据**（`dist/web-types.json` + `dist/vscode-html-custom-data.json`，由 `scripts/gen-ide-metadata.mjs` 从组件源码的 `static properties`、JSDoc 注释、事件派发点、`<slot>` 模板自动抽取），并在 `package.json` 以 `web-types` / `html.customData` 声明——**应用侧装包即生效，零配置**：
+
+- **WebStorm / JetBrains**：Vue SFC、裸 HTML 里写 `<x-button>` 即有属性名、枚举候选（如 `variant="soft"`）、默认值与中文说明悬浮；事件、插槽同样补全。
+- **VSCode / Volar**：内置 HTML / Vue 语言服务自动扫描 `html.customData`，同套数据生效。
+- **React TSX**：走 `@xie-work/xie-ui/react` 的 TS 类型（见上节），不依赖元数据文件。
+
+提示内容以组件 JSDoc 为准，组件加了属性注释后重新 `yarn build` 即同步进元数据。
+
 ## 组件列表
 
 | 组件 | 标签 | 状态 |

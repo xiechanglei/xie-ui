@@ -11,6 +11,7 @@
  */
 
 import { XBaseElement, html, define, type PropertyOptions, type TemplateResult } from '../../core/element.js';
+import { syncModelEvents } from '../../core/model.js';
 import '../../tokens/index.js';
 import radioStyles from './x-radio.css?inline';
 
@@ -109,6 +110,9 @@ class XRadio extends XBaseElement {
     if (force && (this.disabled || this.checked)) return;
     if (!this.__dispatchChange(force)) return;
     this.checked = force;
+    // v-model 桥：选中是用户意图路径（item 点击即走此处），落定后补发 change；
+    // 取消选中（force=false，group 程序化清空）不补，免把本项 value 灌进框架模型
+    if (force) syncModelEvents(this, ['change']);
   }
 
   protected __native(): HTMLInputElement {
@@ -123,6 +127,8 @@ class XRadio extends XBaseElement {
       return;
     }
     this.checked = native.checked;
+    // v-model 桥：原生 change 跨不出 shadow（composed:false），选中落定后补发（同 x-checkbox）
+    if (native.checked) syncModelEvents(this, ['change']);
   };
 
   private __dispatchChange(next: boolean): boolean {

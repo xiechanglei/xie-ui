@@ -13,6 +13,7 @@
  */
 
 import { XBaseElement, html, define, type PropertyOptions, type TemplateResult } from '../../core/element.js';
+import { syncModelEvents } from '../../core/model.js';
 import '../../tokens/index.js';
 import '../icon/x-icon.js'; // 副作用注册 x-icon（重置钮图标）
 import '../button/x-button.js'; // 副作用注册 x-button（重置钮复用 solid 形态）
@@ -122,6 +123,9 @@ class XFilter extends XBaseElement {
       // 被取消：原样回退
       this.value = previous;
       this.__syncState();
+    } else {
+      // v-model 桥：点选落定后宿主补发原生样式事件（被取消不补，见 core/model.ts）
+      syncModelEvents(this);
     }
   };
 

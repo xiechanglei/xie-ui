@@ -14,6 +14,7 @@
  */
 
 import { XBaseElement, html, define, type PropertyOptions, type TemplateResult } from '../../core/element.js';
+import { syncModelEvents } from '../../core/model.js';
 import '../../tokens/index.js';
 import checkboxStyles from './x-checkbox.css?inline';
 
@@ -132,6 +133,9 @@ class XCheckbox extends XBaseElement {
     if (!this.__dispatchChange(next)) return;
     this.checked = next;
     this.indeterminate = false; // 主动勾选/取消即清除三方态
+    // v-model 桥：toggle 是「用户意图委托」入口（item 文字点击也走此路，无原生事件泄漏），
+    // 落定后补发 change；布尔型不发 input，配 type="checkbox" 走框架 vModelCheckbox 读 checked
+    syncModelEvents(this, ['change']);
   }
 
   protected __native(): HTMLInputElement {
@@ -149,6 +153,9 @@ class XCheckbox extends XBaseElement {
     }
     this.checked = next;
     this.indeterminate = false;
+    // v-model 桥：原生 change 的 composed:false 跨不出 shadow，宿主收不到泄漏——
+    // 布尔件同样只在落定后补发 change（见 core/model.ts 契约）
+    syncModelEvents(this, ['change']);
   };
 
   private __dispatchChange(next: boolean): boolean {

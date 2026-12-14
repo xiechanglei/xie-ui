@@ -12,6 +12,7 @@
  */
 
 import { XBaseElement, html, define, type PropertyOptions, type TemplateResult } from '../../core/element.js';
+import { syncModelEvents } from '../../core/model.js';
 import '../../tokens/index.js';
 import type { XCheckbox } from './x-checkbox.js';
 import groupStyles from './x-checkbox-group.css?inline';
@@ -141,6 +142,8 @@ class XCheckboxGroup extends XBaseElement {
         detail: { value: this.value, checked: this.checkedItems },
       }),
     );
+    // v-model 桥：聚合选中落定后宿主补发（value 为选中值数组，vModelText 直接回写）
+    syncModelEvents(this);
   }
 
   /** 全选 / 全不选（受 min/max 约束：逐一走子项受控切换，越界项会被自动挡下） */

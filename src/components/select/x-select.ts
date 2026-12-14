@@ -35,6 +35,7 @@
  */
 
 import { XBaseElement, html, define, type PropertyOptions, type TemplateResult } from '../../core/element.js';
+import { syncModelEvents } from '../../core/model.js';
 import { effect, type Signal } from '../../core/signals.js';
 import { scrollTargetsFor } from '../../core/overlay.js';
 import '../../tokens/index.js';
@@ -594,6 +595,8 @@ class XSelect extends XBaseElement {
       if (!ok) return;
       this.__multiSel.value = nv;
       this.__sync();
+      // v-model 桥：点选落定后宿主补发原生样式事件（被取消不补，见 core/model.ts）
+      syncModelEvents(this);
       // 可搜索多选：点选后清空关键词（弹层保持打开），开发者重新过滤前列表不变
       if (this.filterable) this.__query.value = '';
       return;
@@ -617,6 +620,8 @@ class XSelect extends XBaseElement {
       this.__committed = next;
     }
     this.__sync();
+    // v-model 桥：单选确认落定后宿主补发；被取消时宿主 value 未变，不补发免把被拒值灌进模型
+    if (ok) syncModelEvents(this);
   }
 }
 

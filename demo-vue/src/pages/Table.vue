@@ -5,7 +5,7 @@ import { defineComponent, h, onUnmounted, ref } from 'vue';
 import Demo from '../components/Demo.vue';
 import CodeBlock from '../components/CodeBlock.vue';
 import ApiTable from '../components/ApiTable.vue';
-import { mountIsland, unmountIsland } from '../utils/vue-island';
+import { mountIsland, unmountIsland } from '@xie-work/xie-ui/vue';
 
 /* ---------- 基础（本地数据） ---------- */
 const BASIC_SOURCE = `<x-table id="tb-basic">
@@ -239,7 +239,7 @@ const setupIsland = (root: HTMLElement) => {
   let mounted = 0;
   let unmounted = 0;
   const cols = tab.querySelectorAll('x-table-column');
-  // 接线就这两行：cell 用 mountIsland 挂 Vue 岛、cleanup 用 unmountIsland 拆岛（胶水见 utils/vue-island.ts）
+  // 接线就这两行：cell 用 mountIsland 挂 Vue 岛、cleanup 用 unmountIsland 拆岛（胶水来自官方子包 @xie-work/xie-ui/vue）
   cols[2].cell = (_v: unknown, row: Record<string, unknown>) => {
     mounted += 1;
     log.textContent = `现存 Vue 岛：${mounted - unmounted}（累计挂载 ${mounted} / 卸载 ${unmounted}）——先 cleanup 旧岛再挂新岛，不翻倍`;
@@ -443,20 +443,11 @@ cols[3].cleanup = (cell) => { /* Vue/React 场景：root.unmount() 在这 */ };
 
     <Demo
       title="Vue 组件岛（cell × mount helper）"
-      desc="为什么需要这张卡：表格的单元格是 x-table 在自家 shadow DOM 里生成的，Vue 模板编译器伸不进去——想把「你自己的 Vue 组件」放进格子，就得把 VNode 单独挂载成真实 DOM 再交给表格（组件岛）。接线只两行：cell 用 mountIsland 挂岛、cleanup 用 unmountIsland 拆岛（完整源码见下方代码面板，约 20 行可直接拷走）。岛是活的：倒计时是 Vue 响应式，翻页/销毁时定时器随 onUnmounted 自动清理，看下方挂载/卸载计数。注意：其他容器组件（tabs / dialog / accordion 等）走 slot 分发，Vue 组件直接写即可，没有这个问题——完整讲解见「入门 → 在 Vue 中使用」"
+      desc="为什么需要这张卡：表格的单元格是 x-table 在自家 shadow DOM 里生成的，Vue 模板编译器伸不进去——想把「你自己的 Vue 组件」放进格子，就得把 VNode 单独挂载成真实 DOM 再交给表格（组件岛）。接线只两行：cell 用 mountIsland 挂岛、cleanup 用 unmountIsland 拆岛——胶水已随官方子包 @xie-work/xie-ui/vue 发布，import 即用无需拷贝。岛是活的：倒计时是 Vue 响应式，翻页/销毁时定时器随 onUnmounted 自动清理，看下方挂载/卸载计数。注意：其他容器组件（tabs / dialog / accordion 等）走 slot 分发，Vue 组件直接写即可，没有这个问题——完整讲解见「入门 → 在 Vue 中使用」"
       :source="ISLAND_SOURCE"
       :script='`
-// ① utils/vue-island.ts —— 全部胶水，不依赖 xie-ui 内部实现，拷进自己项目即用
-import { render as vueRender } from "vue";
-
-export function mountIsland(make) {        // 挂载：返回的容器节点就是要进格子的内容
-  const container = document.createElement("div");
-  vueRender(make(), container);            // Vue 运行时渲染 API：VNode → 任意真实 DOM 容器
-  return container;
-}
-export function unmountIsland(container) { // 卸载：同步触发岛内组件的 onUnmounted
-  vueRender(null, container);
-}
+// ① 胶水已随官方子包发布：mountIsland / unmountIsland 就是 Vue 的 render(vnode, container) 两行包装
+import { mountIsland, unmountIsland } from "@xie-work/xie-ui/vue";
 
 // ② 接线到列：就这两行（RetryIsland 是个普通 Vue 组件：ref 倒计时 + interval，onUnmounted 清定时器）
 cols[2].cell = (v, row) => mountIsland(() => h(RetryIsland, { host: row.host }));
@@ -473,7 +464,7 @@ cols[2].cleanup = (cell) => unmountIsland(cell); // 翻页/换数据/销毁时�
     />
 
     <h2>设计要点</h2>
-    <p>① <b>单一 shadow</b>：列宽、单元格流都靠浏览器在同一棵 <code>&lt;table&gt;</code> 内计算，拆进各自子件 shadow 会散架，故 thead/tbody/tr/td 一律由根件内部命令式生成（模板引擎无列表迭代指令，同 <code>x-select.__populate</code> 范式）。② <b><code>x-table-column</code> 是不可见配置件</b>：只承载列元数据、不渲染，根件靠 <code>slotchange</code> + 子件轻推内部 <code>x-table-column-change</code> 双通道认领（规避解析期父先于子升级的时序坑）。③ <b>data / 函数不进 static.properties</b>：基类只按 String/Number/Boolean 强转，数组经 attribute 往返必失真，故 <code>data</code> 用普通字段、<code>load</code> 的 <code>source</code>、<code>formatter</code> 均为 property。④ <b>本地/远程互斥</b>：<code>data=</code> 走本地内切、<code>load()</code> 走远程受控，后写接管；<code>__seq</code> 防翻页竞态，失败 / 取消<b>保留旧视图</b>。⑤ <b>分页是独立件</b>：表格只做 wiring、不自造分页——单向下发 <code>total/pageSize/page</code>（程序化写不回环），接住 <code>x-pagination</code> 的 <code>x-change</code> / <code>x-page-size-change</code> 转表层可取消 <code>x-page-change</code> / <code>x-page-size-change</code>（后者同名，内层那条由表吞掉转译，外层一次动作只收到一份）。⑥ <b>选择靠 row-key 定身份</b>：设了 <code>row-key</code> 才谈得上跨页/跨刷新保持；选择控件 <code>pointer-events:none</code>，点整行即选中、无双触发。⑦ <b>框架组件岛</b>：Vue/React 的 VNode 进不了表格的 shadow，唯一通路是「挂载成真实 DOM 岛」——<code>cell</code> 工厂里用 mount helper（本 demo 的 <code>utils/vue-island.ts</code>，Vue 侧就是 <code>render(vnode, container)</code> 两行），<code>cleanup</code> 里 unmount；重建先拆旧岛再挂新岛，宿主卸页时全量拆，不泄漏。注意全库只有 x-table 需要这套（其余容器组件走 slot 分发可直接写 Vue 组件），完整讲解见「入门 → 在 Vue 中使用」。</p>
+    <p>① <b>单一 shadow</b>：列宽、单元格流都靠浏览器在同一棵 <code>&lt;table&gt;</code> 内计算，拆进各自子件 shadow 会散架，故 thead/tbody/tr/td 一律由根件内部命令式生成（模板引擎无列表迭代指令，同 <code>x-select.__populate</code> 范式）。② <b><code>x-table-column</code> 是不可见配置件</b>：只承载列元数据、不渲染，根件靠 <code>slotchange</code> + 子件轻推内部 <code>x-table-column-change</code> 双通道认领（规避解析期父先于子升级的时序坑）。③ <b>data / 函数不进 static.properties</b>：基类只按 String/Number/Boolean 强转，数组经 attribute 往返必失真，故 <code>data</code> 用普通字段、<code>load</code> 的 <code>source</code>、<code>formatter</code> 均为 property。④ <b>本地/远程互斥</b>：<code>data=</code> 走本地内切、<code>load()</code> 走远程受控，后写接管；<code>__seq</code> 防翻页竞态，失败 / 取消<b>保留旧视图</b>。⑤ <b>分页是独立件</b>：表格只做 wiring、不自造分页——单向下发 <code>total/pageSize/page</code>（程序化写不回环），接住 <code>x-pagination</code> 的 <code>x-change</code> / <code>x-page-size-change</code> 转表层可取消 <code>x-page-change</code> / <code>x-page-size-change</code>（后者同名，内层那条由表吞掉转译，外层一次动作只收到一份）。⑥ <b>选择靠 row-key 定身份</b>：设了 <code>row-key</code> 才谈得上跨页/跨刷新保持；选择控件 <code>pointer-events:none</code>，点整行即选中、无双触发。⑦ <b>框架组件岛</b>：Vue/React 的 VNode 进不了表格的 shadow，唯一通路是「挂载成真实 DOM 岛」——<code>cell</code> 工厂里用 mount helper（Vue 侧官方子包 <code>@xie-work/xie-ui/vue</code> 的 <code>mountIsland/unmountIsland</code>，就是 <code>render(vnode, container)</code> 两行），<code>cleanup</code> 里 unmount；重建先拆旧岛再挂新岛，宿主卸页时全量拆，不泄漏。注意全库只有 x-table 需要这套（其余容器组件走 slot 分发可直接写 Vue 组件），完整讲解见「入门 → 在 Vue 中使用」。</p>
 
     <h2>API</h2>
     <ApiTable title="x-table · 属性 Attributes" :columns="['属性', '说明', '类型', '默认值']" :rows="T_PROPS_ROWS" />

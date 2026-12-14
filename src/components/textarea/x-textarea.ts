@@ -9,6 +9,7 @@
  */
 
 import { XBaseElement, html, define, type PropertyOptions, type TemplateResult } from '../../core/element.js';
+import { syncModelEvents } from '../../core/model.js';
 import '../../tokens/index.js';
 import textareaStyles from './x-textarea.css?inline';
 
@@ -193,6 +194,8 @@ class XTextarea extends XBaseElement {
     this.__committed = ok ? current : previousValue;
     if (!ok) this.value = previousValue;
     this.__write();
+    // v-model 桥：同 x-input——落定发 change，回滚额外发 input 把被带偏的模型拉回权威值
+    syncModelEvents(this, ok ? ['change'] : ['input', 'change']);
   }
 }
 

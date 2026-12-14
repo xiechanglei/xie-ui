@@ -134,9 +134,17 @@ form.addEventListener('x-submit', (e) => {
 
 ## 在框架中使用
 
+组件都是原生自定义元素，框架侧不需要任何运行时包装层；官方另发两个**接入子包**把各框架需要的少量胶水收编进来：
+
+| 子包 | 内容 | 运行时 |
+|---|---|---|
+| `@xie-work/xie-ui` | 主入口：注入令牌 + 注册全部 `x-*` 组件 | 全量产物 |
+| `@xie-work/xie-ui/vue` | `xDetail` / `onXDetail`（事件 detail 类型通道）+ `mountIsland` / `unmountIsland`（x-table 组件岛） | 极小（依赖应用的 vue） |
+| `@xie-work/xie-ui/react` | TSX 里 `x-*` 标签与属性的 JSX 类型增强 | 无（纯类型，产物为空） |
+
 ### Vue
 
-Vue 3 原生支持自定义元素，需在编译/运行时配置中识别 `x-` 前缀：
+Vue 3 原生支持自定义元素，需在编译配置中识别 `x-` 前缀：
 
 ```ts
 // vite 插件配置
@@ -147,12 +155,37 @@ template: {
 }
 ```
 
+配好后即可直接使用框架语法：
+
+- **`v-model` 开箱即用**：表单控件（input / textarea / select / checkbox(-group) / radio(-group) / switch / slider / filter）在用户操作落定后于宿主补发原生样式 `input`/`change`，Vue 内置的自定义元素 v-model 据此工作；值被 `x-change` 监听者 `preventDefault()` 拒绝时，组件回滚并按回滚后的权威值重同步模型。约定两点：值型件发 `input`+`change`；布尔件（`x-switch` / `x-checkbox`）写 `type="checkbox"` 让 Vue 改走复选模型读写 `checked`。
+- **对象/数组绑定直接给**：`:options="[{value,label}]` 这类绑定命中组件同名 property（camelCase 亦可），无需序列化成字符串。
+- **事件 detail 类型免断言**（可选，来自 `@xie-work/xie-ui/vue`）：`xDetail(e)` 取类型化 detail，`onXDetail((d) => …)` 直接包回调；不引子包也能用，只是得手写 `(e as CustomEvent<T>).detail`。
+- **Vue 组件进单元格（仅 x-table）**：`<x-dialog><MyVueComp/></x-dialog>` 这类 slot 通路零胶水；x-table 的 `<td>` 在 shadow 内生成，需组件岛——官方子包的 `mountIsland` / `unmountIsland` 配列的 `cell` / `cleanup` 钩子即用。
+
 ### React
 
-自定义元素的 property 与事件无法直接通过 JSX 传递，推荐两种方式：
+React 19+ 直接渲染自定义元素标签，非字符串 prop（`value` / `options` 等）自动走 DOM property；对象/数组 prop 在 React 18 会被字符串化，复杂数据请经 `ref` 设 property。TypeScript 项目再引一次类型子包（仅 `declare module` 增强，零运行时），TSX 即可获得全部 `x-*` 标签与属性提示：
 
-1. 通过 `ref` 设置属性、`useEffect` 绑定事件
-2. 使用官方提供的 React 包装组件（规划 P3，`createElement`/`defineComponent` 一行封装，beta 前后提供）
+```tsx
+import '@xie-work/xie-ui';        // 注册组件（运行时）
+import '@xie-work/xie-ui/react';  // JSX 标签/属性类型（编译期）
+
+<x-input value={v} clearable placeholder="名字" />
+```
+
+自定义事件不在 React 合成事件表里，用 `ref` + `addEventListener` 监听（宿主 `value` 恒为用户动作落定后的权威终态，含 veto 回滚），双向绑定自写 `useState` + 事件回写的小 hook：
+
+```tsx
+const el = useRef<HTMLElementTagNameMap['x-input']>(null);
+useEffect(() => {
+  const node = el.current!;
+  const sync = () => setV(node.value);
+  node.addEventListener('x-change', sync);
+  return () => node.removeEventListener('x-change', sync);
+}, []);
+```
+
+更高阶的 React 包装组件（事件 props、受控表单一体化，`createElement` 一行封装）仍在规划（P3，见 [plan.md](./plan.md)），当前按上述原生写法即可。
 
 ## 组件列表
 

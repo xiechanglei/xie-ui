@@ -10,6 +10,7 @@
  */
 
 import { XBaseElement, html, define, type PropertyOptions, type TemplateResult } from '../../core/element.js';
+import { syncModelEvents } from '../../core/model.js';
 import '../../tokens/index.js';
 import type { XRadio } from './x-radio.js';
 import groupStyles from './x-radio-group.css?inline';
@@ -136,6 +137,8 @@ class XRadioGroup extends XBaseElement {
           detail: { value: selected, checked: this.__radios().find((el) => el.checked) ?? null },
         }),
       );
+      // v-model 桥：聚合选择落定后宿主补发（value 为选中项字符串，直接可回写框架模型）
+      syncModelEvents(this);
     });
   };
 

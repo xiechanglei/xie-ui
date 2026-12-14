@@ -9,12 +9,16 @@
  * `x-change`（detail:{ value, previousValue }），被 preventDefault 则回退到提交前的值（受控写法）。
  * 程序化设 `value` 不派发任何事件，只把新值同步进原生 input。
  *
+ * v-model 桥：键入期内层原生 input 事件自然泄到宿主（Vue 逐键回读宿主 value）；提交落定后
+ * 宿主补发原生 `change`（取消回滚时另补 `input` 重同步），使框架 `v-model` 开箱即用（见 core/model.ts）。
+ *
  * 约定：shadow 内的原生 input 不直接参与外部 `<form>` 提交；宿主为 FCCE（Form-Associated
  * Custom Element）——`name` + `internals.setFormValue` 把值计入外层 form，required/type/maxlength
  * 等约束镜像自内层原生 input 的 validity。取值/受控请走 `value` 属性与 x-input / x-change 事件。
  */
 
 import { XBaseElement, html, define, type PropertyOptions, type TemplateResult } from '../../core/element.js';
+import { syncModelEvents } from '../../core/model.js';
 import type { Signal } from '../../core/signals.js';
 import '../../tokens/index.js';
 // 依赖图标组件（副作用注册 x-icon）：清空/显密按钮取自内置图标注册表
@@ -249,6 +253,8 @@ class XInput extends XBaseElement {
     this.value = '';
     this.__writeValue();
     this.dispatchEvent(new CustomEvent('x-input', { bubbles: true, composed: true, detail: { value: '' } }));
+    // 清空是程序性写值（无原生事件泄漏），v-model 桥手动补发 input 让模型追平
+    syncModelEvents(this, ['input']);
     this.__commit(previous);
     this.focus();
   };
@@ -267,6 +273,9 @@ class XInput extends XBaseElement {
     this.__committed = ok ? current : previousValue;
     if (!ok) this.value = previousValue;
     this.__writeValue();
+    // v-model 桥：提交落定发 change；被取消回滚时额外发 input——键入期原生 input
+    // 事件已把模型带到被拒值，须按回滚后的权威值重同步（见 core/model.ts 契约）
+    syncModelEvents(this, ok ? ['change'] : ['input', 'change']);
   }
 }
 

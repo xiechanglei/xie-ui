@@ -29,8 +29,9 @@ function fullEsMinify(): Plugin {
   }
 }
 
-// Vite library mode：单一全量产物（浏览器 ESM，已压缩）。
-// import '@xie-work/xie-ui' 即注入令牌并注册所有组件，core/tokens/组件全部内联进一个文件，零额外请求。
+// Vite library mode：全量主入口 + 框架互操作子包（vue/react，均轻量且外部化）。
+// import '@xie-work/xie-ui' 即注入令牌并注册所有组件，core/tokens/组件全部内联进一个文件，零额外请求；
+// 子包按目录镜像输出（dist/integrations/<name>/index.js），与 package.json exports 对齐。
 export default defineConfig({
   plugins: [dts({ include: ['src'], entryRoot: 'src', outDir: 'dist' }), fullEsMinify()],
   server: {
@@ -46,9 +47,18 @@ export default defineConfig({
     cssMinify: 'esbuild',
     sourcemap: true,
     lib: {
-      entry: resolve(__dirname, 'src/index.ts'),
+      entry: {
+        index: resolve(__dirname, 'src/index.ts'),
+        'integrations/vue/index': resolve(__dirname, 'src/integrations/vue/index.ts'),
+        'integrations/react/index': resolve(__dirname, 'src/integrations/react/index.ts'),
+      },
       formats: ['es'],
-      fileName: () => 'index.js',
+      // entryName 自带目录层级：index → dist/index.js，integrations/vue/index → dist/integrations/vue/index.js
+      fileName: (_format, entryName) => `${entryName}.js`,
+    },
+    rollupOptions: {
+      // 子包对 vue/react 只应 import 不应内联（本库零框架依赖，框架由消费方提供）
+      external: ['vue', 'react'],
     },
   },
 })

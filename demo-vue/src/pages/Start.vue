@@ -1,7 +1,32 @@
 <script setup lang="ts">
-// 介绍页：xie-ui 概览 + 「在 Vue 中使用」专章（对应文档站诉求：说明 Vue 侧的接入与写法）。
+// 介绍页：xie-ui 概览 + 「在 Vue / React 中使用」专章（对应文档站诉求：说明框架侧的接入与写法）。
+import { ref } from 'vue';
 import Demo from '../components/Demo.vue';
 import CodeBlock from '../components/CodeBlock.vue';
+import { xDetail } from '@xie-work/xie-ui/vue';
+
+/* ---------- v-model 现场验证状态（本页模板直接经 Vue 编译器编译，就是真实使用方视角） ---------- */
+const liveText = ref('');
+const liveVeto = ref('');
+const liveLog = ref('');
+const liveSel = ref('');
+const liveOn = ref(true);
+const liveChk = ref(false);
+const liveLangs = [
+  { value: 'vue', label: 'Vue' },
+  { value: 'react', label: 'React' },
+  { value: 'svelte', label: 'Svelte' },
+];
+// 含 bad 的提交被拒：组件回滚 → v-model 桥按回滚后的权威值重同步，模型不会停留在被拒值
+function vetoBad(event: Event): void {
+  const d = xDetail<{ value: string; previousValue?: string }>(event);
+  if (d.value.includes('bad')) {
+    event.preventDefault();
+    liveLog.value = `x-change 已拒绝「${d.value}」（回退到「${d.previousValue ?? ''}」），看上方 model 值同步回退`;
+  } else {
+    liveLog.value = `x-change 接受：「${d.value}」已落定`;
+  }
+}
 
 // —— Vue 接入与写法片段（纯展示，用 CodeBlock；含引号故放脚本反引号常量里）——
 const SNIP_MAIN = `// main.ts
@@ -47,8 +72,10 @@ const SNIP_EVENTS = `<template>
 </template>
 
 <script setup>
+import { xDetail, onXDetail } from '@xie-work/xie-ui/vue'; // detail 类型通道，免手写 (e as CustomEvent).detail
 function onChange(e) {
-  console.log(e.detail.value); // 组件派发的 detail
+  const { value, previousValue } = xDetail(e); // 或 onXDetail((d) => …) 直接拿类型化 detail
+  console.log(value, '上一个是', previousValue);
 }
 <\/script>`;
 
@@ -71,13 +98,21 @@ const dlg = ref();          // 模板 ref 拿到元素实例，直接调用其�
 <\/script>`;
 
 const SNIP_VMODEL = `<template>
-  <!-- 组件不内置 v-model：用「:value 绑定 + @x-change 回写」手动实现双向 -->
-  <x-input :value="text" @x-change="text = \$event.detail.value"></x-input>
+  <!-- v-model 开箱即用：宿主在用户操作落定后补发原生 input/change（含 veto 回滚重同步） -->
+  <x-input v-model="text" clearable></x-input>
+  <x-select v-model="lang" :options="langs"></x-select>
+
+  <!-- 布尔件配 type 提示，Vue 改走复选模型读写 checked -->
+  <x-switch v-model="on" type="checkbox"></x-switch>
+  <x-checkbox v-model="agree" type="checkbox" value="agree">同意协议</x-checkbox>
 </template>
 
 <script setup>
 import { ref } from 'vue';
 const text = ref('');
+const lang = ref('');
+const on = ref(true);
+const agree = ref(false);
 <\/script>`;
 
 const SNIP_THEME = `/* 覆盖 --xie-* 令牌即可换肤 */
@@ -91,21 +126,14 @@ const SNIP_THEME = `/* 覆盖 --xie-* 令牌即可换肤 */
 const SNIP_SCRIPT_MODULE = `<script type="module" src="https://unpkg.com/@xie-work/xie-ui@1.0.0/dist/index.js"><\/script>
 <x-button variant="solid">确定</x-button>`;
 
-const SNIP_VUE_ISLAND = `// utils/vue-island.ts —— 约 20 行胶水，不依赖 xie-ui 内部实现，可直接拷进自己项目
-import { render as vueRender } from 'vue';
-
-export function mountIsland(make) {        // 挂载：返回的容器节点就是要进格子的内容
-  const container = document.createElement('div');
-  vueRender(make(), container);            // Vue 运行时渲染 API：VNode → 任意真实 DOM 容器
-  return container;
-}
-export function unmountIsland(container) { // 卸载：同步触发岛内组件的 onUnmounted
-  vueRender(null, container);
-}`;
+const SNIP_VUE_ISLAND = `// 组件岛胶水已随官方子包发布（Vue 运行时 render API 的两行包装，import 即用无需拷贝）
+import { mountIsland, unmountIsland } from '@xie-work/xie-ui/vue';
+// mountIsland(make) → 新建容器并挂入 VNode，返回的节点就是 cell 工厂的返回值
+// unmountIsland(node) → 拆岛，同步触发岛内组件的 onUnmounted`;
 
 const SNIP_ISLAND_USAGE = `<script setup>
 import { h, onMounted, ref } from 'vue';
-import { mountIsland, unmountIsland } from './utils/vue-island';
+import { mountIsland, unmountIsland } from '@xie-work/xie-ui/vue';
 import MyChart from './MyChart.vue';      // 你自己的任意 Vue 组件
 
 const tb = ref();
@@ -123,6 +151,26 @@ onMounted(() => {
     <x-table-column title="趋势"></x-table-column> <!-- 这格由 cell 工厂渲染 MyChart -->
   </x-table>
 </template>`;
+
+const SNIP_REACT_IMPORT = `// main.tsx —— 运行时 + 类型各引一次
+import '@xie-work/xie-ui';        // 注入令牌 + 注册全部 x-* 组件
+import '@xie-work/xie-ui/react';  // 仅类型：让 TSX 认识 x-* 标签与属性（产物为空，零运行时）`;
+
+const SNIP_REACT = `import { useEffect, useRef, useState } from 'react';
+
+// x-* 标签直接写；value/options 等非字符串 prop 走 DOM property（React 19+）
+// 自定义事件用 ref + addEventListener；双向绑定自写小 hook（等价 v-model）
+function NameInput() {
+  const el = useRef<HTMLElementTagNameMap['x-input']>(null);
+  const [v, setV] = useState('');
+  useEffect(() => {
+    const node = el.current!;
+    const sync = () => setV(node.value); // 宿主 value 是权威值（含 veto 回滚后的终态）
+    node.addEventListener('x-change', sync);
+    return () => node.removeEventListener('x-change', sync);
+  }, []);
+  return <x-input ref={el} value={v} clearable placeholder="名字" />;
+}`;
 </script>
 
 <template>
@@ -183,8 +231,29 @@ onMounted(() => {
     <p><b>调方法 / 拿实例</b>：用模板 <code>ref</code> 获取元素实例，直接调用命令式 API（如 <code>show()</code>）。</p>
     <CodeBlock :code="SNIP_REF" lang="xml" />
 
-    <p><b>双向绑定</b>：组件不内置 <code>v-model</code>，用「<code>:value</code> 绑定 + <code>@x-change</code> 回写」手动实现。</p>
+    <p><b>双向绑定</b>：<code>v-model</code> 开箱即用——表单控件在用户操作落定后于宿主补发原生 <code>input</code>/<code>change</code>（值被 <code>x-change</code> 拒绝回滚时同样重同步）；布尔件（<code>x-switch</code> / <code>x-checkbox</code>）配 <code>type="checkbox"</code> 让 Vue 走复选模型读写 <code>checked</code>。</p>
     <CodeBlock :code="SNIP_VMODEL" lang="xml" />
+    <div class="vmodel-live">
+      <p class="vmodel-live__tip">下面是本页 Vue 模板里直接写的 <code>v-model</code>，右侧为框架侧模型实时值：</p>
+      <div class="vmodel-live__row">
+        <x-input v-model="liveText" clearable placeholder="随便输入点什么"></x-input>
+        <code>liveText = "{{ liveText }}"</code>
+      </div>
+      <div class="vmodel-live__row">
+        <x-input v-model="liveVeto" placeholder="输入含 bad 的内容后失焦试试" @x-change="vetoBad"></x-input>
+        <code>liveVeto = "{{ liveVeto }}"</code>
+      </div>
+      <p v-if="liveLog" class="vmodel-live__log">{{ liveLog }}</p>
+      <div class="vmodel-live__row">
+        <x-select v-model="liveSel" :options="liveLangs" placeholder="选一个"></x-select>
+        <code>liveSel = "{{ liveSel }}"</code>
+      </div>
+      <div class="vmodel-live__row">
+        <x-switch v-model="liveOn" type="checkbox"></x-switch>
+        <x-checkbox v-model="liveChk" type="checkbox" value="agree">同意协议</x-checkbox>
+        <code>liveOn = {{ liveOn }}，liveChk = {{ liveChk }}</code>
+      </div>
+    </div>
 
     <h3>4. 把 Vue 组件放进组件里：先分清两条内容通路</h3>
     <p>把<b>你自己的 Vue 组件</b>（含第三方 Vue 组件）放进 xie-ui 组件内部，绝大多数情况<b>直接写就行、零胶水</b>，例外只有 x-table。判定标准看内容走哪条通路：</p>
@@ -192,11 +261,16 @@ onMounted(() => {
       <li><b>slot 通路（绝大多数容器组件）</b>：<code>x-tabs</code> / <code>x-accordion</code> / <code>x-collapse</code> / <code>x-dialog</code> / <code>x-drawer</code> / <code>x-popover</code> / <code>x-dropdown</code> / <code>x-tooltip</code> / <code>x-menu</code> / <code>x-carousel</code> 等都用原生 <code>&lt;slot&gt;</code> 展示你放进 light DOM 的内容——Vue 组件由 Vue 自己渲染成真实 DOM，容器只负责摆放，照常写 <code>&lt;x-dialog&gt;&lt;MyChart /&gt;&lt;/x-dialog&gt;</code> 即可。</li>
       <li><b>shadow 生成通路（全库目前仅 x-table）</b>：表格的 <code>&lt;td&gt;</code> 是组件<b>内部</b>在 shadow DOM 里按行数据命令式生成的，Vue 模板编译器伸不进别的组件的 shadow——要把 Vue 组件放进单元格，必须走「组件岛」：把 VNode 单独挂载成真实 DOM 再交给表格。</li>
     </ul>
-    <p>组件岛的全部胶水就这两个函数（Vue 官方的运行时渲染 API，约 20 行，拷进自己项目用）：</p>
+    <p>组件岛胶水已随官方子包 <code>@xie-work/xie-ui/vue</code> 发布（Vue 运行时渲染 API 的两行包装，import 即用，无需拷贝源码）：</p>
     <CodeBlock :code="SNIP_VUE_ISLAND" lang="javascript" />
     <p>接上 x-table 列的 <code>cell</code> / <code>cleanup</code> 两个钩子——<code>cell</code> 告诉表格「这格怎么造」，<code>cleanup</code> 告诉表格「丢弃旧格前怎么拆」（岛内 <code>onUnmounted</code>、定时器/订阅回收都正常触发，翻页/换数据/组件销毁时表格会同步调用，不泄漏）：</p>
     <CodeBlock :code="SNIP_ISLAND_USAGE" lang="xml" />
-    <p>React 项目同理：岛用 <code>createRoot(container).render(el)</code> 挂、<code>root.unmount()</code> 拆。可运行示例见 <b>Table 页的「Vue 组件岛」卡</b>（岛内响应式倒计时 + 挂载/卸载计数）。</p>
+    <h2>在 React 中使用</h2>
+    <p>组件是原生自定义元素，React 19+ 直接渲染 <code>&lt;x-input&gt;</code> 等标签，非字符串 prop（<code>value</code> / <code>options</code> 等）会走 DOM property。TypeScript 项目再引一次官方<b>类型子包</b>（仅类型增强，运行时产物为空），TSX 里即可获得全部 <code>x-*</code> 标签与属性提示：</p>
+    <CodeBlock :code="SNIP_REACT_IMPORT" lang="javascript" />
+    <p>事件与双向绑定：React 的合成事件不认自定义事件名，用 <code>ref + addEventListener</code> 监听 <code>x-change</code>，读宿主 <code>value</code> 回写 <code>useState</code>（宿主值永远是终态，含 veto 回滚）：</p>
+    <CodeBlock :code="SNIP_REACT" lang="javascript" />
+    <p>边界：React 18 会把对象/数组 prop 字符串化，复杂数据请经 ref 设 property；组件岛在 React 侧对应 <code>createRoot(container).render(el)</code> 挂、<code>root.unmount()</code> 拆。可运行 Vue 示例见 <b>Table 页的「Vue 组件岛」卡</b>。</p>
 
     <h2>主题定制</h2>
     <p>覆盖 <code>--xie-*</code> 令牌即可换肤；在根元素设置 <code>data-xie-theme="dark"</code> 切换深色主题。</p>
@@ -206,3 +280,40 @@ onMounted(() => {
     <p>本库持续按 <b>basic → layout → form → nav → feedback</b> 分类推进，已交付组件见左侧菜单，未迁移页会显示「规划中」占位。</p>
   </div>
 </template>
+
+<style scoped>
+.vmodel-live {
+  margin: 12px 0 20px;
+  padding: 14px 16px;
+  border: 1px solid var(--xie-color-border, #e2e8f0);
+  border-radius: 10px;
+  background: var(--xie-color-bg-container, rgba(0, 0, 0, 0.02));
+}
+.vmodel-live__tip {
+  margin: 0 0 10px;
+  font-size: 13px;
+  opacity: 0.75;
+}
+.vmodel-live__row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.vmodel-live__row > x-input,
+.vmodel-live__row > x-select {
+  width: 260px;
+}
+.vmodel-live__row code {
+  font-size: 12.5px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(111, 66, 193, 0.08);
+}
+.vmodel-live__log {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  color: var(--xie-color-warning, #b45309);
+}
+</style>

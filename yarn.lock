@@ -486,6 +486,13 @@
   dependencies:
     undici-types "~6.21.0"
 
+"@types/react@^19":
+  version "19.3.3"
+  resolved "http://36.33.27.166:14473/@types/react/-/react-19.3.3.tgz#eba04bdeb1862d66507c2b49ee23ab71d554cb04"
+  integrity sha512-K8uWpJc4teiuOPdiP1umjeA9rGMgVPiXuoL66fcS1QlwBT1WMqY8PORmub9FadopIs+RCW6siYEs7Lpq+vDlog==
+  dependencies:
+    csstype "^3.2.2"
+
 "@vitejs/plugin-vue@^6.0.10":
   version "6.0.10"
   resolved "http://36.33.27.166:14473/@vitejs/plugin-vue/-/plugin-vue-6.0.10.tgz#fa58b9f63a6062d537a7db5040de0f7a873d8de3"
@@ -804,6 +811,11 @@ confbox@^0.3.1:
   version "0.3.1"
   resolved "http://36.33.27.166:14473/confbox/-/confbox-0.3.1.tgz#79aa91893791a202fb349fb367e7320423f7c76e"
   integrity sha512-cKUSoKa8YxFZZSmraVi7onONx3amu77ngK3kGpsYHDH7drPwCRkQE1RYMPlLRrMtnciRj274XNRxcHxnKmDSnA==
+
+csstype@^3.2.2:
+  version "3.2.4"
+  resolved "http://36.33.27.166:14473/csstype/-/csstype-3.2.4.tgz#e3c565add00793c36f089cc14b70d04d784daa19"
+  integrity sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ==
 
 csstype@^3.2.3:
   version "3.2.3"

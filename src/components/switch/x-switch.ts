@@ -11,6 +11,7 @@
  */
 
 import { XBaseElement, html, define, type PropertyOptions, type TemplateResult } from '../../core/element.js';
+import { syncModelEvents } from '../../core/model.js';
 import '../../tokens/index.js';
 import switchStyles from './x-switch.css?inline';
 
@@ -124,6 +125,9 @@ class XSwitch extends XBaseElement {
     );
     if (!ok) return;
     this.checked = next;
+    // v-model 桥：无内层原生件，用户切换全走 toggle——落定后宿主补发 change；
+    // 布尔型不发 input，配 type="checkbox" 走框架 vModelCheckbox 读 checked（见 core/model.ts）
+    syncModelEvents(this, ['change']);
   }
 
   private __onClick = (event: Event): void => {

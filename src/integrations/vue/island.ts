@@ -1,7 +1,12 @@
-// Vue 组件岛胶水 —— x-table `cell`/`cleanup` 通道在 Vue 里的标准用法。
-// 原理：Vue 的运行时渲染 API（render(vnode, container）可把 VNode 挂进**任意真实 DOM 容器**，
-// 包括别的 Web Component shadow 里命令式生成的 <td>；卸载同样一行，会正常触发 onUnmounted 等生命周期。
-// 这约 20 行没有依赖任何 xie-ui 内部实现，可直接复制进你自己的 Vue 项目使用。
+/**
+ * Vue 组件岛胶水 —— x-table `cell`/`cleanup` 通道在 Vue 里的标准用法。
+ *
+ * 原理：Vue 的运行时渲染 API（render(vnode, container)）可把 VNode 挂进**任意真实 DOM 容器**，
+ * 包括别的 Web Component shadow 里命令式生成的 <td>；卸载同样一行，会正常触发 onUnmounted 等生命周期。
+ *
+ * 仅适用于 x-table 这类在 shadow 内命令式生成内容的容器；x-tabs/x-dialog 等 slot 分发 light DOM 的
+ * 组件直接在模板里写 Vue 组件即可，无需本胶水。
+ */
 import { render as vueRender, type VNode } from 'vue';
 
 /**

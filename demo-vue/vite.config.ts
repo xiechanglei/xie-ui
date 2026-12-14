@@ -8,8 +8,9 @@ import { resolve } from 'node:path';
  * - root 指向 demo-vue/，index.html 为入口；产物输出到 dist/demo-vue/（在发布包 files:["dist"] 白名单内，
  *   unpkg 可直接当静态站打开：https://unpkg.com/@xie-work/xie-ui@<ver>/dist/demo-vue/）。
  *   注意主库 vite build 的 emptyOutDir 会清空整个 dist，故构建顺序必须先库后 demo（见 build:all）。
- * - @xie-work/xie-ui 别名直连库源码 src/index.ts：dev 随库改动热更新，build 时库被一并打进 dist/demo-vue（自包含产物）。
- *   因 src/ 在 root(demo-vue) 之外，需 server.fs.allow 放行仓库根。
+ * - @xie-work/xie-ui 及其子包（/vue /react）别名直连库源码：dev 随库改动热更新，build 时库被一并打进 dist/demo-vue（自包含产物）。
+ *   因 src/ 在 root(demo-vue) 之外，需 server.fs.allow 放行仓库根。别名用数组正则态：
+ *   对象短键会前缀命中 '/vue'，子包必须排在主入口之前精确匹配。
  * - isCustomElement：让 Vue 把 <x-*> 当原生自定义元素渲染（走 attribute，不报未知组件警告），对齐本库 kebab attribute API。
  */
 const demoVueDir = fileURLToPath(new URL('.', import.meta.url));
@@ -28,9 +29,11 @@ export default defineConfig({
     }),
   ],
   resolve: {
-    alias: {
-      '@xie-work/xie-ui': resolve(projectRoot, 'src/index.ts'),
-    },
+    alias: [
+      { find: /^@xie-work\/xie-ui\/vue$/, replacement: resolve(projectRoot, 'src/integrations/vue/index.ts') },
+      { find: /^@xie-work\/xie-ui\/react$/, replacement: resolve(projectRoot, 'src/integrations/react/index.ts') },
+      { find: /^@xie-work\/xie-ui$/, replacement: resolve(projectRoot, 'src/index.ts') },
+    ],
   },
   server: {
     host:"0.0.0.0",

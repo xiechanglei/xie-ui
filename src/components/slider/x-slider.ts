@@ -12,6 +12,7 @@
  */
 
 import { XBaseElement, html, define, type PropertyOptions, type TemplateResult } from '../../core/element.js';
+import { syncModelEvents } from '../../core/model.js';
 import '../../tokens/index.js';
 import sliderStyles from './x-slider.css?inline';
 
@@ -207,6 +208,9 @@ class XSlider extends XBaseElement {
         detail: { index, value: this.__opts()[index] ?? '' },
       }),
     );
+    // v-model 桥：本件无内层原生控件，拖动/换档都是程序性派发——宿主补发原生样式事件，
+    // 换档(x-input)只同步 input，提交(x-change)发 input+change，框架回读宿主 value 即当前档位
+    syncModelEvents(this, type === 'x-input' ? ['input'] : ['input', 'change']);
   }
 
   /** 由指针横坐标算出最近档位 */

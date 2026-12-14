@@ -57,8 +57,8 @@ export default defineConfig({
       fileName: (_format, entryName) => `${entryName}.js`,
     },
     rollupOptions: {
-      // 子包对 vue/react 只应 import 不应内联（本库零框架依赖，框架由消费方提供）
-      external: ['vue', 'react'],
+      // 子包对 vue/react/react-dom 只应 import 不应内联（本库零框架依赖，框架由消费方提供）
+      external: ['vue', 'react', 'react-dom/client'],
     },
   },
 })

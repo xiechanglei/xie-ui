@@ -152,9 +152,9 @@ onMounted(() => {
   </x-table>
 </template>`;
 
-const SNIP_REACT_IMPORT = `// main.tsx —— 运行时 + 类型各引一次
+const SNIP_REACT_IMPORT = `// main.tsx —— 运行时 + 接入子包各引一次
 import '@xie-work/xie-ui';        // 注入令牌 + 注册全部 x-* 组件
-import '@xie-work/xie-ui/react';  // 仅类型：让 TSX 认识 x-* 标签与属性（产物为空，零运行时）`;
+import '@xie-work/xie-ui/react';  // JSX 标签/属性类型增强 + mountIsland/unmountIsland 组件岛胶水`;
 
 const SNIP_REACT = `import { useEffect, useRef, useState } from 'react';
 
@@ -171,6 +171,16 @@ function NameInput() {
   }, []);
   return <x-input ref={el} value={v} clearable placeholder="名字" />;
 }`;
+
+const SNIP_REACT_ISLAND = `import { mountIsland, unmountIsland } from '@xie-work/xie-ui/react';
+
+// x-table 富单元格（与 Vue 侧同用法）：列的 cell 工厂返回挂好 React 岛的容器，
+// cleanup 交给表格——翻页/换数据/宿主移除时同步 unmount（内部代维容器→root 映射）
+const cols = [
+  { field: 'status', title: '状态',
+    cell: (v: string) => mountIsland(<StatusBadge kind={v} />),
+    cleanup: (node: HTMLElement) => unmountIsland(node) },
+];`;
 </script>
 
 <template>
@@ -266,11 +276,13 @@ function NameInput() {
     <p>接上 x-table 列的 <code>cell</code> / <code>cleanup</code> 两个钩子——<code>cell</code> 告诉表格「这格怎么造」，<code>cleanup</code> 告诉表格「丢弃旧格前怎么拆」（岛内 <code>onUnmounted</code>、定时器/订阅回收都正常触发，翻页/换数据/组件销毁时表格会同步调用，不泄漏）：</p>
     <CodeBlock :code="SNIP_ISLAND_USAGE" lang="xml" />
     <h2>在 React 中使用</h2>
-    <p>组件是原生自定义元素，React 19+ 直接渲染 <code>&lt;x-input&gt;</code> 等标签，非字符串 prop（<code>value</code> / <code>options</code> 等）会走 DOM property。TypeScript 项目再引一次官方<b>类型子包</b>（仅类型增强，运行时产物为空），TSX 里即可获得全部 <code>x-*</code> 标签与属性提示：</p>
+    <p>组件是原生自定义元素，React 19+ 直接渲染 <code>&lt;x-input&gt;</code> 等标签，非字符串 prop（<code>value</code> / <code>options</code> 等）会走 DOM property。TypeScript 项目再引一次官方<b>接入子包</b>（JSX 类型增强 + 组件岛胶水），TSX 里即可获得全部 <code>x-*</code> 标签与属性提示：</p>
     <CodeBlock :code="SNIP_REACT_IMPORT" lang="javascript" />
     <p>事件与双向绑定：React 的合成事件不认自定义事件名，用 <code>ref + addEventListener</code> 监听 <code>x-change</code>，读宿主 <code>value</code> 回写 <code>useState</code>（宿主值永远是终态，含 veto 回滚）：</p>
     <CodeBlock :code="SNIP_REACT" lang="javascript" />
-    <p>边界：React 18 会把对象/数组 prop 字符串化，复杂数据请经 ref 设 property；组件岛在 React 侧对应 <code>createRoot(container).render(el)</code> 挂、<code>root.unmount()</code> 拆。可运行 Vue 示例见 <b>Table 页的「Vue 组件岛」卡</b>。</p>
+    <p><b>React 组件进单元格（仅 x-table）</b>：根因与框架无关——<code>&lt;td&gt;</code> 在 shadow 内命令式生成，React 声明树同样跨不过去。子包提供与 Vue 侧对称的 <code>mountIsland</code> / <code>unmountIsland</code>（内部 <code>createRoot</code> 封装，并代维「容器→root」映射——React 根句柄不像 Vue 实例藏在容器上，缺这张表 cleanup 拿到节点也卸不了）：</p>
+    <CodeBlock :code="SNIP_REACT_ISLAND" lang="javascript" />
+    <p>边界：React 18 会把对象/数组 prop 字符串化，复杂数据请经 ref 设 property。可运行 Vue 示例见 <b>Table 页的「Vue 组件岛」卡</b>（React 侧用法同构）。</p>
 
     <h2>主题定制</h2>
     <p>覆盖 <code>--xie-*</code> 令牌即可换肤；在根元素设置 <code>data-xie-theme="dark"</code> 切换深色主题。</p>

@@ -1,14 +1,17 @@
 /**
- * @xie-work/xie-ui/react —— React 应用类型增强子包（**仅类型**，运行时产物为空）。
+ * @xie-work/xie-ui/react —— React 接入助手子包（应用 import 'react'/'react-dom'，需 ≥ 18）。
  *
- * 解决的问题：TSX 里写 `<x-button>` 编译不过、没有属性提示——React 的 JSX 不读取
- * `HTMLElementTagNameMap`（Vue 读），需要把全部 `x-*` 标签映射进 `JSX.IntrinsicElements`。
- * 本文件从主入口的全局标签增强自动派生，随组件类型更新，无需手工维护清单。
+ * 收编两块 React 使用本库时的胶水（与 /vue 子包定位对称）：
+ * - JSX 类型增强（声明合并，零运行时）：TSX 里写 `<x-button>` 编译不过、没有属性提示——
+ *   React 的 JSX 不读取 `HTMLElementTagNameMap`（Vue 读），需要把全部 `x-*` 标签映射进
+ *   `JSX.IntrinsicElements`。从主入口的全局标签增强自动派生，随组件类型更新，无需手工维护清单。
+ * - `mountIsland` / `unmountIsland`：x-table 富单元格挂 React 组件岛（createRoot 封装，
+ *   WeakMap 记根句柄，配列的 cell/cleanup 即用）。
  *
  * 用法：
  * ```tsx
  * import '@xie-work/xie-ui';        // 注册组件（运行时）
- * import '@xie-work/xie-ui/react';  // JSX 标签/属性类型（编译期）
+ * import '@xie-work/xie-ui/react';  // JSX 标签/属性类型（编译期）+ 组件岛胶水
  *
  * const ref = useRef<HTMLElementTagNameMap['x-input']>(null);
  * useEffect(() => {
@@ -72,4 +75,4 @@ declare module 'react/jsx-dev-runtime' {
   }
 }
 
-export {};
+export { mountIsland, unmountIsland } from './island.js';

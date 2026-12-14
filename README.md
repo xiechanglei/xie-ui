@@ -140,7 +140,7 @@ form.addEventListener('x-submit', (e) => {
 |---|---|---|
 | `@xie-work/xie-ui` | 主入口：注入令牌 + 注册全部 `x-*` 组件 | 全量产物 |
 | `@xie-work/xie-ui/vue` | `xDetail` / `onXDetail`（事件 detail 类型通道）+ `mountIsland` / `unmountIsland`（x-table 组件岛） | 极小（依赖应用的 vue） |
-| `@xie-work/xie-ui/react` | TSX 里 `x-*` 标签与属性的 JSX 类型增强 | 无（纯类型，产物为空） |
+| `@xie-work/xie-ui/react` | TSX 里 `x-*` 标签与属性的 JSX 类型增强 + `mountIsland` / `unmountIsland`（x-table 组件岛） | 极小（依赖应用的 react / react-dom） |
 
 ### Vue
 
@@ -164,7 +164,7 @@ template: {
 
 ### React
 
-React 19+ 直接渲染自定义元素标签，非字符串 prop（`value` / `options` 等）自动走 DOM property；对象/数组 prop 在 React 18 会被字符串化，复杂数据请经 `ref` 设 property。TypeScript 项目再引一次类型子包（仅 `declare module` 增强，零运行时），TSX 即可获得全部 `x-*` 标签与属性提示：
+React 19+ 直接渲染自定义元素标签，非字符串 prop（`value` / `options` 等）自动走 DOM property；对象/数组 prop 在 React 18 会被字符串化，复杂数据请经 `ref` 设 property。TypeScript 项目再引一次接入子包（JSX 类型增强 + 组件岛胶水），TSX 即可获得全部 `x-*` 标签与属性提示：
 
 ```tsx
 import '@xie-work/xie-ui';        // 注册组件（运行时）
@@ -186,6 +186,21 @@ useEffect(() => {
 ```
 
 更高阶的 React 包装组件（事件 props、受控表单一体化，`createElement` 一行封装）仍在规划（P3，见 [plan.md](./plan.md)），当前按上述原生写法即可。
+
+**React 组件进单元格（仅 x-table）**：根因与框架无关——x-table 的 `<td>` 在 shadow 内命令式生成，React 的声明树同样跨不过去，对称地需要组件岛。子包的 `mountIsland` / `unmountIsland` 与 Vue 侧同用法（内部 `createRoot` 封装并代维「容器→root」映射——React 的根句柄不像 Vue 实例藏在容器上，缺这张表 cleanup 拿到节点也卸不了）：
+
+```tsx
+import { mountIsland, unmountIsland } from '@xie-work/xie-ui/react';
+
+const cols = [
+  { field: 'status', title: '状态',
+    cell: (v: string) => mountIsland(<StatusBadge kind={v} />),
+    cleanup: (node: HTMLElement) => unmountIsland(node) },
+];
+// 列配置照喂给 <x-table-column> 的 cell/cleanup property，其余同 Vue 侧
+```
+
+岛内 effect cleanup 会在翻页/换数据/宿主移除时同步触发（x-table 先回收旧岛再生成新岛，存活岛数不会瞬时翻倍）。
 
 ## 组件列表
 

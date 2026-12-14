@@ -123,7 +123,7 @@
 - **CI**：lint + tsc + build + e2e 一条龙。
 - **体积护栏**：size-limit 进 CI，gzip 预算设线（基线 61.63 kB），防无意识膨胀。
 - **发布**：semver 流程，P0 + 部分 P1 完成后发第一个 beta，拿真实项目试吃。
-- **框架互操作子包（✅ 2026-12-14 已交付）**：组件层 v-model 宿主事件桥（`src/core/model.ts`，十个表单控件）+ `@xie-work/xie-ui/vue`（xDetail/onXDetail + mountIsland/unmountIsland）+ `@xie-work/xie-ui/react`（仅 JSX 类型增强），详见 design.md 更新记录与 README「在框架中使用」。
+- **框架互操作子包（✅ 2026-12-14 已交付）**：组件层 v-model 宿主事件桥（`src/core/model.ts`，十个表单控件）+ `@xie-work/xie-ui/vue`（xDetail/onXDetail + mountIsland/unmountIsland）+ `@xie-work/xie-ui/react`（JSX 类型增强 + mountIsland/unmountIsland 组件岛，2026-12-14 补齐与 vue 对称），详见 design.md 更新记录与 README「在框架中使用」。
 - **React wrapper**：`createElement`/`defineComponent` 一行封装（事件 props、受控一体化），Web Components 框架中立红利所在。类型与事件桥已由上条解决，本条只剩「事件当 props 写」的糖，优先级可降低、维持 P3。
 - **VSCode Web Tags 自定义数据**（custom-data），提升消费者体验。
 

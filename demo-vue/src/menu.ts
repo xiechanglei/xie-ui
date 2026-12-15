@@ -64,6 +64,7 @@ export const MENU: MenuGroup[] = [
       { id: 'switch', label: 'Switch 开关', tag: 'x-switch', status: 'done' },
       { id: 'slider', label: 'Slider 滑块', tag: 'x-slider', status: 'done' },
       { id: 'input', label: 'Input 输入框', tag: 'x-input', status: 'done' },
+      { id: 'otp', label: 'OTP 验证码', tag: 'x-otp', status: 'done' },
       { id: 'textarea', label: 'Textarea 文本域', tag: 'x-textarea', status: 'done' },
       { id: 'checkbox', label: 'Checkbox 复选', tag: 'x-checkbox', status: 'done' },
       { id: 'radio', label: 'Radio 单选', tag: 'x-radio', status: 'done' },

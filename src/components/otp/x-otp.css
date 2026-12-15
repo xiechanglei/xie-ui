@@ -1,0 +1,86 @@
+/* x-otp —— 多格验证码输入。格径走 size 档（缺省吃 --xie-size-md），聚焦/已填态消费局部 --_accent 主色
+   （颜色轴分层变量范式，同 x-box）；--xie-otp-cell-size / --xie-otp-gap 为整体覆写旋钮。
+   注意：初始默认值不会反射成宿主 attribute，「缺省态」样式一律写在基座，属性选择器只用于覆盖。 */
+:host {
+  display: inline-flex;
+  box-sizing: border-box;
+  vertical-align: middle;
+  /* 字体族吃令牌，避免内部原生 input 退化到 UA 默认字体（x-input 同款坑） */
+  font-family: var(--xie-font-family, inherit);
+  color: var(--xie-color-fg);
+}
+:host([hidden]) {
+  display: none;
+}
+:host([disabled]) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.base {
+  --_accent: var(--xie-color-primary);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--xie-otp-gap, var(--xie-space-2));
+}
+
+.cell {
+  box-sizing: border-box;
+  width: var(--xie-otp-cell-size, calc(var(--xie-size-md) * 0.85));
+  height: var(--xie-size-md);
+  padding: 0;
+  text-align: center;
+  font: inherit;
+  font-size: var(--xie-font-size-lg);
+  font-variant-numeric: tabular-nums;
+  background: var(--xie-color-bg);
+  border: 1px solid var(--xie-color-border);
+  border-radius: var(--xie-radius-md);
+  color: inherit;
+  caret-color: var(--_accent);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+.cell:hover:not(:disabled) {
+  border-color: var(--_accent);
+}
+.cell:focus {
+  outline: none;
+  border-color: var(--_accent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--_accent) 18%, transparent);
+}
+/* 已填格：主色描边 + 极淡染色，让「已录入进度」一眼可辨 */
+.cell.filled {
+  border-color: var(--_accent);
+  background: color-mix(in oklab, var(--_accent) 6%, var(--xie-color-bg));
+}
+.cell:disabled {
+  cursor: not-allowed;
+}
+
+/* 分隔符（format 里的字面字符）：弱化色、不参与选择 */
+.sep {
+  color: var(--xie-color-muted);
+  font-weight: 600;
+  font-size: var(--xie-font-size-lg);
+  user-select: none;
+}
+
+/* 尺寸轴：格径/字号/圆角随档位 */
+:host([size='sm']) .cell {
+  width: calc(var(--xie-size-sm) * 0.85);
+  height: var(--xie-size-sm);
+  font-size: var(--xie-font-size-sm);
+  border-radius: var(--xie-radius-sm);
+}
+:host([size='sm']) .sep {
+  font-size: var(--xie-font-size-sm);
+}
+:host([size='lg']) .cell {
+  width: calc(var(--xie-size-lg) * 0.85);
+  height: var(--xie-size-lg);
+  font-size: var(--xie-font-size-xl, var(--xie-font-size-lg));
+  border-radius: var(--xie-radius-lg);
+}
+:host([size='lg']) .sep {
+  font-size: var(--xie-font-size-lg);
+}

@@ -8,6 +8,7 @@
  */
 import '../../tokens/index.js';
 import '../../components/input/index.js';
+import '../../components/otp/index.js';
 import '../../components/textarea/index.js';
 import '../../components/select/index.js';
 import '../../components/file-input/index.js';
@@ -32,6 +33,7 @@ export type {
   TextareaSize,
   TextareaResize,
 } from '../../components/textarea/x-textarea.js';
+export type { XOtp, OtpSize } from '../../components/otp/x-otp.js';
 export type {
   XSelect,
   SelectVariant,

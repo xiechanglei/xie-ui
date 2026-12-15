@@ -126,35 +126,34 @@ const SNIP_THEME = `/* 覆盖 --xie-* 令牌即可换肤 */
 const SNIP_SCRIPT_MODULE = `<script type="module" src="https://unpkg.com/@xie-work/xie-ui@1.0.0/dist/index.js"><\/script>
 <x-button variant="solid">确定</x-button>`;
 
-const SNIP_VUE_ISLAND = `// 组件岛胶水已随官方子包发布（Vue 运行时 render API 的两行包装，import 即用无需拷贝）
-import { mountIsland, unmountIsland } from '@xie-work/xie-ui/vue';
-// mountIsland(make) → 新建容器并挂入 VNode，返回的节点就是 cell 工厂的返回值
-// unmountIsland(node) → 拆岛，同步触发岛内组件的 onUnmounted`;
+const SNIP_VUE_TABLE = `<script setup>
+import { XTable, XTableColumn } from '@xie-work/xie-ui/vue';
+import MyChart from './MyChart.vue'; // 你自己的任意 Vue 组件
 
-const SNIP_ISLAND_USAGE = `<script setup>
-import { h, onMounted, ref } from 'vue';
-import { mountIsland, unmountIsland } from '@xie-work/xie-ui/vue';
-import MyChart from './MyChart.vue';      // 你自己的任意 Vue 组件
-
-const tb = ref();
-onMounted(() => {
-  const cols = tb.value.querySelectorAll('x-table-column');
-  cols[2].cell = (value, row) => mountIsland(() => h(MyChart, { data: row.series }));
-  cols[2].cleanup = (node) => unmountIsland(node); // 翻页/换数据/销毁时被表格同步调用
-});
+const rows = ref([{ name: '订单服务', num: 128, series: [/* ... */] }]);
 <\/script>
 
 <template>
-  <x-table ref="tb" :data="rows">
-    <x-table-column field="name" title="名称"></x-table-column>
-    <x-table-column field="num" title="数值"></x-table-column>
-    <x-table-column title="趋势"></x-table-column> <!-- 这格由 cell 工厂渲染 MyChart -->
-  </x-table>
+  <XTable :data="rows" :page-size="5" @x-sort="onSort">
+    <XTableColumn field="name" title="名称" />
+    <XTableColumn field="num" title="数值" sortable />
+    <XTableColumn title="趋势">
+      <template #cell="{ value, row, index }">
+        <MyChart :data="row.series" />
+      </template>
+    </XTableColumn>
+    <x-pagination slot="pagination" />
+  </XTable>
 </template>`;
+
+const SNIP_VUE_ISLAND = `// 底层胶水（包装组件内部已自动完成，仅裸 WC 混用时才需手写）
+import { mountIsland, unmountIsland } from '@xie-work/xie-ui/vue';
+col.cell = (value, row) => mountIsland(() => h(MyChart, { data: row.series }));
+col.cleanup = (node) => unmountIsland(node);`;
 
 const SNIP_REACT_IMPORT = `// main.tsx —— 运行时 + 接入子包各引一次
 import '@xie-work/xie-ui';        // 注入令牌 + 注册全部 x-* 组件
-import '@xie-work/xie-ui/react';  // JSX 标签/属性类型增强 + mountIsland/unmountIsland 组件岛胶水`;
+import '@xie-work/xie-ui/react';  // JSX 标签/属性类型增强 + XTable 包装组件 + 底层组件岛胶水`;
 
 const SNIP_REACT = `import { useEffect, useRef, useState } from 'react';
 
@@ -172,15 +171,21 @@ function NameInput() {
   return <x-input ref={el} value={v} clearable placeholder="名字" />;
 }`;
 
-const SNIP_REACT_ISLAND = `import { mountIsland, unmountIsland } from '@xie-work/xie-ui/react';
+const SNIP_REACT_TABLE = `import { XTable, XTableColumn } from '@xie-work/xie-ui/react';
+import StatusBadge from './StatusBadge'; // 你自己的任意 React 组件
 
-// x-table 富单元格（与 Vue 侧同用法）：列的 cell 工厂返回挂好 React 岛的容器，
-// cleanup 交给表格——翻页/换数据/宿主移除时同步 unmount（内部代维容器→root 映射）
-const cols = [
-  { field: 'status', title: '状态',
-    cell: (v: string) => mountIsland(<StatusBadge kind={v} />),
-    cleanup: (node: HTMLElement) => unmountIsland(node) },
-];`;
+function HostsTable({ rows }: { rows: HostRow[] }) {
+  return (
+    <XTable data={rows} pageSize={5} onSort={(e) => console.log(e.detail)}>
+      <XTableColumn field="host" title="服务器" />
+      <XTableColumn field="state" title="状态" sortable />
+      <XTableColumn
+        title="状态标签"
+        cell={({ value, row, index }) => <StatusBadge kind={String(value)} />}
+      />
+    </XTable>
+  );
+}`;
 </script>
 
 <template>
@@ -265,24 +270,20 @@ const cols = [
       </div>
     </div>
 
-    <h3>4. 把 Vue 组件放进组件里：先分清两条内容通路</h3>
-    <p>把<b>你自己的 Vue 组件</b>（含第三方 Vue 组件）放进 xie-ui 组件内部，绝大多数情况<b>直接写就行、零胶水</b>，例外只有 x-table。判定标准看内容走哪条通路：</p>
-    <ul>
-      <li><b>slot 通路（绝大多数容器组件）</b>：<code>x-tabs</code> / <code>x-accordion</code> / <code>x-collapse</code> / <code>x-dialog</code> / <code>x-drawer</code> / <code>x-popover</code> / <code>x-dropdown</code> / <code>x-tooltip</code> / <code>x-menu</code> / <code>x-carousel</code> 等都用原生 <code>&lt;slot&gt;</code> 展示你放进 light DOM 的内容——Vue 组件由 Vue 自己渲染成真实 DOM，容器只负责摆放，照常写 <code>&lt;x-dialog&gt;&lt;MyChart /&gt;&lt;/x-dialog&gt;</code> 即可。</li>
-      <li><b>shadow 生成通路（全库目前仅 x-table）</b>：表格的 <code>&lt;td&gt;</code> 是组件<b>内部</b>在 shadow DOM 里按行数据命令式生成的，Vue 模板编译器伸不进别的组件的 shadow——要把 Vue 组件放进单元格，必须走「组件岛」：把 VNode 单独挂载成真实 DOM 再交给表格。</li>
-    </ul>
-    <p>组件岛胶水已随官方子包 <code>@xie-work/xie-ui/vue</code> 发布（Vue 运行时渲染 API 的两行包装，import 即用，无需拷贝源码）：</p>
+    <h3>4. 把 Vue 组件放进组件里：统一走原生模板通路</h3>
+    <p>把<b>你自己的 Vue 组件</b>（含第三方 Vue 组件）放进 xie-ui 组件里，绝大多数容器（<code>x-tabs</code> / <code>x-accordion</code> / <code>x-collapse</code> / <code>x-dialog</code> / <code>x-drawer</code> / <code>x-popover</code> / <code>x-dropdown</code> / <code>x-tooltip</code> / <code>x-menu</code> / <code>x-carousel</code> 等）走原生 <code>&lt;slot&gt;</code> 分发，照常直接写 <code>&lt;x-dialog&gt;&lt;MyChart /&gt;&lt;/x-dialog&gt;</code> 即可。唯一的例外是 <code>x-table</code>（单元格由组件内部按行数据在 shadow DOM 里生成，Vue 模板编译器伸不进去）——官方子包提供了 <code>XTable / XTableColumn</code> 包装组件，用 <code>#cell</code> 作用域插槽把它也变成模板里直接可见可得的写法：</p>
+    <CodeBlock :code="SNIP_VUE_TABLE" lang="xml" />
+    <p>包装层内部自动接上列的 <code>cell</code> / <code>cleanup</code> 并管理组件岛回收：翻页 / 排序 / 换数据时先卸旧岛再挂新岛，岛内组件的 <code>onUnmounted</code>、定时器与订阅清理都正常触发，消费者无需写也无需了解 <code>mountIsland</code>；模板 <code>ref</code> 可直接拿到 <code>el</code>（原生元素）与 <code>load / reload / setRows / clearSelection / selectRows / selectedRows / selectedKeys</code>。仅在裸 Web Component 里混用 Vue 组件时才需要底层岛胶水（正常使用不需要）：</p>
     <CodeBlock :code="SNIP_VUE_ISLAND" lang="javascript" />
-    <p>接上 x-table 列的 <code>cell</code> / <code>cleanup</code> 两个钩子——<code>cell</code> 告诉表格「这格怎么造」，<code>cleanup</code> 告诉表格「丢弃旧格前怎么拆」（岛内 <code>onUnmounted</code>、定时器/订阅回收都正常触发，翻页/换数据/组件销毁时表格会同步调用，不泄漏）：</p>
-    <CodeBlock :code="SNIP_ISLAND_USAGE" lang="xml" />
+    <p>原生 HTML / 无框架场景：列内放原生 <code>&lt;template&gt;</code> 做 <code>&#123;&#123;value&#125;&#125;</code> 插值，或给列的 <code>cell</code> 工厂返回 DOM 节点并配 <code>cleanup</code> 回收，详见 Table 页示例。</p>
     <h2>在 React 中使用</h2>
-    <p>组件是原生自定义元素，React 19+ 直接渲染 <code>&lt;x-input&gt;</code> 等标签，非字符串 prop（<code>value</code> / <code>options</code> 等）会走 DOM property。TypeScript 项目再引一次官方<b>接入子包</b>（JSX 类型增强 + 组件岛胶水），TSX 里即可获得全部 <code>x-*</code> 标签与属性提示：</p>
+    <p>组件是原生自定义元素，React 19+ 直接渲染 <code>&lt;x-input&gt;</code> 等标签，非字符串 prop（<code>value</code> / <code>options</code> 等）会走 DOM property。TypeScript 项目再引一次官方<b>接入子包</b>（JSX 类型增强 + 表格包装组件 + 底层岛胶水），TSX 里即可获得全部 <code>x-*</code> 标签与属性提示：</p>
     <CodeBlock :code="SNIP_REACT_IMPORT" lang="javascript" />
     <p>事件与双向绑定：React 的合成事件不认自定义事件名，用 <code>ref + addEventListener</code> 监听 <code>x-change</code>，读宿主 <code>value</code> 回写 <code>useState</code>（宿主值永远是终态，含 veto 回滚）：</p>
     <CodeBlock :code="SNIP_REACT" lang="javascript" />
-    <p><b>React 组件进单元格（仅 x-table）</b>：根因与框架无关——<code>&lt;td&gt;</code> 在 shadow 内命令式生成，React 声明树同样跨不过去。子包提供与 Vue 侧对称的 <code>mountIsland</code> / <code>unmountIsland</code>（内部 <code>createRoot</code> 封装，并代维「容器→root」映射——React 根句柄不像 Vue 实例藏在容器上，缺这张表 cleanup 拿到节点也卸不了）：</p>
-    <CodeBlock :code="SNIP_REACT_ISLAND" lang="javascript" />
-    <p>边界：React 18 会把对象/数组 prop 字符串化，复杂数据请经 ref 设 property。可运行 Vue 示例见 <b>Table 页的「Vue 组件岛」卡</b>（React 侧用法同构）。</p>
+    <p><b>React 组件进单元格</b>：与 Vue 侧同构，由 <code>XTable / XTableColumn</code> 包装组件接管——列的 <code>cell</code> 回调直接返回 JSX，包装层自动经 <code>mountIsland</code> 挂岛、<code>cleanup</code> 同步 <code>unmountIsland</code>（内部代维容器→root 映射），无需手写岛胶水：</p>
+    <CodeBlock :code="SNIP_REACT_TABLE" lang="javascript" />
+    <p><code>mountIsland</code> / <code>unmountIsland</code> 仍导出为底层胶水（裸 WC 混用时才需要）。边界：React 18 会把对象/数组 prop 字符串化，复杂数据请经 ref 设 property。可运行 Vue 示例见 <b>Table 页的「Vue 包装组件」区</b>（React 侧用法同构）。</p>
 
     <h2>主题定制</h2>
     <p>覆盖 <code>--xie-*</code> 令牌即可换肤；在根元素设置 <code>data-xie-theme="dark"</code> 切换深色主题。</p>

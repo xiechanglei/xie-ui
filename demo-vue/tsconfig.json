@@ -16,7 +16,9 @@
     "types": ["vite/client", "node"],
     "baseUrl": ".",
     "paths": {
-      "@xie-work/xie-ui": ["../src/index.ts"]
+      "@xie-work/xie-ui": ["../src/index.ts"],
+      "@xie-work/xie-ui/vue": ["../src/integrations/vue/index.ts"],
+      "@xie-work/xie-ui/react": ["../src/integrations/react/index.ts"]
     }
   },
   "include": ["src/**/*.ts", "src/**/*.vue", "vite.config.ts"],

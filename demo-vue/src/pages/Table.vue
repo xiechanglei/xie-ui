@@ -1,11 +1,11 @@
 <script setup lang="ts">
 // Table 数据表格：数据驱动（x-table-column 声明列 + data 喂行）。本地/远程双模式、分页 wiring、排序、行选择、三态、外观旋钮一站式。
 // 表格是 Web Component（非 Vue 组件），数据经 x-table 实例的 .data / .load() 命令式喂入，交互由 setup(root) 绑定。
-import { defineComponent, h, onUnmounted, ref } from 'vue';
+import { defineComponent, h, onMounted, onUnmounted, ref } from 'vue';
 import Demo from '../components/Demo.vue';
 import CodeBlock from '../components/CodeBlock.vue';
 import ApiTable from '../components/ApiTable.vue';
-import { mountIsland, unmountIsland } from '@xie-work/xie-ui/vue';
+import { XTable, XTableColumn } from '@xie-work/xie-ui/vue';
 
 /* ---------- 基础（本地数据） ---------- */
 const BASIC_SOURCE = `<x-table id="tb-basic">
@@ -203,9 +203,12 @@ const setupRender = (root: HTMLElement) => {
   ];
 };
 
-/* ---------- Vue 组件岛（cell × mount helper） ---------- */
-// 真 Vue 组件：响应式冷却倒计时 + interval；卸载时 onUnmounted 自动清定时器——cleanup 的意义就是触发这条生命周期
-const RetryIsland = defineComponent({
+/* ---------- Vue 包装组件（XTable / XTableColumn + #cell 作用域插槽） ---------- */
+// 单元格里放的就是普通 Vue 组件：响应式倒计时 + interval；挂载/卸载由包装层随表格重建自动触发
+const vueAlive = ref(0);
+const vueMounted = ref(0);
+const vueUnmounted = ref(0);
+const RetryCell = defineComponent({
   props: { host: { type: String, required: true } },
   setup(props) {
     const secs = ref(3);
@@ -215,8 +218,15 @@ const RetryIsland = defineComponent({
         if (secs.value === 0) clearInterval(timer);
       }
     }, 1000);
-    onUnmounted(() => clearInterval(timer));
-    // 岛内直接渲染 x-button（Web Component 标签对 Vue 来说就是自定义元素，属性走 property 反射、吃主题联动）
+    onMounted(() => {
+      vueMounted.value += 1;
+      vueAlive.value += 1;
+    });
+    onUnmounted(() => {
+      clearInterval(timer);
+      vueUnmounted.value += 1;
+      vueAlive.value -= 1;
+    });
     return () =>
       h(
         'x-button',
@@ -225,39 +235,39 @@ const RetryIsland = defineComponent({
       );
   },
 });
-const ISLAND_SOURCE = `<x-table id="tb-island" page-size="3">
-  <x-table-column field="host" title="服务器"></x-table-column>
-  <x-table-column field="job" title="任务"></x-table-column>
-  <x-table-column title="Vue 岛" width="150"></x-table-column>
-  <x-pagination slot="pagination"></x-pagination>
-</x-table>
-<p id="island-log" style="font-size: 13px; color: var(--xie-color-muted); margin-top: 8px">现存 Vue 岛：0</p>`;
-const setupIsland = (root: HTMLElement) => {
-  const tab = root.querySelector('#tb-island') as any;
-  const log = root.querySelector('#island-log');
-  if (!tab || !log) return;
-  let mounted = 0;
-  let unmounted = 0;
-  const cols = tab.querySelectorAll('x-table-column');
-  // 接线就这两行：cell 用 mountIsland 挂 Vue 岛、cleanup 用 unmountIsland 拆岛（胶水来自官方子包 @xie-work/xie-ui/vue）
-  cols[2].cell = (_v: unknown, row: Record<string, unknown>) => {
-    mounted += 1;
-    log.textContent = `现存 Vue 岛：${mounted - unmounted}（累计挂载 ${mounted} / 卸载 ${unmounted}）——先 cleanup 旧岛再挂新岛，不翻倍`;
-    return mountIsland(() => h(RetryIsland, { host: String((row as { host: string }).host) }));
-  };
-  cols[2].cleanup = (cell: Node) => {
-    unmountIsland(cell as HTMLElement);
-    unmounted += 1;
-  };
-  tab.data = [
-    { host: 'web-01', job: '夜间索引重建' },
-    { host: 'web-02', job: '缓存预热' },
-    { host: 'db-01', job: '慢查询巡检' },
-    { host: 'cache-01', job: '碎片整理' },
-    { host: 'mq-01', job: '死信回放' },
-    { host: 'web-03', job: '证书轮换' },
-  ];
+
+const vueRows = ref([
+  { host: 'web-01', job: '夜间索引重建' },
+  { host: 'web-02', job: '缓存预热' },
+  { host: 'db-01', job: '慢查询巡检' },
+  { host: 'cache-01', job: '碎片整理' },
+  { host: 'mq-01', job: '死信回放' },
+  { host: 'web-03', job: '证书轮换' },
+]);
+// 换一批：替换数据数组即触发表格重建（旧岛先卸、新岛再挂）
+const rotateVueRows = () => {
+  const rows = vueRows.value;
+  vueRows.value = [...rows.slice(1), rows[0]];
 };
+const VUE_WRAPPER_SOURCE = `<script setup>
+import { XTable, XTableColumn } from '@xie-work/xie-ui/vue';
+import RetryCell from './RetryCell.vue'; // 你自己的任意 Vue 组件
+
+const rows = ref([{ host: 'web-01', job: '夜间索引重建' } /* ... */]);
+<\/script>
+
+<template>
+  <XTable :data="rows" :page-size="3">
+    <XTableColumn field="host" title="服务器" />
+    <XTableColumn field="job" title="任务" />
+    <XTableColumn title="操作" width="160">
+      <template #cell="{ value, row, index }">
+        <RetryCell :host="row.host" />
+      </template>
+    </XTableColumn>
+    <x-pagination slot="pagination" />
+  </XTable>
+</template>`;
 
 /* ---------- 外观旋钮 ---------- */
 const APPEAR_SOURCE = `<div style="display: flex; flex-direction: column; gap: 22px">
@@ -442,29 +452,39 @@ cols[3].cleanup = (cell) => { /* Vue/React 场景：root.unmount() 在这 */ };
     />
 
     <Demo
-      title="Vue 组件岛（cell × mount helper）"
-      desc="为什么需要这张卡：表格的单元格是 x-table 在自家 shadow DOM 里生成的，Vue 模板编译器伸不进去——想把「你自己的 Vue 组件」放进格子，就得把 VNode 单独挂载成真实 DOM 再交给表格（组件岛）。接线只两行：cell 用 mountIsland 挂岛、cleanup 用 unmountIsland 拆岛——胶水已随官方子包 @xie-work/xie-ui/vue 发布，import 即用无需拷贝。岛是活的：倒计时是 Vue 响应式，翻页/销毁时定时器随 onUnmounted 自动清理，看下方挂载/卸载计数。注意：其他容器组件（tabs / dialog / accordion 等）走 slot 分发，Vue 组件直接写即可，没有这个问题——完整讲解见「入门 → 在 Vue 中使用」"
-      :source="ISLAND_SOURCE"
-      :script='`
-// ① 胶水已随官方子包发布：mountIsland / unmountIsland 就是 Vue 的 render(vnode, container) 两行包装
-import { mountIsland, unmountIsland } from "@xie-work/xie-ui/vue";
-
-// ② 接线到列：就这两行（RetryIsland 是个普通 Vue 组件：ref 倒计时 + interval，onUnmounted 清定时器）
-cols[2].cell = (v, row) => mountIsland(() => h(RetryIsland, { host: row.host }));
-cols[2].cleanup = (cell) => unmountIsland(cell); // 翻页/换数据/销毁时被表格同步调用
-`'
-      :setup="setupIsland"
-    />
-
-    <Demo
       title="外观旋钮"
       desc="bordered 行间实线 / density 行高密度 / sticky 固定表头（宿主限高后可滚）——缺省即外框 + 内边距 + 行间虚线 + 悬停浅底（纯 CSS 反射属性驱动，可自由组合）；斑马纹已取消"
       :source="APPEAR_SOURCE"
       :setup="setupAppear"
     />
 
+    <h2>Vue 包装组件（推荐用法）</h2>
+    <p>
+      在 Vue 里推荐从 <code>@xie-work/xie-ui/vue</code> 引入 <code>XTable</code> / <code>XTableColumn</code>（React 侧同构，见 <code>@xie-work/xie-ui/react</code>）：
+      模板里直接写 <code>#cell="{{ '{' }} value, row, index }"</code> 作用域插槽放你自己的 Vue 组件——组件实例、响应式、事件绑定全由 Vue 原生管理，<b>不再手写 <code>cell</code> 工厂与 <code>mountIsland</code></b>。
+      首屏每个单元格组件只挂载一次（下方计数从 <b>3 挂 / 0 卸</b> 开始）；之后每次换数据或翻页会先卸旧岛再挂新岛（计数精确 +3 挂 / +3 卸，存活数恒为 3），<code>onUnmounted</code> 正常触发。
+      原生 HTML / 裸 WC 场景仍用 <code>&lt;template&gt;</code> 插值或 <code>cell</code>/<code>cleanup</code> 通道，<code>mountIsland</code> 是包装层内部使用的底层胶水。
+    </p>
+    <div class="vt-live">
+      <XTable :data="vueRows" :page-size="3">
+        <XTableColumn field="host" title="服务器"></XTableColumn>
+        <XTableColumn field="job" title="任务"></XTableColumn>
+        <XTableColumn title="Vue 组件" width="160">
+          <template #cell="{ row }">
+            <RetryCell :host="row.host" />
+          </template>
+        </XTableColumn>
+        <x-pagination slot="pagination"></x-pagination>
+      </XTable>
+      <div class="vt-live__bar">
+        <x-button size="sm" variant="soft" @click="rotateVueRows">换一批数据（触发重建）</x-button>
+        <span class="vt-live__log">现存 Vue 组件：{{ vueAlive }}（累计挂载 {{ vueMounted }} / 卸载 {{ vueUnmounted }}）</span>
+      </div>
+    </div>
+    <CodeBlock :code="VUE_WRAPPER_SOURCE" lang="xml" />
+
     <h2>设计要点</h2>
-    <p>① <b>单一 shadow</b>：列宽、单元格流都靠浏览器在同一棵 <code>&lt;table&gt;</code> 内计算，拆进各自子件 shadow 会散架，故 thead/tbody/tr/td 一律由根件内部命令式生成（模板引擎无列表迭代指令，同 <code>x-select.__populate</code> 范式）。② <b><code>x-table-column</code> 是不可见配置件</b>：只承载列元数据、不渲染，根件靠 <code>slotchange</code> + 子件轻推内部 <code>x-table-column-change</code> 双通道认领（规避解析期父先于子升级的时序坑）。③ <b>data / 函数不进 static.properties</b>：基类只按 String/Number/Boolean 强转，数组经 attribute 往返必失真，故 <code>data</code> 用普通字段、<code>load</code> 的 <code>source</code>、<code>formatter</code> 均为 property。④ <b>本地/远程互斥</b>：<code>data=</code> 走本地内切、<code>load()</code> 走远程受控，后写接管；<code>__seq</code> 防翻页竞态，失败 / 取消<b>保留旧视图</b>。⑤ <b>分页是独立件</b>：表格只做 wiring、不自造分页——单向下发 <code>total/pageSize/page</code>（程序化写不回环），接住 <code>x-pagination</code> 的 <code>x-change</code> / <code>x-page-size-change</code> 转表层可取消 <code>x-page-change</code> / <code>x-page-size-change</code>（后者同名，内层那条由表吞掉转译，外层一次动作只收到一份）。⑥ <b>选择靠 row-key 定身份</b>：设了 <code>row-key</code> 才谈得上跨页/跨刷新保持；选择控件 <code>pointer-events:none</code>，点整行即选中、无双触发。⑦ <b>框架组件岛</b>：Vue/React 的 VNode 进不了表格的 shadow，唯一通路是「挂载成真实 DOM 岛」——<code>cell</code> 工厂里用 mount helper（Vue 侧官方子包 <code>@xie-work/xie-ui/vue</code> 的 <code>mountIsland/unmountIsland</code>，就是 <code>render(vnode, container)</code> 两行），<code>cleanup</code> 里 unmount；重建先拆旧岛再挂新岛，宿主卸页时全量拆，不泄漏。注意全库只有 x-table 需要这套（其余容器组件走 slot 分发可直接写 Vue 组件），完整讲解见「入门 → 在 Vue 中使用」。</p>
+    <p>① <b>单一 shadow</b>：列宽、单元格流都靠浏览器在同一棵 <code>&lt;table&gt;</code> 内计算，拆进各自子件 shadow 会散架，故 thead/tbody/tr/td 一律由根件内部命令式生成（模板引擎无列表迭代指令，同 <code>x-select.__populate</code> 范式）。② <b><code>x-table-column</code> 是不可见配置件</b>：只承载列元数据、不渲染，根件靠 <code>slotchange</code> + 子件轻推内部 <code>x-table-column-change</code> 双通道认领（规避解析期父先于子升级的时序坑）。③ <b>data / 函数不进 static.properties</b>：基类只按 String/Number/Boolean 强转，数组经 attribute 往返必失真，故 <code>data</code> 用普通字段、<code>load</code> 的 <code>source</code>、<code>formatter</code> 均为 property。④ <b>本地/远程互斥</b>：<code>data=</code> 走本地内切、<code>load()</code> 走远程受控，后写接管；<code>__seq</code> 防翻页竞态，失败 / 取消<b>保留旧视图</b>。⑤ <b>分页是独立件</b>：表格只做 wiring、不自造分页——单向下发 <code>total/pageSize/page</code>（程序化写不回环），接住 <code>x-pagination</code> 的 <code>x-change</code> / <code>x-page-size-change</code> 转表层可取消 <code>x-page-change</code> / <code>x-page-size-change</code>（后者同名，内层那条由表吞掉转译，外层一次动作只收到一份）。⑥ <b>选择靠 row-key 定身份</b>：设了 <code>row-key</code> 才谈得上跨页/跨刷新保持；选择控件 <code>pointer-events:none</code>，点整行即选中、无双触发。⑦ <b>框架组件：包装层收编组件岛</b>：Vue/React 的 VNode 进不了表格的 shadow，底层唯一通路是「挂载成真实 DOM 岛」——官方子包提供 <code>XTable / XTableColumn</code> 包装组件（Vue 写 <code>#cell</code> 作用域插槽、React 写 <code>cell</code> 回调），把它收进模板语法，组件与生命周期由框架原生管理，消费者不必手写 <code>mountIsland/unmountIsland</code>（两者仍保留为裸 WC 混用时的低层胶水）；重建先拆旧岛再挂新岛、宿主卸页时全量拆，不泄漏。注意全库只有 x-table 需要这套（其余容器组件走 slot 分发可直接写框架组件），完整讲解见「入门 → 在 Vue / React 中使用」。</p>
 
     <h2>API</h2>
     <ApiTable title="x-table · 属性 Attributes" :columns="['属性', '说明', '类型', '默认值']" :rows="T_PROPS_ROWS" />
@@ -474,3 +494,24 @@ cols[2].cleanup = (cell) => unmountIsland(cell); // 翻页/换数据/销毁时�
     <ApiTable title="x-table-column · 列配置件属性" :columns="['属性', '说明', '类型', '默认值']" :rows="T_COL_ROWS" />
   </div>
 </template>
+
+<style scoped>
+.vt-live {
+  margin: 14px 0 18px;
+  padding: 16px;
+  border: 1px solid var(--xie-color-border, #e2e8f0);
+  border-radius: 10px;
+  background: var(--xie-color-bg-container, rgba(0, 0, 0, 0.02));
+}
+.vt-live__bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.vt-live__log {
+  font-size: 13px;
+  color: var(--xie-color-muted, #64748b);
+}
+</style>

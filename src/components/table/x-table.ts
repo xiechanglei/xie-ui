@@ -244,6 +244,8 @@ class XTable extends XBaseElement {
   private __pg: PaginationLike | null = null;
   /** 当前参与渲染的可见列（文档序），由 __collect 刷新 */
   private __columns: XTableColumn[] = [];
+  /** 是否有尚未被显式 __sync 消化的响应式属性变更（供 updated 去重，见 requestUpdate） */
+  private __needsSync = false;
 
   /** 行数据：本地模式读写全量、写下 total/夹紧/重渲；远程模式读到的是当前页 */
   get data(): XTableRow[] {
@@ -336,9 +338,18 @@ class XTable extends XBaseElement {
     this.__reattachPg();
   }
 
+  /**
+   * 属性信号变更标记脏位：多数变更路径（data setter / 分页事件等）已同步显式 __sync，
+   * updated 只补做尚未被消化的那一份，避免同一拍内重复整表重建（会无谓卸了再挂 cell 组件岛）。
+   */
+  override requestUpdate(): void {
+    this.__needsSync = true;
+    super.requestUpdate();
+  }
+
   protected override updated(): void {
     // page / pageSize / total / loading / error / selection 等变更统一在此重渲 + 下发分页（无副作用、不触发送数）
-    this.__sync();
+    if (this.__needsSync) this.__sync();
     this.__pushPg();
   }
 
@@ -353,8 +364,19 @@ class XTable extends XBaseElement {
     super.disconnectedCallback();
   }
 
-  private __onColumns = (): void => {
+  private __onColumns = (event?: Event): void => {
+    const prev = this.__columns;
     this.__collect();
+    // slotchange 在首次连接/插槽初分配时会异步补吼一次，但可见列集合与首屏 __collect 完全相同：
+    // 这次重复 __sync 会白重建整表（cell 组件岛被卸了再挂），故集合未变则直接略过。
+    // 列自身属性变化走 x-table-column-change（另一种 event），不受此跳过影响。
+    if (
+      event?.type === 'slotchange' &&
+      prev.length === this.__columns.length &&
+      prev.every((col, i) => col === this.__columns[i])
+    ) {
+      return;
+    }
     this.__sync();
   };
 
@@ -716,6 +738,7 @@ class XTable extends XBaseElement {
     const thead = root.querySelector('.thead');
     const tbody = root.querySelector('.tbody');
     if (!thead || !tbody) return;
+    this.__needsSync = false;
 
     const rows = this.__viewRows();
     this.__currentRows = rows;

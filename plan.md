@@ -123,8 +123,8 @@
 - **CI**：lint + tsc + build + e2e 一条龙。
 - **体积护栏**：size-limit 进 CI，gzip 预算设线（基线 61.63 kB），防无意识膨胀。
 - **发布**：semver 流程，P0 + 部分 P1 完成后发第一个 beta，拿真实项目试吃。
-- **框架互操作子包（✅ 2026-12-14 已交付）**：组件层 v-model 宿主事件桥（`src/core/model.ts`，十个表单控件）+ `@xie-work/xie-ui/vue`（xDetail/onXDetail + mountIsland/unmountIsland）+ `@xie-work/xie-ui/react`（JSX 类型增强 + mountIsland/unmountIsland 组件岛，2026-12-14 补齐与 vue 对称），详见 design.md 更新记录与 README「在框架中使用」。
-- **React wrapper**：`createElement`/`defineComponent` 一行封装（事件 props、受控一体化），Web Components 框架中立红利所在。类型与事件桥已由上条解决，本条只剩「事件当 props 写」的糖，优先级可降低、维持 P3。
+- **框架互操作子包（✅ 2026-12-14 已交付；✅ 2026-12-15 补表格包装组件）**：组件层 v-model 宿主事件桥（`src/core/model.ts`，十个表单控件）+ `@xie-work/xie-ui/vue`（xDetail/onXDetail + `XTable`/`XTableColumn` 包装组件 + mountIsland/unmountIsland）+ `@xie-work/xie-ui/react`（JSX 类型增强 + `XTable`/`XTableColumn` 包装组件 + mountIsland/unmountIsland 组件岛，与 vue 对称）。表格包装组件把 x-table 的组件岛收编进模板/JSX 语法（Vue `#cell` 作用域插槽 / React `cell` 回调，生命周期自动管理），原生 HTML 用法不变；详见 design.md 更新记录与 README「在框架中使用」。
+- **React wrapper（通用件）**：除 x-table 包装组件外，其余组件的 `createElement`/`defineComponent` 一行封装（事件 props、受控一体化），Web Components 框架中立红利所在。类型与事件桥、表格包装已由上条解决，本条只剩其他组件「事件当 props 写」的糖，优先级可降低、维持 P3。
 - **IDE 元数据（✅ 2026-12-14 已交付）**：`scripts/gen-ide-metadata.mjs` 从组件源码静态抽取（static properties + JSDoc + 事件派发点 + `<slot>`），产出 `dist/web-types.json`（JetBrains）+ `dist/vscode-html-custom-data.json`（VSCode/Volar），package.json `web-types` / `html.customData` 声明，应用侧装包即生效；已接进 build 链，详见 design.md 更新记录与 README「IDE 补全」。
 
 ## P4 · docs 反哺（对应 todo.md 第 2、3、7 条）

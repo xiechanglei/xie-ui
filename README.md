@@ -139,8 +139,8 @@ form.addEventListener('x-submit', (e) => {
 | 子包 | 内容 | 运行时 |
 |---|---|---|
 | `@xie-work/xie-ui` | 主入口：注入令牌 + 注册全部 `x-*` 组件 | 全量产物 |
-| `@xie-work/xie-ui/vue` | `xDetail` / `onXDetail`（事件 detail 类型通道）+ `mountIsland` / `unmountIsland`（x-table 组件岛） | 极小（依赖应用的 vue） |
-| `@xie-work/xie-ui/react` | TSX 里 `x-*` 标签与属性的 JSX 类型增强 + `mountIsland` / `unmountIsland`（x-table 组件岛） | 极小（依赖应用的 react / react-dom） |
+| `@xie-work/xie-ui/vue` | `xDetail` / `onXDetail`（事件 detail 类型通道）+ `XTable` / `XTableColumn`（x-table 包装组件，模板里直接写 `#cell` 插槽）+ `mountIsland` / `unmountIsland`（底层组件岛胶水） | 极小（依赖应用的 vue） |
+| `@xie-work/xie-ui/react` | TSX 里 `x-*` 标签与属性的 JSX 类型增强 + `XTable` / `XTableColumn`（x-table 包装组件，`cell` 回调直接返回 JSX）+ `mountIsland` / `unmountIsland`（底层组件岛胶水） | 极小（依赖应用的 react / react-dom） |
 
 ### Vue
 
@@ -160,11 +160,33 @@ template: {
 - **`v-model` 开箱即用**：表单控件（input / textarea / select / checkbox(-group) / radio(-group) / switch / slider / filter）在用户操作落定后于宿主补发原生样式 `input`/`change`，Vue 内置的自定义元素 v-model 据此工作；值被 `x-change` 监听者 `preventDefault()` 拒绝时，组件回滚并按回滚后的权威值重同步模型。约定两点：值型件发 `input`+`change`；布尔件（`x-switch` / `x-checkbox`）写 `type="checkbox"` 让 Vue 改走复选模型读写 `checked`。
 - **对象/数组绑定直接给**：`:options="[{value,label}]` 这类绑定命中组件同名 property（camelCase 亦可），无需序列化成字符串。
 - **事件 detail 类型免断言**（可选，来自 `@xie-work/xie-ui/vue`）：`xDetail(e)` 取类型化 detail，`onXDetail((d) => …)` 直接包回调；不引子包也能用，只是得手写 `(e as CustomEvent<T>).detail`。
-- **Vue 组件进单元格（仅 x-table）**：`<x-dialog><MyVueComp/></x-dialog>` 这类 slot 通路零胶水；x-table 的 `<td>` 在 shadow 内生成，需组件岛——官方子包的 `mountIsland` / `unmountIsland` 配列的 `cell` / `cleanup` 钩子即用。
+- **Vue 组件进单元格（仅 x-table）**：`<x-dialog><MyVueComp/></x-dialog>` 这类 slot 通路零胶水；x-table 的 `<td>` 在 shadow 内生成，Vue 模板编译器跨不过去，官方子包提供 `XTable` / `XTableColumn` 包装组件，用 `#cell` 作用域插槽把 Vue 组件直接写进模板（岛的挂载与回收由包装层接管，`onUnmounted` 正常触发）：
+
+```vue
+<script setup>
+import { XTable, XTableColumn } from '@xie-work/xie-ui/vue';
+import StatusBadge from './StatusBadge.vue';
+const rows = [{ host: 'web-01', state: 'online' }];
+</script>
+
+<template>
+  <XTable :data="rows" :page-size="5">
+    <XTableColumn field="host" title="服务器" />
+    <XTableColumn field="state" title="状态">
+      <template #cell="{ value, row, index }">
+        <StatusBadge :kind="value" :row="row" />
+      </template>
+    </XTableColumn>
+    <x-pagination slot="pagination" />
+  </XTable>
+</template>
+```
+
+没有 `#cell` 的列不接管，原生 `<template>` 插值 / `formatter` 通道照旧。模板 `ref` 可直接拿到 `el`（原生元素）与 `load / reload / setRows / clearSelection / selectRows / selectedRows / selectedKeys`。仅在裸 Web Component 里混用 Vue 组件时，才需要底层胶水 `mountIsland` / `unmountIsland` 配列的 `cell` / `cleanup` 钩子（包装组件内部也用它）。
 
 ### React
 
-React 19+ 直接渲染自定义元素标签，非字符串 prop（`value` / `options` 等）自动走 DOM property；对象/数组 prop 在 React 18 会被字符串化，复杂数据请经 `ref` 设 property。TypeScript 项目再引一次接入子包（JSX 类型增强 + 组件岛胶水），TSX 即可获得全部 `x-*` 标签与属性提示：
+React 19+ 直接渲染自定义元素标签，非字符串 prop（`value` / `options` 等）自动走 DOM property；对象/数组 prop 在 React 18 会被字符串化，复杂数据请经 `ref` 设 property。TypeScript 项目再引一次接入子包（JSX 类型增强 + 表格包装组件 + 底层组件岛胶水），TSX 即可获得全部 `x-*` 标签与属性提示：
 
 ```tsx
 import '@xie-work/xie-ui';        // 注册组件（运行时）
@@ -185,22 +207,24 @@ useEffect(() => {
 }, []);
 ```
 
-更高阶的 React 包装组件（事件 props、受控表单一体化，`createElement` 一行封装）仍在规划（P3，见 [plan.md](./plan.md)），当前按上述原生写法即可。
+除 x-table 包装组件外，其余组件的「事件当 props 写」通用包装工厂仍在规划（P3，见 [plan.md](./plan.md)），当前按上述原生写法即可。
 
-**React 组件进单元格（仅 x-table）**：根因与框架无关——x-table 的 `<td>` 在 shadow 内命令式生成，React 的声明树同样跨不过去，对称地需要组件岛。子包的 `mountIsland` / `unmountIsland` 与 Vue 侧同用法（内部 `createRoot` 封装并代维「容器→root」映射——React 的根句柄不像 Vue 实例藏在容器上，缺这张表 cleanup 拿到节点也卸不了）：
+**React 组件进单元格（仅 x-table）**：根因与框架无关——x-table 的 `<td>` 在 shadow 内命令式生成，React 的声明树同样跨不过去。与 Vue 侧对称，子包提供 `XTable` / `XTableColumn` 包装组件，列的 `cell` 回调直接返回 JSX：
 
 ```tsx
-import { mountIsland, unmountIsland } from '@xie-work/xie-ui/react';
+import { XTable, XTableColumn } from '@xie-work/xie-ui/react';
 
-const cols = [
-  { field: 'status', title: '状态',
-    cell: (v: string) => mountIsland(<StatusBadge kind={v} />),
-    cleanup: (node: HTMLElement) => unmountIsland(node) },
-];
-// 列配置照喂给 <x-table-column> 的 cell/cleanup property，其余同 Vue 侧
+<XTable data={rows} pageSize={5} onSort={(e) => console.log(e.detail)}>
+  <XTableColumn field="host" title="服务器" />
+  <XTableColumn field="state" title="状态" sortable />
+  <XTableColumn
+    title="状态标签"
+    cell={({ value, row, index }) => <StatusBadge kind={String(value)} />}
+  />
+</XTable>
 ```
 
-岛内 effect cleanup 会在翻页/换数据/宿主移除时同步触发（x-table 先回收旧岛再生成新岛，存活岛数不会瞬时翻倍）。
+包装层自动把 `cell` 经 `mountIsland` 挂岛、`cleanup` 接 `unmountIsland`（内部 `createRoot` 封装并代维「容器→root」映射——React 的根句柄不像 Vue 实例藏在容器上，缺这张表 cleanup 拿到节点也卸不了），翻页 / 换数据 / 宿主移除时 effect cleanup 同步触发（x-table 先回收旧岛再生成新岛，存活岛数不会瞬时翻倍）。`mountIsland` / `unmountIsland` 仍导出为底层胶水，仅裸 Web Component 混用时才需手写。
 
 ### IDE 补全（属性 / 事件 / 插槽提示）
 
@@ -262,7 +286,7 @@ const cols = [
 | Popover | `<x-popover>` | ✅ 已交付（P1，气泡卡片：包裹结构（默认插槽触发件 + `slot=content` 面板内容），面板为 shadow 内 `position:fixed` 实底卡片（不受祖先 overflow 裁剪），坐标由 `core/anchor.ts` 按 `placement` 四向算出（主轴空间不足自动翻转、交叉轴居中后视口夹紧）；`trigger` click/hover（hover 移开 150ms 延时收、不设陷阱）；click 模式吃 P0-1 基建：打开即聚焦、Tab 锁面板内、关闭归还来源，Esc 走全局浮层栈只关最上层，面板外 pointerdown 即关；滚动/缩放跟随重定位；`show()/hide()/toggle()` 与反射 `open` 等价；认领 `close` 命令） |
 | Dropdown | `<x-dropdown>` + `<x-dropdown-content>` | ✅ 已交付（P1，下拉菜单：x-popover 的菜单化子类（只覆盖四个旋钮：起边对齐、面板 minWidth 跟触发件宽、点内容行即关、haspopup=menu），开合/Esc 栈/外部点关/焦点归还/fixed 落位零重复实现；菜单行用配套部件 `<x-dropdown-content>` 归组（自动挂 slot="content"、默认纵排铺满，行与触发件不再平铺成兄弟；轻量也可直接多元素挂 slot="content"），点行派发 `x-select`（detail:{item} = 被点的行）；超高 320px 滚动） |
 | ContextMenu | `<x-context-menu>` + `<x-context-content>` + `<x-context-item>` | ✅ 已交付（右键菜单：x-popover 的「跟手」子类——与 dropdown 的分野只在锚点，覆写 `anchorRect()` 把锚点换成右击处的**零尺寸虚拟锚点** + `anchorGap=0`，翻转/夹紧照旧由 `core/anchor.ts` 兜；宿主区域整体就是触发面（默认插槽），不开了 `for` 选择器也不开 `showAt()` 双轨；`closeOnScroll=true`（指针锚点跟随无意义，对齐原生右键菜单）、焦点陷阱**范围收在面板**（`trapScope()`，不把宿主正文区的控件纳进 Tab 环）；**可取消的 `x-open`**（detail:{x,y,target,originalEvent}）是动态菜单唯一入口——先派发后落位，开发者按 target 同步改行不会二次跳动，`preventDefault()` 即本次不弹；`disabled` 则完全不介入（不弹也不压原生菜单）；行件语义自洽：`x-select` 的 `detail.item` 恒为 `<x-context-item>` 本体（value/label/note/color/disabled + slot=icon；`note` 是右侧弱化备注（纯展示、不绑按键），`color` 走全库七档语义色轴），`role=menu`/`role=menuitem` 由容器与行件自带；子菜单/级联与面板内 ↑↓ 漫游未做（见 plan.md） |
-| Table | `<x-table>` + `<x-table-column>` | ✅ 已交付（M4，数据驱动：`x-table-column`（不可见配置件：field支持a.b.c点路径/title/width/align/sortable/visible + `formatter`）声明列、`data` 喂行，根在单一 shadow 内命令式交叉渲染 thead/tbody；**本地/远程双模式**——`data=` 本地内切页、`load(url|fn, params?)` 远程受控（自动注入 page/pageSize/sort 参数、回填 rows/total、`reload()` 保页重取、`__seq` 防翻页竞态、失败/取消保留旧视图）；事件 `x-load`(可取消)/`x-loaded`/`x-load-error`/`x-page-change`(可取消)/`x-page-size-change`(可取消)/`x-sort`(可取消)/`x-selection-change`(可取消)；**分页 wiring**——放 `<x-pagination slot="pagination">` 即自动双向接线（单向下发 total/pageSize/page、接住翻页转可取消 `x-page-change`、接住换每页条数转可取消 `x-page-size-change`（分页自身那条同名事件由表就地吞掉转译，外层一次动作只收到一份））；**排序**——`x-table-column sortable` 表头点击/键盘循环 none→asc→desc、`sortBy/sortDir` 反射，本地排全量再切页、远程注入参数重取；**行选择**——`selection=single|multiple` 自动追加选择列（`x-checkbox`，控件 pointer-events:none 点整行即选）、`row-key` 定身份令选中跨页/跨重取保持、`selectedRows/selectedKeys` 只读 + `clearSelection()/selectRows()`（均不派发）；**三态**——`loading` 叠 spinner 浮层、`error` 失败态（保留旧数据不清屏）、空态，各可投 `slot=loading/empty/error` 自定义面板；**外观**——缺省即外框+内边距+行间虚线分隔、表头大字加粗、悬停行浅底；`bordered` 行间实线/`density=default|compact|loose` 行高密度/`sticky` 固定表头（:host flex 列 + .scroll flex 项，宿主限高即吸附可滚），纯 CSS 反射属性驱动；**富单元格（template + cell 工厂双通道）**——列内放原生 `<template>` 每行克隆+插值 `{{value}}/{{index}}/{{row.a.b}}`（文本与属性）；列 property `cell` 工厂每行返 Node/字符串/null，动态逻辑与框架组件岛入口（叫 cell 不叫 render 是避开基类模板方法；优先级 cell > template > formatter > 原值，配 `cleanup` 在重建丢弃旧格前/宿主移出文档时回收卸载防泄漏）；模板/节点里的组件正常升级吃主题；行选择开启时格内交互件点击豁免行选中） |
+| Table | `<x-table>` + `<x-table-column>` | ✅ 已交付（M4，数据驱动：`x-table-column`（不可见配置件：field支持a.b.c点路径/title/width/align/sortable/visible + `formatter`）声明列、`data` 喂行，根在单一 shadow 内命令式交叉渲染 thead/tbody；**本地/远程双模式**——`data=` 本地内切页、`load(url|fn, params?)` 远程受控（自动注入 page/pageSize/sort 参数、回填 rows/total、`reload()` 保页重取、`__seq` 防翻页竞态、失败/取消保留旧视图）；事件 `x-load`(可取消)/`x-loaded`/`x-load-error`/`x-page-change`(可取消)/`x-page-size-change`(可取消)/`x-sort`(可取消)/`x-selection-change`(可取消)；**分页 wiring**——放 `<x-pagination slot="pagination">` 即自动双向接线（单向下发 total/pageSize/page、接住翻页转可取消 `x-page-change`、接住换每页条数转可取消 `x-page-size-change`（分页自身那条同名事件由表就地吞掉转译，外层一次动作只收到一份））；**排序**——`x-table-column sortable` 表头点击/键盘循环 none→asc→desc、`sortBy/sortDir` 反射，本地排全量再切页、远程注入参数重取；**行选择**——`selection=single|multiple` 自动追加选择列（`x-checkbox`，控件 pointer-events:none 点整行即选）、`row-key` 定身份令选中跨页/跨重取保持、`selectedRows/selectedKeys` 只读 + `clearSelection()/selectRows()`（均不派发）；**三态**——`loading` 叠 spinner 浮层、`error` 失败态（保留旧数据不清屏）、空态，各可投 `slot=loading/empty/error` 自定义面板；**外观**——缺省即外框+内边距+行间虚线分隔、表头大字加粗、悬停行浅底；`bordered` 行间实线/`density=default|compact|loose` 行高密度/`sticky` 固定表头（:host flex 列 + .scroll flex 项，宿主限高即吸附可滚），纯 CSS 反射属性驱动；**富单元格（template + cell 工厂双通道）**——列内放原生 `<template>` 每行克隆+插值 `{{value}}/{{index}}/{{row.a.b}}`（文本与属性）；列 property `cell` 工厂每行返 Node/字符串/null，动态逻辑与框架组件岛入口（叫 cell 不叫 render 是避开基类模板方法；优先级 cell > template > formatter > 原值，配 `cleanup` 在重建丢弃旧格前/宿主移出文档时回收卸载防泄漏）；模板/节点里的组件正常升级吃主题；行选择开启时格内交互件点击豁免行选中；**框架接入**：官方子包提供 `XTable` / `XTableColumn` 包装组件（Vue `#cell` 作用域插槽 / React `cell` 回调），自动管理组件岛生命周期，原生 HTML 仍走 template/cell 通道） |
 
 > 完整路线图见 [design.md](./design.md#7-组件路线图分期)，下一阶段优先序与决策倾向见 [plan.md](./plan.md)。
 

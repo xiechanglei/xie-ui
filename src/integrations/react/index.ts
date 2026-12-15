@@ -1,12 +1,14 @@
 /**
  * @xie-work/xie-ui/react —— React 接入助手子包（应用 import 'react'/'react-dom'，需 ≥ 18）。
  *
- * 收编两块 React 使用本库时的胶水（与 /vue 子包定位对称）：
+ * 收编三块 React 使用本库时的胶水（与 /vue 子包定位对称）：
  * - JSX 类型增强（声明合并，零运行时）：TSX 里写 `<x-button>` 编译不过、没有属性提示——
  *   React 的 JSX 不读取 `HTMLElementTagNameMap`（Vue 读），需要把全部 `x-*` 标签映射进
  *   `JSX.IntrinsicElements`。从主入口的全局标签增强自动派生，随组件类型更新，无需手工维护清单。
- * - `mountIsland` / `unmountIsland`：x-table 富单元格挂 React 组件岛（createRoot 封装，
- *   WeakMap 记根句柄，配列的 cell/cleanup 即用）。
+ * - `XTable` / `XTableColumn`：x-table 的 React 包装组件——列上写 `cell={({ value, row }) => ...}`
+ *   即可放 React 组件，岛胶水与生命周期回收自动接管；
+ * - `mountIsland` / `unmountIsland`：底层组件岛胶水（createRoot 封装，WeakMap 记根句柄；
+ *   包装组件内部使用，裸 WC 混用时才需手写）。
  *
  * 用法：
  * ```tsx
@@ -24,7 +26,7 @@
  * ```
  *
  * 边界（当前刻意不做，见 README「框架中使用 / React」）：
- * - 自定义事件（x-change 等）仍需 ref + addEventListener——wrap 工厂在规划中；
+ * - 除 x-table 包装组件外，其余组件的自定义事件（x-change 等）仍需 ref + addEventListener——通用 wrap 工厂在规划中；
  * - React 18 对象/数组属性会被 JSX 字符串化，复杂 prop 请用 ref 设 property（React 19+ 正常）；
  * - `v-model` 类双向绑定请自写 useState + 事件回写的小 hook。
  */
@@ -76,3 +78,11 @@ declare module 'react/jsx-dev-runtime' {
 }
 
 export { mountIsland, unmountIsland } from './island.js';
+export { XTable, XTableColumn } from './table.js';
+export type {
+  XTableColumnProps,
+  XTableCellScope,
+  XTableEvent,
+  XTableProps,
+  XTableRow,
+} from './table.js';

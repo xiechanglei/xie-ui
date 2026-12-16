@@ -32,6 +32,7 @@ export default defineConfig({
     alias: [
       { find: /^@xie-work\/xie-ui\/vue$/, replacement: resolve(projectRoot, 'src/integrations/vue/index.ts') },
       { find: /^@xie-work\/xie-ui\/react$/, replacement: resolve(projectRoot, 'src/integrations/react/index.ts') },
+      { find: /^@xie-work\/xie-ui\/charts$/, replacement: resolve(projectRoot, 'src/charts/index.ts') },
       { find: /^@xie-work\/xie-ui$/, replacement: resolve(projectRoot, 'src/index.ts') },
     ],
   },

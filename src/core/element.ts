@@ -48,7 +48,11 @@ export function css(strings: TemplateStringsArray, ...values: unknown[]): CSSSty
   return text.trim();
 }
 
-const globalSheets = new Set<string>();
+// 全局已注入样式集合：主入口与 charts 子包各自打包时会带一份 core 模块，
+// 用 globalThis 共享集合避免同一份全局样式跨产物重复注入。
+const GLOBAL_SHEETS_KEY = Symbol.for('xie-ui.globalSheets');
+const globalRoot = globalThis as unknown as Record<symbol, Set<string> | undefined>;
+const globalSheets = (globalRoot[GLOBAL_SHEETS_KEY] ??= new Set<string>());
 
 /**
  * 将一段样式一次性注入 document 的 adoptedStyleSheets（用于 :root tokens、全局 reset）。

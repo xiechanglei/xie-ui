@@ -1,0 +1,13 @@
+/* 饼图 / 圆环图私有样式：扇区可点击、悬停其余淡出 */
+.slice {
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+.slice.dim {
+  opacity: 0.32;
+}
+@media (prefers-reduced-motion: reduce) {
+  .slice {
+    transition: none;
+  }
+}

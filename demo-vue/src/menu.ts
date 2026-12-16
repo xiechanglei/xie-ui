@@ -96,6 +96,16 @@ export const MENU: MenuGroup[] = [
     ],
   },
   {
+    id: 'charts',
+    label: '图表组件',
+    items: [
+      { id: 'line-chart', label: 'Line Chart 折线图', tag: 'x-line-chart', status: 'done' },
+      { id: 'bar-chart', label: 'Bar Chart 柱状图', tag: 'x-bar-chart', status: 'done' },
+      { id: 'pie-chart', label: 'Pie Chart 饼图', tag: 'x-pie-chart', status: 'done' },
+      { id: 'sparkline', label: 'Sparkline 迷你趋势图', tag: 'x-sparkline', status: 'done' },
+    ],
+  },
+  {
     id: 'feedback',
     label: '反馈与浮层',
     items: [

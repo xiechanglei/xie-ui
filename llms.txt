@@ -64,6 +64,12 @@
 ## 数据展示
 - [Table 数据表格](docs/table.md)（x-table）
 
+## 图表组件
+- [Line Chart 折线图](docs/line-chart.md)（x-line-chart）
+- [Bar Chart 柱状图](docs/bar-chart.md)（x-bar-chart）
+- [Pie Chart 饼图](docs/pie-chart.md)（x-pie-chart）
+- [Sparkline 迷你趋势图](docs/sparkline.md)（x-sparkline）
+
 ## 反馈与浮层
 - [Drawer 抽屉](docs/drawer.md)（x-drawer）
 - [Dialog 对话框](docs/dialog.md)（x-dialog）

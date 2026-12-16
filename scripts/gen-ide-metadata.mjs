@@ -20,6 +20,8 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const componentsDir = path.join(root, 'src/components');
+// 图表子包（src/charts）与主组件同样走 static tag / static properties 约定，一并提取。
+const chartsDir = path.join(root, 'src/charts');
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 
 /** 递归收集组件源文件（.ts，跳过 .d.ts） */
@@ -32,7 +34,7 @@ function walk(dir, out = []) {
   return out;
 }
 
-const files = walk(componentsDir);
+const files = [...walk(componentsDir), ...walk(chartsDir)];
 const program = ts.createProgram(files, {
   target: ts.ScriptTarget.ES2022,
   module: ts.ModuleKind.ESNext,
@@ -193,7 +195,7 @@ function extractSlots(sf) {
 
 const components = [];
 for (const sf of program.getSourceFiles()) {
-  if (sf.fileName.includes('node_modules') || !sf.fileName.startsWith(componentsDir)) continue;
+  if (sf.fileName.includes('node_modules') || (!sf.fileName.startsWith(componentsDir) && !sf.fileName.startsWith(chartsDir))) continue;
   for (const { node: cls, tag } of collectComponentClasses(sf)) {
     const props = extractProps(cls, sf);
     const ev = extractEvents(sf);

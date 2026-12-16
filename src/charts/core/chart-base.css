@@ -1,0 +1,361 @@
+/* 图表公共样式（所有 x-*-chart 共享；通过 static styles = [chartBaseStyles, ...] 注入）。
+   颜色一律走 CSS 变量：系列色 --_chart-1..6 默认引用全库语义令牌，切主题/明暗自动联动、零重绘。 */
+:host {
+  --_chart-1: var(--xie-color-primary);
+  --_chart-2: var(--xie-color-success);
+  --_chart-3: var(--xie-color-warning);
+  --_chart-4: var(--xie-color-danger);
+  --_chart-5: var(--xie-color-info);
+  --_chart-6: var(--xie-color-secondary);
+  --_chart-default-height: 240px;
+  /* 动效令牌：外部可直接覆盖 :host 或 ::part 自定义时长/缓动/节奏 */
+  --xie-chart-duration: 0.65s;
+  --xie-chart-duration-fast: 0.45s;
+  --xie-chart-easing: cubic-bezier(0.22, 1, 0.36, 1);
+  --xie-chart-stagger: 16ms;
+  --xie-chart-flow-duration: 2.4s;
+
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--_chart-height, var(--_chart-default-height));
+  font-family: var(--xie-font-family);
+  color: var(--xie-color-fg);
+  position: relative;
+}
+:host([hidden]) {
+  display: none;
+}
+
+.base {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+}
+
+/* 图例：顶部一行小圆点 + 名称，空间不够自动换行 */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  flex: 0 0 auto;
+  padding: 0 0 8px;
+  font-size: var(--xie-font-size-sm);
+  line-height: 1.4;
+  color: var(--xie-color-muted);
+}
+.legend[hidden] {
+  display: none;
+}
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.legend-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+
+/* 绘图区：SVG 按容器实际像素重绘（不用 viewBox 缩放文字） */
+.plot {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  font-family: inherit;
+}
+
+/* 空态 */
+.empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--xie-font-size-sm);
+  color: var(--xie-color-muted);
+  pointer-events: none;
+}
+.empty[hidden] {
+  display: none;
+}
+
+/* 圆环图 / 饼图中心插槽层（位置由组件按圆心写入） */
+.center {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  line-height: 1.25;
+}
+.center[hidden] {
+  display: none;
+}
+.center ::slotted(*) {
+  margin: 0;
+}
+
+/* 浮层 tooltip */
+.tooltip {
+  position: absolute;
+  z-index: 2;
+  min-width: 88px;
+  max-width: 260px;
+  padding: 8px 10px;
+  border-radius: var(--xie-radius-md);
+  background: var(--xie-color-bg);
+  color: var(--xie-color-fg);
+  border: 1px solid color-mix(in oklab, var(--xie-color-border) 70%, transparent);
+  box-shadow: var(--xie-shadow-2);
+  font-size: var(--xie-font-size-sm);
+  line-height: 1.55;
+  pointer-events: none;
+  animation: x-chart-tip-in 0.18s var(--xie-chart-easing) both;
+}
+.tooltip.tt-switch {
+  animation: x-chart-tip-switch 0.26s var(--xie-chart-easing) both;
+}
+.tooltip[hidden] {
+  display: none;
+}
+.tt-title {
+  font-weight: 600;
+  margin-bottom: 4px;
+  color: var(--xie-color-fg);
+}
+.tt-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.tt-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+.tt-label {
+  color: var(--xie-color-muted);
+  flex: 1 1 auto;
+}
+.tt-value {
+  margin-left: 10px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--xie-color-fg);
+}
+
+/* SVG 公共图元 */
+.axis-text {
+  fill: var(--xie-color-muted);
+  font-size: var(--xie-font-size-sm);
+  font-family: inherit;
+  user-select: none;
+}
+.grid-line {
+  stroke: color-mix(in oklab, var(--xie-color-border) 65%, transparent);
+  stroke-width: 1;
+}
+.grid-line.zero {
+  stroke: color-mix(in oklab, var(--xie-color-border) 95%, transparent);
+}
+.hover-line {
+  stroke: color-mix(in oklab, var(--xie-color-muted) 55%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  pointer-events: none;
+}
+.hover-band {
+  fill: var(--xie-color-fg);
+  opacity: 0.05;
+  pointer-events: none;
+}
+.hover-dot {
+  stroke: var(--xie-color-bg);
+  stroke-width: 2;
+  pointer-events: none;
+}
+.dot {
+  stroke: var(--xie-color-bg);
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+/* 常驻数值标注（统一由 core/label.ts 创建）：中性文本 + 背景色 halo，压在图形上也清晰可读 */
+.data-label {
+  fill: var(--xie-color-fg);
+  font-size: 11px;
+  font-family: inherit;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  paint-order: stroke;
+  stroke: var(--xie-color-bg);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.data-label-name {
+  fill: var(--xie-color-muted);
+  font-weight: 400;
+}
+.data-label-value {
+  fill: var(--xie-color-fg);
+  font-weight: 600;
+}
+
+/* 饼图外置引导线 */
+.leader-line {
+  fill: none;
+  stroke-width: 1;
+  opacity: 0.55;
+  pointer-events: none;
+}
+.leader-dot {
+  pointer-events: none;
+}
+.callout {
+  transition: opacity 0.15s ease;
+}
+.callout.dim {
+  opacity: 0.28;
+}
+
+/* 入场动画（首绘 / 数据变更后播放一次；时长与缓动走 CSS 令牌） */
+@keyframes x-chart-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes x-chart-grow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes x-chart-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes x-chart-pop {
+  from { transform: scale(0.55); opacity: 0.4; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes x-chart-soft-in {
+  from { opacity: 0.25; }
+  to { opacity: 1; }
+}
+.anim-line {
+  stroke-dasharray: 1;
+  animation: x-chart-draw var(--xie-chart-duration) var(--xie-chart-easing) both;
+}
+.anim-bar {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: x-chart-grow var(--xie-chart-duration-fast) var(--xie-chart-easing) both;
+}
+.anim-fade {
+  animation: x-chart-fade var(--xie-chart-duration-fast) var(--xie-chart-easing) both;
+}
+
+/* 轮播切换：高亮层淡入 + 激活点缩放 pop（每步重新挂类触发） */
+.hover-layer.is-switch {
+  animation: x-chart-soft-in 0.28s var(--xie-chart-easing) both;
+}
+.hover-layer.is-switch .hover-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: x-chart-pop 0.3s var(--xie-chart-easing) both;
+}
+
+/* 浮层进出与内容切换过渡 */
+@keyframes x-chart-tip-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes x-chart-tip-switch {
+  from { opacity: 0.35; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* 氛围效果 flow：折线流光 / 柱体扫光 / 饼图高光波 */
+.flow-trail {
+  fill: none;
+  stroke: #fff;
+  stroke-linecap: round;
+  opacity: 0.72;
+  pointer-events: none;
+}
+.flow-sheen {
+  pointer-events: none;
+}
+.flow-sheen rect {
+  will-change: transform;
+}
+.flow-slice {
+  fill: #fff;
+  opacity: 0;
+  pointer-events: none;
+  animation: x-chart-flow-pie var(--xie-chart-flow-duration) ease-in-out infinite;
+}
+.slices.is-dimmed .flow-slice {
+  display: none;
+}
+@keyframes x-chart-flow-pie {
+  0%, 100% { opacity: 0; }
+  38% { opacity: 0.24; }
+  58% { opacity: 0.12; }
+}
+
+/* 氛围效果 pulse：焦点外圈脉冲 */
+.pulse-ring {
+  fill: none;
+  stroke-width: 1.5;
+  pointer-events: none;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: x-chart-pulse 1.8s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
+}
+@keyframes x-chart-pulse {
+  0% { transform: scale(0.55); opacity: 0.85; }
+  80%, 100% { transform: scale(2.7); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-line,
+  .anim-bar,
+  .anim-fade,
+  .tooltip,
+  .tooltip.tt-switch,
+  .hover-layer.is-switch,
+  .hover-layer.is-switch .hover-dot,
+  .flow-slice,
+  .pulse-ring {
+    animation: none !important;
+  }
+  .slice,
+  .callout {
+    transition: none;
+  }
+  .tooltip,
+  .tooltip.tt-switch {
+    transform: none;
+  }
+}

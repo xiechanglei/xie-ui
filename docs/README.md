@@ -55,6 +55,10 @@
 | `x-pagination` | Pagination 分页 | [pagination.md](./pagination.md) |
 | `x-tree` | Tree 树形控件 | [tree.md](./tree.md) |
 | `x-table` | Table 数据表格 | [table.md](./table.md) |
+| `x-line-chart` | Line Chart 折线图 | [line-chart.md](./line-chart.md) |
+| `x-bar-chart` | Bar Chart 柱状图 | [bar-chart.md](./bar-chart.md) |
+| `x-pie-chart` | Pie Chart 饼图 | [pie-chart.md](./pie-chart.md) |
+| `x-sparkline` | Sparkline 迷你趋势图 | [sparkline.md](./sparkline.md) |
 | `x-drawer` | Drawer 抽屉 | [drawer.md](./drawer.md) |
 | `x-dialog` | Dialog 对话框 | [dialog.md](./dialog.md) |
 | `x-toast` | Toast 轻提示 | [toast.md](./toast.md) |
@@ -125,6 +129,13 @@
 ### 数据展示
 
 - [Table 数据表格](./table.md)（`x-table`）
+
+### 图表组件
+
+- [Line Chart 折线图](./line-chart.md)（`x-line-chart`）
+- [Bar Chart 柱状图](./bar-chart.md)（`x-bar-chart`）
+- [Pie Chart 饼图](./pie-chart.md)（`x-pie-chart`）
+- [Sparkline 迷你趋势图](./sparkline.md)（`x-sparkline`）
 
 ### 反馈与浮层
 

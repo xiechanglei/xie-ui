@@ -9,7 +9,7 @@ source: "demo-vue/src/pages/BarChart.vue"
 
 # Bar Chart 柱状图
 
-图表子包 `@xie-work/xie-ui/charts` 的柱状图，支持分组与堆叠、正负值双向着色、圆角柱顶与网格/图例。指针悬停高亮整个分类带并浮层列出各系列数值，点击派发 `x-select`；颜色与折线图同一套语义令牌体系。
+图表子包 `@xie-work/xie-ui/charts` 的柱状图 / 条形图，支持分组与堆叠、横向切换、正负值双向着色、圆角柱端与网格/图例。指针悬停高亮整个分类带并浮层列出各系列数值，点击派发 `x-select`；颜色与折线图同一套语义令牌体系。
 
 ## 引入
 
@@ -51,6 +51,20 @@ chart.series = [
   { name: "线上", data: [120, 180, 150, 220, 260] },
   { name: "线下", data: [80, 110, 95, 130, 150] }
 ];
+```
+
+### 横向条形 horizontal
+
+horizontal 交换坐标轴：分类沿 y 轴、数值沿 x 轴；条形从零线向右生长，values 标注在条形末端外侧
+
+```html
+<x-bar-chart id="bc-horiz" horizontal values height="260"></x-bar-chart>
+```
+
+```js
+const chart = document.querySelector("#bc-horiz");
+chart.labels = ["直接访问", "搜索引擎", "邮件营销", "联盟广告", "视频广告"];
+chart.data = [335, 548, 234, 135, 148];
 ```
 
 ### 堆叠 stacked
@@ -122,7 +136,7 @@ chart.series = [
 
 ## 设计要点
 
-分类带宽 `plotW / n`，每组占带宽 66% 且封顶 56px；分组内柱间留 `min(3px, 组宽 6%)` 细缝，柱顶圆角取 `min(4px, 柱宽/2)` 并在柱高过小时自动收小，避免小值柱变胶囊。堆叠模式先按分类求正负累计再定 y 域，逐段累计绘制，只有最外层一段带圆角；负值柱圆角落在柱底，正向柱从零线向上生长、负向柱淡入。与折线图共享 nice 刻度、万/亿压缩、底部 x 标签按宽度步进、`role="img"` + `aria-label`、入场动画与 `prefers-reduced-motion` 停用策略。悬停层以整组高亮带（`.hover-band`）替代单柱高亮，提示框一次列出该分类下所有系列数值。
+分类带宽 `plotW / n`，每组占带宽 66% 且封顶 56px；分组内柱间留 `min(3px, 组宽 6%)` 细缝，柱顶圆角取 `min(4px, 柱宽/2)` 并在柱高过小时自动收小，避免小值柱变胶囊。堆叠模式先按分类求正负累计再定 y 域，逐段累计绘制，只有最外层一段带圆角；负值柱圆角落在柱底，正向柱从零线向上生长、负向柱淡入。`horizontal` 仅交换坐标轴：分类标签移自左侧、数值刻度在底部，柱体用横向圆角路径绘制并从零线向右生长（负值向左），命中层改按指针 y 坐标索引分类，轮播锚点落在最长条形末端，柱体扫光也自动改为横向。与折线图共享 nice 刻度、万/亿压缩、分类标签按宽度步进、`role="img"` + `aria-label`、入场动画与 `prefers-reduced-motion` 停用策略。悬停层以整组高亮带（`.hover-band`）替代单柱高亮，提示框一次列出该分类下所有系列数值。
 
 **常驻标注**沿用统一底层规则：`values` 开启时顶部与右侧预留空间，候选标签由 `LabelPlacer` 统一避让（分组逐柱、堆叠每组只标正/负总量），负值标在柱底下方，统一 `.data-label` 样式与 `formatter` 文本。**动效体系**与折线图一致：`flow` 用 `clipPath` 裁出柱形、渐变亮带纵向扫光；`pulse` 围绕最高正值柱顶脉冲；`cycle` 逐分类移动高亮带并显示锚定提示，悬停暂停、离开后恢复。时间参数与 `part` 暴露同折线图，并新增 `part="bar/value-label"`。
 
@@ -137,6 +151,7 @@ chart.series = [
 | `height` | 图表高度（写局部变量，纯数字按 px） | string | '240px' |
 | `label` | 无障碍名；缺省按图表类型生成摘要 | string | '' |
 | `stacked` | 堆叠模式：同分类多系列正负分别累加（反射） | boolean | false |
+| `horizontal` | 横向条形模式：交换坐标轴，分类沿 y 轴、数值沿 x 轴（反射） | boolean | false |
 | `grid` | 显示横向网格线（反射） | boolean | true |
 | `legend` | 显示图例（反射） | boolean | true |
 | `values` | 常驻显示数值标注：分组柱逐柱、堆叠柱显示整组总量，碰撞自动跳过（反射） | boolean | false |

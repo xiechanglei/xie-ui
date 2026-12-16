@@ -9,7 +9,7 @@ source: "demo-vue/src/pages/LineChart.vue"
 
 # Line Chart 折线图
 
-图表子包 `@xie-work/xie-ui/charts` 的折线图，零第三方依赖、手写 SVG。按容器真实像素重绘，支持多系列、面积渐变、单调平滑、数据点与空值断线；指针悬停吸附最近分类并浮层展示各系列数值，点击派发 `x-select`。颜色默认引用语义令牌（`--_chart-1..6`），切换主题或明暗零重绘。
+图表子包 `@xie-work/xie-ui/charts` 的折线图，零第三方依赖、手写 SVG。按容器真实像素重绘，支持多系列、面积渐变、单调平滑、阶梯步进、堆叠、数据点与空值断线；指针悬停吸附最近分类并浮层展示各系列数值，点击派发 `x-select`。颜色默认引用语义令牌（`--_chart-1..6`），切换主题或明暗零重绘。
 
 ## 引入
 
@@ -65,6 +65,38 @@ area 叠加系列色渐变填充，smooth 使用单调三次 Hermite（曲线不
 const chart = document.querySelector("#lc-area");
 chart.labels = ["1日", "2日", "3日", "4日", "5日", "6日", "7日", "8日", "9日", "10日"];
 chart.data = [32, 48, 41, 68, 59, 84, 76, 98, 88, 112];
+```
+
+### 堆叠面积 stacked
+
+stacked 开启后同分类多系列按正负分别累加；area 在每个系列顶部与自身基线之间填充渐变带，悬停与标注仍按各系列原始值展示
+
+```html
+<x-line-chart id="lc-stack" stacked area height="280"></x-line-chart>
+```
+
+```js
+const chart = document.querySelector("#lc-stack");
+chart.labels = ["1月", "2月", "3月", "4月", "5月", "6月"];
+chart.series = [
+  { name: "自然流量", data: [120, 132, 101, 134, 90, 230] },
+  { name: "付费推广", data: [220, 182, 191, 234, 290, 330] },
+  { name: "推荐转化", data: [150, 232, 201, 154, 190, 330] }
+];
+```
+
+### 阶梯线 step
+
+step 以水平-垂直步进连接相邻数据点，优先于 smooth；适合阶梯计费、分层阈值等离散跳变场景
+
+```html
+<x-line-chart id="lc-step" step height="220"></x-line-chart>
+```
+
+```js
+const chart = document.querySelector("#lc-step");
+chart.labels = ["1月", "2月", "3月", "4月", "5月", "6月", "7月"];
+chart.data = [120, 200, 150, 280, 240, 320, 380];
 ```
 
 ### 空值断线与自定义颜色
@@ -133,7 +165,7 @@ document.querySelector("#lc-refresh").addEventListener("click", () => {
 
 ## 设计要点
 
-绘制层全部手写 SVG DOM（`createElementNS`，零 innerHTML 注入），由 `ResizeObserver` 观测绘图区并按真实像素重绘，不用 `viewBox` 缩放文字。y 轴经 nice 刻度算法（1/2/2.5/5×10ⁿ）自动含 0，大数按万/亿压缩；x 标签按可用宽度自动步进避让。`smooth` 采用 Fritsch–Carlson 限幅的单调三次 Hermite，保持拐点不过冲。系列色只存 CSS 变量引用（角色 → `--xie-color-*`，缺省按序取 `--_chart-1..6`），主题或明暗切换零重绘；圆角线帽与 2px 线宽、数据点描边底色，整体偏现代简洁。
+绘制层全部手写 SVG DOM（`createElementNS`，零 innerHTML 注入），由 `ResizeObserver` 观测绘图区并按真实像素重绘，不用 `viewBox` 缩放文字。y 轴经 nice 刻度算法（1/2/2.5/5×10ⁿ）自动含 0，大数按万/亿压缩；x 标签按可用宽度自动步进避让。`smooth` 采用 Fritsch–Carlson 限幅的单调三次 Hermite，保持拐点不过冲；`step` 改用水平-垂直步进且优先于平滑；`stacked` 先按分类正负分别累加得到每段基线与顶部，面积路径用 `bandAreaPath` 在两者之间闭合填充，悬停点、values 标注与轮播锚点都跟随堆叠后的真实坐标，tooltip 仍显示各系列原始值。系列色只存 CSS 变量引用（角色 → `--xie-color-*`，缺省按序取 `--_chart-1..6`），主题或明暗切换零重绘；圆角线帽与 2px 线宽、数据点描边底色，整体偏现代简洁。
 
 **常驻标注**是所有图表的底层规则：统一由 `core/label.ts` 的 `LabelPlacer` 做宽度估算与矩形碰撞避让（2px 间距、先到先得，冲突跳过），标注用 `.data-label` 带背景色 halo、不接管指针事件；`values` 开启时绘图区自动在顶部/右侧预留空间，`formatter` 同时统一标注与 tooltip 文本。**动效体系**分四类生命周期：入场（首绘/数据更新一次）、氛围（`effects` 常驻循环）、轮播（`cycle` 逐节点）、交互（悬停吸附/切换）；`animated` 为总开关，`prefers-reduced-motion` 下全部停用，页面隐藏或滚出视口时自动暂停无限动画与轮播，轮播在指针进入时暂停、离开 700ms 后恢复。时间与节奏由 CSS 令牌 `--xie-chart-duration` / `--xie-chart-duration-fast` / `--xie-chart-easing` / `--xie-chart-stagger` / `--xie-chart-flow-duration` 控制。暴露 `part="base/legend/plot/svg/empty/tooltip/value-label"`，系列色可覆写 `--_chart-1..6`，高度覆写 `--_chart-height`；`role="img"` + `aria-label` 提供无障碍摘要。
 
@@ -173,6 +205,8 @@ registerChartEffect("glow", ({ svg, meta }) => {
 | `label` | 无障碍名；缺省按图表类型生成摘要 | string | '' |
 | `area` | 启用面积渐变填充（反射） | boolean | false |
 | `smooth` | 单调三次平滑曲线，不过冲（反射） | boolean | false |
+| `stacked` | 堆叠模式：同分类多系列按正负分别累加，area 会在各自基线与顶部之间填充（反射） | boolean | false |
+| `step` | 阶梯线：水平-垂直步进，优先于 smooth（反射） | boolean | false |
 | `dots` | 显示数据点（反射） | boolean | true |
 | `grid` | 显示横向网格线（反射） | boolean | true |
 | `legend` | 显示图例（反射） | boolean | true |

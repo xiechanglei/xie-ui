@@ -194,9 +194,20 @@
   stroke-width: 2;
   pointer-events: none;
 }
+.hover-ring {
+  fill: none;
+  stroke-width: 1.5;
+  pointer-events: none;
+}
 .dot {
   stroke: var(--xie-color-bg);
   stroke-width: 1.5;
+  pointer-events: none;
+}
+.chart-point {
+  stroke: var(--xie-color-bg);
+  stroke-width: 1.5;
+  cursor: pointer;
   pointer-events: none;
 }
 
@@ -250,6 +261,10 @@
   from { transform: scaleY(0); }
   to { transform: scaleY(1); }
 }
+@keyframes x-chart-grow-x {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
 @keyframes x-chart-fade {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -270,6 +285,16 @@
   transform-box: fill-box;
   transform-origin: bottom;
   animation: x-chart-grow var(--xie-chart-duration-fast) var(--xie-chart-easing) both;
+}
+.anim-bar-h {
+  transform-box: fill-box;
+  transform-origin: left;
+  animation: x-chart-grow-x var(--xie-chart-duration-fast) var(--xie-chart-easing) both;
+}
+.anim-bar-h-neg {
+  transform-box: fill-box;
+  transform-origin: right;
+  animation: x-chart-grow-x var(--xie-chart-duration-fast) var(--xie-chart-easing) both;
 }
 .anim-fade {
   animation: x-chart-fade var(--xie-chart-duration-fast) var(--xie-chart-easing) both;
@@ -323,6 +348,30 @@
   38% { opacity: 0.24; }
   58% { opacity: 0.12; }
 }
+.flow-dot {
+  fill: #fff;
+  opacity: 0;
+  pointer-events: none;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: x-chart-flow-dot var(--xie-chart-flow-duration) ease-in-out infinite;
+}
+@keyframes x-chart-flow-dot {
+  0%, 100% { opacity: 0; transform: scale(0.8); }
+  38% { opacity: 0.55; transform: scale(1.5); }
+  58% { opacity: 0.18; transform: scale(1.85); }
+}
+
+/* 漏斗阶段：悬停/轮播时仅高亮当前阶段，其余淡出；切换时轻微重播淡入 */
+.funnel-stage {
+  transition: opacity 0.15s ease;
+}
+.funnel-stage.dim {
+  opacity: 0.3;
+}
+.funnel-stage.is-switch {
+  animation: x-chart-soft-in 0.28s var(--xie-chart-easing) both;
+}
 
 /* 氛围效果 pulse：焦点外圈脉冲 */
 .pulse-ring {
@@ -341,17 +390,22 @@
 @media (prefers-reduced-motion: reduce) {
   .anim-line,
   .anim-bar,
+  .anim-bar-h,
+  .anim-bar-h-neg,
   .anim-fade,
   .tooltip,
   .tooltip.tt-switch,
   .hover-layer.is-switch,
   .hover-layer.is-switch .hover-dot,
   .flow-slice,
-  .pulse-ring {
+  .flow-dot,
+  .pulse-ring,
+  .funnel-stage.is-switch {
     animation: none !important;
   }
   .slice,
-  .callout {
+  .callout,
+  .funnel-stage {
     transition: none;
   }
   .tooltip,

@@ -59,6 +59,8 @@
 | `x-bar-chart` | Bar Chart 柱状图 | [bar-chart.md](./bar-chart.md) |
 | `x-pie-chart` | Pie Chart 饼图 | [pie-chart.md](./pie-chart.md) |
 | `x-sparkline` | Sparkline 迷你趋势图 | [sparkline.md](./sparkline.md) |
+| `x-scatter-chart` | Scatter Chart 散点图 | [scatter-chart.md](./scatter-chart.md) |
+| `x-funnel-chart` | Funnel Chart 漏斗图 | [funnel-chart.md](./funnel-chart.md) |
 | `x-drawer` | Drawer 抽屉 | [drawer.md](./drawer.md) |
 | `x-dialog` | Dialog 对话框 | [dialog.md](./dialog.md) |
 | `x-toast` | Toast 轻提示 | [toast.md](./toast.md) |
@@ -136,6 +138,8 @@
 - [Bar Chart 柱状图](./bar-chart.md)（`x-bar-chart`）
 - [Pie Chart 饼图](./pie-chart.md)（`x-pie-chart`）
 - [Sparkline 迷你趋势图](./sparkline.md)（`x-sparkline`）
+- [Scatter Chart 散点图](./scatter-chart.md)（`x-scatter-chart`）
+- [Funnel Chart 漏斗图](./funnel-chart.md)（`x-funnel-chart`）
 
 ### 反馈与浮层
 

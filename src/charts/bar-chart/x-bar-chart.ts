@@ -1,13 +1,14 @@
 /**
- * x-bar-chart —— 柱状图（分组 / 堆叠，支持负值与网格、图例）。
+ * x-bar-chart —— 柱状图 / 条形图（分组 / 堆叠 / 横向，支持负值与网格、图例）。
  *
  * 数据走 property（数组不进 attribute）：
- *  - labels: string[]                             横轴分类标签
+ *  - labels: string[]                             分类标签（竖向为横轴、横向为纵轴）
  *  - series: { name?, data, color? }[]            多系列
  *  - data: (number | null)[]                      单系列简写
  *
- * stacked 开启后同分类正负分别累加（正值向上、负值向下），仅最外层一段做圆角。
- * 交互：指针移入高亮整组分类并浮层列出各系列数值；点击派发 x-select。
+ * stacked 开启后同分类正负分别累加，仅最外层一段做圆角；horizontal 交换坐标轴，
+ * 分类沿 y 轴、数值沿 x 轴。交互：指针移入高亮整组分类并浮层列出各系列数值；
+ * 点击派发 x-select。
  */
 
 import { define, type PropertyOptions } from '../../core/element.js';
@@ -22,20 +23,27 @@ import {
   seriesDisplayName,
   svgEl,
 } from '../core/chart-base.js';
-import { LabelPlacer, createDataLabel } from '../core/label.js';
-import { barPath } from '../core/path.js';
-import { formatTick, niceScale } from '../core/scale.js';
+import { LabelPlacer, createDataLabel, estimateTextWidth } from '../core/label.js';
+import { barPath, barPathH } from '../core/path.js';
+import { formatTick, niceScale, type NiceScale } from '../core/scale.js';
 import '../../tokens/index.js';
 
 interface BarHoverCtx {
+  orientation: 'vertical' | 'horizontal';
   width: number;
+  height: number;
   padL: number;
   padT: number;
-  bandW: number;
+  plotW: number;
+  plotH: number;
+  /** 竖向为分类带宽（沿 x）；横向为分类带宽（沿 y） */
+  bandSize: number;
+  stacked: boolean;
   labels: string[];
   series: ChartSeries[];
   colors: string[];
-  yAt: (v: number) => number;
+  /** 数值轴坐标：竖向为 y、横向为 x */
+  axisAt: (v: number) => number;
   svg: SVGSVGElement;
   hoverLayer: SVGGElement;
   hoverBand: SVGRectElement;
@@ -51,6 +59,8 @@ class XBarChart extends XChartElement {
     label: { type: 'String', default: '' },
     /** 堆叠模式（同分类多系列累加） */
     stacked: { type: 'Boolean', reflect: true, default: false },
+    /** 横向条形模式：分类轴在 y、数值轴在 x（反射） */
+    horizontal: { type: 'Boolean', reflect: true, default: false },
     /** 显示横向网格线 */
     grid: { type: 'Boolean', reflect: true, default: true },
     /** 显示图例 */
@@ -72,6 +82,7 @@ class XBarChart extends XChartElement {
   declare height: string;
   declare label: string;
   declare stacked: boolean;
+  declare horizontal: boolean;
   declare grid: boolean;
   declare legend: boolean;
   declare values: boolean;
@@ -108,7 +119,7 @@ class XBarChart extends XChartElement {
   }
 
   protected summary(): string {
-    return '柱状图';
+    return this.horizontal ? '条形图' : '柱状图';
   }
 
   protected legendItems(): ChartLegendItem[] {
@@ -183,6 +194,10 @@ class XBarChart extends XChartElement {
     const tickLabels = scale.ticks.map(formatTick);
     let maxTickLen = 1;
     for (const t of tickLabels) if (t.length > maxTickLen) maxTickLen = t.length;
+    if (this.horizontal) {
+      this.__drawHorizontal(svg, w, h, animate, series, n, scale, tickLabels);
+      return;
+    }
     const padL = Math.min(Math.max(34, maxTickLen * 7 + 14), w * 0.35);
     const padR = this.values ? 20 : 14;
     const padT = this.values ? 24 : 10;
@@ -376,14 +391,255 @@ class XBarChart extends XChartElement {
     svg.appendChild(svgEl('rect', { x: 0, y: 0, width: w, height: h, fill: 'none', 'pointer-events': 'all' }));
 
     this.__hover = {
+      orientation: 'vertical',
       width: w,
+      height: h,
       padL,
       padT,
-      bandW,
+      plotW,
+      plotH,
+      bandSize: bandW,
+      stacked: !!this.stacked,
       labels,
       series,
       colors,
-      yAt,
+      axisAt: yAt,
+      svg,
+      hoverLayer,
+      hoverBand,
+    };
+  }
+
+  private __drawHorizontal(
+    svg: SVGSVGElement,
+    w: number,
+    h: number,
+    animate: boolean,
+    series: ChartSeries[],
+    n: number,
+    scale: NiceScale,
+    tickLabels: string[],
+  ): void {
+    const stacked = this.stacked;
+    const labels = this.__buildLabels(n);
+    let maxCatW = 1;
+    for (const l of labels) {
+      const tw = estimateTextWidth(l, 11);
+      if (tw > maxCatW) maxCatW = tw;
+    }
+    const padL = Math.min(Math.max(34, maxCatW + 14), w * 0.35);
+    const padR = this.values ? 46 : 16;
+    const padT = 12;
+    const padB = 26;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+    if (plotW < 10 || plotH < 10) return;
+
+    const span = scale.max - scale.min || 1;
+    const axisAt = (v: number): number => padL + plotW * ((v - scale.min) / span);
+    const x0 = axisAt(0);
+    const bandH = plotH / n;
+
+    /* 坐标轴与网格（竖向网格线 + 底部数值刻度 + 左侧分类标签） */
+    const axes = svgEl('g', { class: 'axes' });
+    if (this.grid) {
+      for (const t of scale.ticks) {
+        const x = axisAt(t);
+        axes.appendChild(
+          svgEl('line', {
+            class: t === 0 ? 'grid-line zero' : 'grid-line',
+            x1: x,
+            x2: x,
+            y1: padT,
+            y2: padT + plotH,
+          }),
+        );
+      }
+    }
+    scale.ticks.forEach((t, i) => {
+      const text = svgEl('text', {
+        class: 'axis-text',
+        x: axisAt(t),
+        y: h - padB + 18,
+        'text-anchor': 'middle',
+      });
+      text.textContent = tickLabels[i];
+      axes.appendChild(text);
+    });
+    const maxCatLabels = Math.max(1, Math.floor(plotH / 22));
+    const labelStep = Math.max(1, Math.ceil(n / maxCatLabels));
+    for (let i = 0; i < n; i += labelStep) {
+      const label = labels[i];
+      if (!label) continue;
+      const text = svgEl('text', {
+        class: 'axis-text',
+        x: padL - 8,
+        y: padT + (i + 0.5) * bandH + 4,
+        'text-anchor': 'end',
+      });
+      text.textContent = label;
+      axes.appendChild(text);
+    }
+    svg.appendChild(axes);
+
+    const colors = series.map((s, i) => resolveColor(s.color, i));
+    const sCount = series.length;
+    const groupH = Math.max(2, Math.min(bandH * 0.66, 40));
+    const gap = sCount > 1 ? Math.min(3, groupH * 0.06) : 0;
+    const barH = stacked ? groupH : Math.max(1, (groupH - gap * (sCount - 1)) / sCount);
+    const radius = Math.min(4, barH / 2);
+
+    let lastPos: number[] | null = null;
+    let lastNeg: number[] | null = null;
+    if (stacked) {
+      lastPos = new Array<number>(n).fill(-1);
+      lastNeg = new Array<number>(n).fill(-1);
+      for (let i = 0; i < n; i++) {
+        for (let si = 0; si < sCount; si++) {
+          const v = finiteOrNull(series[si].data[i]);
+          if (v === null || v === 0) continue;
+          if (v > 0) lastPos[i] = si;
+          else lastNeg[i] = si;
+        }
+      }
+    }
+
+    const barsG = svgEl('g', { class: 'bars' });
+    const stagger = this.staggerMs();
+    const labelCandidates: Array<{
+      text: string;
+      x: number;
+      baseline: number;
+      anchor: 'start' | 'middle' | 'end';
+      delay: number;
+    }> = [];
+    let pulseBest: { x: number; y: number; color: string; value: number } | null = null;
+    const pushTotalLabel = (i: number, value: number, baseline: number, x: number, anchor: 'start' | 'end'): void => {
+      if (!this.values) return;
+      const text = this.labelText(value, { index: i, label: labels[i] });
+      if (!text) return;
+      labelCandidates.push({ text, x, baseline, anchor, delay: animate ? Math.min(i * stagger, 240) : 0 });
+    };
+    for (let i = 0; i < n; i++) {
+      const centerY = padT + (i + 0.5) * bandH;
+      const groupTop = centerY - groupH / 2;
+      if (stacked) {
+        let posBase = 0;
+        let negBase = 0;
+        for (let si = 0; si < sCount; si++) {
+          const v = finiteOrNull(series[si].data[i]);
+          if (v === null || v === 0) continue;
+          let x: number;
+          let barW: number;
+          let round: 'right' | 'left' | 'none';
+          let cls: string | undefined;
+          if (v > 0) {
+            const topV = posBase + v;
+            x = axisAt(posBase);
+            barW = axisAt(topV) - x;
+            posBase = topV;
+            round = lastPos && lastPos[i] === si ? 'right' : 'none';
+            cls = animate ? 'anim-bar-h' : undefined;
+            if (!pulseBest || topV > pulseBest.value) {
+              pulseBest = { x: axisAt(topV), y: centerY, color: colors[si], value: topV };
+            }
+          } else {
+            const bottomV = negBase + v;
+            x = axisAt(bottomV);
+            barW = axisAt(negBase) - x;
+            negBase = bottomV;
+            round = lastNeg && lastNeg[i] === si ? 'left' : 'none';
+            cls = animate ? 'anim-bar-h-neg' : undefined;
+          }
+          if (barW <= 0) continue;
+          const path = svgEl('path', {
+            d: barPathH(x, groupTop, barW, barH, radius, round),
+            part: 'bar',
+            class: cls ? `chart-bar chart-bar-h ${cls}` : 'chart-bar chart-bar-h',
+          });
+          path.style.fill = colors[si];
+          if (animate) path.style.animationDelay = `${Math.min(i * stagger, 320)}ms`;
+          barsG.appendChild(path);
+        }
+        if (posBase > 0) pushTotalLabel(i, posBase, centerY + 4, axisAt(posBase) + 6, 'start');
+        if (negBase < 0) pushTotalLabel(i, negBase, centerY + 4, axisAt(negBase) - 6, 'end');
+      } else {
+        for (let si = 0; si < sCount; si++) {
+          const v = finiteOrNull(series[si].data[i]);
+          if (v === null || v === 0) continue;
+          const y = groupTop + si * (barH + gap);
+          const xV = axisAt(v);
+          const xLeft = Math.min(xV, x0);
+          const barW = Math.abs(xV - x0);
+          if (barW <= 0) continue;
+          const cls = animate ? (v > 0 ? 'anim-bar-h' : 'anim-bar-h-neg') : undefined;
+          const path = svgEl('path', {
+            d: barPathH(xLeft, y, barW, barH, radius, v > 0 ? 'right' : 'left'),
+            part: 'bar',
+            class: cls ? `chart-bar chart-bar-h ${cls}` : 'chart-bar chart-bar-h',
+          });
+          path.style.fill = colors[si];
+          if (animate) path.style.animationDelay = `${Math.min(i * stagger, 320)}ms`;
+          barsG.appendChild(path);
+          if (v > 0 && (!pulseBest || v > pulseBest.value)) {
+            pulseBest = { x: xV, y: y + barH / 2, color: colors[si], value: v };
+          }
+          if (this.values) {
+            const seriesName = seriesDisplayName(series[si], si, sCount);
+            const text = this.labelText(v, { index: i, label: labels[i], seriesIndex: si, seriesName });
+            if (text) {
+              const pos = v > 0;
+              labelCandidates.push({
+                text,
+                x: pos ? xV + 6 : xV - 6,
+                baseline: y + barH / 2 + 4,
+                anchor: pos ? 'start' : 'end',
+                delay: animate ? Math.min(i * stagger, 240) : 0,
+              });
+            }
+          }
+        }
+      }
+    }
+    svg.appendChild(barsG);
+
+    if (this.values && labelCandidates.length) {
+      const placer = new LabelPlacer({ x: 2, y: 2, w: w - 4, h: h - 4 });
+      const labelsG = svgEl('g', { class: 'labels-layer' });
+      for (const c of labelCandidates) {
+        if (!placer.tryPlace(c.text, c.x, c.baseline, c.anchor, 11)) continue;
+        labelsG.appendChild(
+          createDataLabel(c.text, c.x, c.baseline, { anchor: c.anchor, animate, delayMs: c.delay }),
+        );
+      }
+      if (labelsG.childElementCount) svg.appendChild(labelsG);
+    }
+    this.effectMeta = {
+      pulsePoints: pulseBest ? [{ x: pulseBest.x, y: pulseBest.y, color: pulseBest.color }] : [],
+    };
+
+    /* hover 层与命中层 */
+    const hoverLayer = svgEl('g', { class: 'hover-layer' });
+    hoverLayer.style.display = 'none';
+    const hoverBand = svgEl('rect', { class: 'hover-band', x: padL, y: padT, width: plotW, height: bandH });
+    hoverLayer.appendChild(hoverBand);
+    svg.appendChild(hoverLayer);
+    svg.appendChild(svgEl('rect', { x: 0, y: 0, width: w, height: h, fill: 'none', 'pointer-events': 'all' }));
+
+    this.__hover = {
+      orientation: 'horizontal',
+      width: w,
+      height: h,
+      padL,
+      padT,
+      plotW,
+      plotH,
+      bandSize: bandH,
+      stacked,
+      labels,
+      series,
+      colors,
+      axisAt,
       svg,
       hoverLayer,
       hoverBand,
@@ -396,13 +652,19 @@ class XBarChart extends XChartElement {
     svg.addEventListener('click', (e) => this.__onClick(e as MouseEvent));
   }
 
-  private __indexAt(clientX: number): number {
+  private __indexAt(clientX: number, clientY: number): number {
     const ctx = this.__hover;
     if (!ctx) return -1;
     const rect = ctx.svg.getBoundingClientRect();
+    if (ctx.orientation === 'horizontal') {
+      if (!rect.height) return -1;
+      const py = ((clientY - rect.top) / rect.height) * ctx.height;
+      const raw = Math.floor((py - ctx.padT) / ctx.bandSize);
+      return Math.max(0, Math.min(ctx.labels.length - 1, raw));
+    }
     if (!rect.width) return -1;
     const px = ((clientX - rect.left) / rect.width) * ctx.width;
-    const raw = Math.floor((px - ctx.padL) / ctx.bandW);
+    const raw = Math.floor((px - ctx.padL) / ctx.bandSize);
     return Math.max(0, Math.min(ctx.labels.length - 1, raw));
   }
 
@@ -421,7 +683,11 @@ class XBarChart extends XChartElement {
 
   private __applyActive(ctx: BarHoverCtx, idx: number): void {
     ctx.hoverLayer.style.display = '';
-    ctx.hoverBand.setAttribute('x', String(ctx.padL + idx * ctx.bandW));
+    if (ctx.orientation === 'horizontal') {
+      ctx.hoverBand.setAttribute('y', String(ctx.padT + idx * ctx.bandSize));
+    } else {
+      ctx.hoverBand.setAttribute('x', String(ctx.padL + idx * ctx.bandSize));
+    }
   }
 
   private __restartSwitch(el: Element): void {
@@ -432,7 +698,7 @@ class XBarChart extends XChartElement {
 
   private __onMove(e: PointerEvent): void {
     const ctx = this.__hover;
-    const idx = this.__indexAt(e.clientX);
+    const idx = this.__indexAt(e.clientX, e.clientY);
     if (!ctx || idx < 0) {
       this.__clearHover();
       return;
@@ -449,14 +715,41 @@ class XBarChart extends XChartElement {
     const ctx = this.__hover;
     if (!ctx || index < 0 || index >= ctx.labels.length) return;
     this.__applyActive(ctx, index);
-    const zeroY = ctx.yAt(0);
-    let topY = zeroY;
+    const zero = ctx.axisAt(0);
+    if (ctx.orientation === 'horizontal') {
+      const centerY = ctx.padT + (index + 0.5) * ctx.bandSize;
+      let tipX = zero;
+      if (ctx.stacked) {
+        let pos = 0;
+        let neg = 0;
+        for (const s of ctx.series) {
+          const v = finiteOrNull(s.data[index]);
+          if (v === null) continue;
+          if (v > 0) pos += v;
+          else if (v < 0) neg += v;
+        }
+        if (Math.abs(pos) >= Math.abs(neg)) tipX = ctx.axisAt(pos);
+        else tipX = ctx.axisAt(neg);
+      } else {
+        let best = 0;
+        for (const s of ctx.series) {
+          const v = finiteOrNull(s.data[index]);
+          if (v === null) continue;
+          if (Math.abs(v) > Math.abs(best)) best = v;
+        }
+        tipX = ctx.axisAt(best);
+      }
+      this.showTooltipAt(tipX, centerY - 4, ctx.labels[index] ?? '', this.__rowsAt(ctx, index));
+      this.__restartSwitch(ctx.hoverLayer);
+      return;
+    }
+    let topY = zero;
     for (const s of ctx.series) {
       const v = finiteOrNull(s.data[index]);
       if (v === null) continue;
-      topY = Math.min(topY, ctx.yAt(v), zeroY);
+      topY = Math.min(topY, ctx.axisAt(v), zero);
     }
-    const x = ctx.padL + (index + 0.5) * ctx.bandW;
+    const x = ctx.padL + (index + 0.5) * ctx.bandSize;
     this.showTooltipAt(x, topY - 4, ctx.labels[index] ?? '', this.__rowsAt(ctx, index));
     this.__restartSwitch(ctx.hoverLayer);
   }
@@ -467,7 +760,7 @@ class XBarChart extends XChartElement {
 
   private __onClick(e: MouseEvent): void {
     const ctx = this.__hover;
-    const idx = this.__indexAt(e.clientX);
+    const idx = this.__indexAt(e.clientX, e.clientY);
     if (!ctx || idx < 0) return;
     const count = ctx.series.length;
     const values = ctx.series.map((s, si) => {

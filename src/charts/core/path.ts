@@ -10,11 +10,24 @@ export interface Pt {
 
 const r2 = (v: number): number => Math.round(v * 100) / 100;
 
-/** 折线 path：smooth=true 用单调三次 Hermite（不过冲），否则直线 */
-export function linePath(points: Pt[], smooth = false): string {
+/** 阶梯折线 path：水平-垂直步进（先水平到下一 x，再垂直切换 y） */
+export function stepPath(points: Pt[]): string {
   const n = points.length;
   if (!n) return '';
   if (n === 1) return `M ${r2(points[0].x)} ${r2(points[0].y)}`;
+  let d = `M ${r2(points[0].x)} ${r2(points[0].y)}`;
+  for (let i = 1; i < n; i++) {
+    d += ` H ${r2(points[i].x)} V ${r2(points[i].y)}`;
+  }
+  return d;
+}
+
+/** 折线 path：smooth=true 用单调三次 Hermite（不过冲），step=true 用阶梯线（优先于 smooth），否则直线 */
+export function linePath(points: Pt[], smooth = false, step = false): string {
+  const n = points.length;
+  if (!n) return '';
+  if (n === 1) return `M ${r2(points[0].x)} ${r2(points[0].y)}`;
+  if (step) return stepPath(points);
   if (!smooth || n === 2) {
     return points.map((p, i) => `${i ? 'L' : 'M'} ${r2(p.x)} ${r2(p.y)}`).join(' ');
   }
@@ -69,12 +82,26 @@ export function linePath(points: Pt[], smooth = false): string {
 }
 
 /** 面积 path：折线闭合到基线 baselineY */
-export function areaPath(points: Pt[], baselineY: number, smooth = false): string {
+export function areaPath(points: Pt[], baselineY: number, smooth = false, step = false): string {
   if (points.length < 2) return '';
-  const line = linePath(points, smooth);
+  const line = linePath(points, smooth, step);
   const first = points[0];
   const last = points[points.length - 1];
   return `${line} L ${r2(last.x)} ${r2(baselineY)} L ${r2(first.x)} ${r2(baselineY)} Z`;
+}
+
+/** 带状面积 path：上方折线 + 反向下方基线闭合（堆叠面积用；两数组等长且 x 对齐） */
+export function bandAreaPath(top: Pt[], bottom: Pt[], smooth = false, step = false): string {
+  if (top.length < 2 || bottom.length !== top.length) return '';
+  const upper = linePath(top, smooth, step);
+  const rev = bottom.slice().reverse();
+  let lower = `L ${r2(rev[0].x)} ${r2(rev[0].y)}`;
+  if (step) {
+    for (let i = 1; i < rev.length; i++) lower += ` H ${r2(rev[i].x)} V ${r2(rev[i].y)}`;
+  } else {
+    for (let i = 1; i < rev.length; i++) lower += ` L ${r2(rev[i].x)} ${r2(rev[i].y)}`;
+  }
+  return `${upper} ${lower} Z`;
 }
 
 /** 极坐标 → 直角坐标（角度以 -π/2 为 12 点方向基准，调用方自行加偏移） */
@@ -137,5 +164,34 @@ export function barPath(
   return (
     `M ${x0} ${y0} V ${r2(yTop + h - rr)} Q ${x0} ${y1} ${r2(x + rr)} ${y1} ` +
     `H ${r2(x + w - rr)} Q ${x1} ${y1} ${x1} ${r2(yTop + h - rr)} V ${y0} Z`
+  );
+}
+
+/** 横向柱形圆角矩形路径：round 指明圆角落在哪一侧（正值柱圆右端 / 负值柱圆左端） */
+export function barPathH(
+  x: number,
+  yTop: number,
+  w: number,
+  h: number,
+  r: number,
+  round: 'right' | 'left' | 'none' = 'none',
+): string {
+  const rr = Math.max(0, Math.min(r, w / 2, h / 2));
+  const x0 = r2(x);
+  const x1 = r2(x + w);
+  const y0 = r2(yTop);
+  const y1 = r2(yTop + h);
+  if (rr === 0 || round === 'none') {
+    return `M ${x0} ${y0} H ${x1} V ${y1} H ${x0} Z`;
+  }
+  if (round === 'right') {
+    return (
+      `M ${x0} ${y0} H ${r2(x + w - rr)} Q ${x1} ${y0} ${x1} ${r2(yTop + rr)} ` +
+      `V ${r2(yTop + h - rr)} Q ${x1} ${y1} ${r2(x + w - rr)} ${y1} H ${x0} Z`
+    );
+  }
+  return (
+    `M ${x1} ${y0} H ${r2(x + rr)} Q ${x0} ${y0} ${x0} ${r2(yTop + rr)} ` +
+    `V ${r2(yTop + h - rr)} Q ${x0} ${y1} ${r2(x + rr)} ${y1} H ${x1} Z`
   );
 }

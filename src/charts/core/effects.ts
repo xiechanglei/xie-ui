@@ -2,7 +2,8 @@
  * 内置氛围效果：flow（数据流动）与 pulse（焦点脉冲）。
  *
  * 与第三方扩展共用 registerChartEffect 注册机制；所有图元通过稳定的 SVG 类名
- * （.chart-line / .chart-bar / .chart-slice）识别，不依赖各图表私有实现。
+ * （.chart-line / .chart-bar / .chart-slice / .chart-funnel / .chart-point）识别，
+ * 不依赖各图表私有实现。
  */
 
 import { registerChartEffect, type ChartEffectContext } from './motion.js';
@@ -105,17 +106,18 @@ registerChartEffect('flow', (ctx) => {
     }
   });
 
-  /* 柱状图：柱体内纵向扫光（clipPath 裁出柱形 + 渐变亮带 translateY 循环） */
+  /* 柱状图 / 条形图：柱体内扫光（clipPath 裁出柱形 + 渐变亮带沿主轴循环） */
   const bars = Array.from(svg.querySelectorAll<SVGPathElement>('path.chart-bar'));
   if (bars.length) {
-    let defs: SVGDefsElement | null = null;
-    let grad: SVGLinearGradientElement | null = null;
-    let gradId = '';
-    const ensureGrad = (): void => {
-      if (grad) return;
-      defs = ensureDefs();
-      gradId = nextId('chart-flow-grad');
-      grad = el('linearGradient', { id: gradId, x1: 0, y1: 0, x2: 0, y2: 1 });
+    const gradIds: Record<'v' | 'h', string> = { v: '', h: '' };
+    const ensureGrad = (horizontal: boolean): string => {
+      const key = horizontal ? 'h' : 'v';
+      if (gradIds[key]) return gradIds[key];
+      const defs = ensureDefs();
+      const id = nextId('chart-flow-grad');
+      const grad = horizontal
+        ? el('linearGradient', { id, x1: 0, y1: 0, x2: 1, y2: 0 })
+        : el('linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 });
       grad.append(
         el('stop', { offset: '0%', 'stop-color': '#fff', 'stop-opacity': 0 }),
         el('stop', { offset: '50%', 'stop-color': '#fff', 'stop-opacity': 0.42 }),
@@ -123,6 +125,8 @@ registerChartEffect('flow', (ctx) => {
       );
       defs.appendChild(grad);
       defsAdded.push(grad);
+      gradIds[key] = id;
+      return id;
     };
     bars.forEach((bar, idx) => {
       let bbox: DOMRect;
@@ -132,7 +136,8 @@ registerChartEffect('flow', (ctx) => {
         return;
       }
       if (!bbox.width || !bbox.height) return;
-      ensureGrad();
+      const horizontal = bar.classList.contains('chart-bar-h');
+      const gradId = ensureGrad(horizontal);
       const clipId = nextId('chart-flow-clip');
       const clip = el('clipPath', { id: clipId });
       const shape = bar.cloneNode(false) as SVGPathElement;
@@ -144,22 +149,33 @@ registerChartEffect('flow', (ctx) => {
       ensureDefs().appendChild(clip);
       defsAdded.push(clip);
 
-      const bandH = Math.max(10, bbox.height * 0.56);
-      const rect = el('rect', {
-        x: bbox.x,
-        y: bbox.y - bandH,
-        width: bbox.width,
-        height: bandH,
-        fill: `url(#${gradId})`,
-      });
+      const band = Math.max(10, (horizontal ? bbox.width : bbox.height) * 0.56);
+      const rect = horizontal
+        ? el('rect', {
+            x: bbox.x - band,
+            y: bbox.y,
+            width: band,
+            height: bbox.height,
+            fill: `url(#${gradId})`,
+          })
+        : el('rect', {
+            x: bbox.x,
+            y: bbox.y - band,
+            width: bbox.width,
+            height: band,
+            fill: `url(#${gradId})`,
+          });
       const g = el('g', { 'clip-path': `url(#${clipId})`, class: 'flow-sheen', 'aria-hidden': 'true' });
       g.appendChild(rect);
       insertBeforeHover(svg, g);
       created.push(g);
-      const distance = Math.ceil(bbox.height + bandH + 8);
+      const distance = Math.ceil((horizontal ? bbox.width : bbox.height) + band + 8);
       const duration = Math.max(700, flowDurationMs(ctx) * 0.85);
+      const frames = horizontal
+        ? [{ transform: 'translateX(0px)' }, { transform: `translateX(${distance}px)` }]
+        : [{ transform: 'translateY(0px)' }, { transform: `translateY(${distance}px)` }];
       animations.push(
-        rect.animate([{ transform: 'translateY(0px)' }, { transform: `translateY(${distance}px)` }], {
+        rect.animate(frames, {
           duration: duration + (idx % 5) * 90,
           iterations: Infinity,
           easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
@@ -169,19 +185,35 @@ registerChartEffect('flow', (ctx) => {
     });
   }
 
-  /* 饼图 / 圆环：白色高光扇区副本按序错峰亮起，形成绕圈流动的波 */
-  const slices = Array.from(svg.querySelectorAll<SVGPathElement>('path.chart-slice'));
+  /* 饼图 / 圆环 / 漏斗：白色高光扇区副本按序错峰亮起，形成绕圈/顺层的流动波 */
+  const slices = Array.from(svg.querySelectorAll<SVGPathElement>('path.chart-slice, path.chart-funnel'));
   slices.forEach((slice, idx) => {
     const clone = slice.cloneNode(true) as SVGPathElement;
     clone.removeAttribute('style');
     clone.removeAttribute('class');
     clone.removeAttribute('part');
     clone.removeAttribute('data-slice');
+    clone.removeAttribute('data-stage');
     clone.setAttribute('aria-hidden', 'true');
     clone.setAttribute('class', 'flow-slice');
     const delay = idx * Math.round(flowDurationMs(ctx) / Math.max(6, slices.length + 2));
     clone.style.animationDelay = `${delay}ms`;
     slice.parentNode?.insertBefore(clone, slice.nextSibling);
+    created.push(clone);
+  });
+
+  /* 散点 / 气泡：各点按序错峰亮起白色光晕，形成扫描流动感 */
+  const points = Array.from(svg.querySelectorAll<SVGCircleElement>('circle.chart-point'));
+  points.forEach((point, idx) => {
+    const clone = point.cloneNode(true) as SVGCircleElement;
+    clone.removeAttribute('style');
+    clone.removeAttribute('class');
+    clone.removeAttribute('part');
+    clone.setAttribute('aria-hidden', 'true');
+    clone.setAttribute('class', 'flow-dot');
+    const delay = idx * Math.round(flowDurationMs(ctx) / Math.max(6, points.length + 2));
+    clone.style.animationDelay = `${delay}ms`;
+    point.parentNode?.insertBefore(clone, point.nextSibling);
     created.push(clone);
   });
 

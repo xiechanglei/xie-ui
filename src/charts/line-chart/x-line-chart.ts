@@ -1,5 +1,5 @@
 /**
- * x-line-chart —— 折线图（支持平滑曲线 / 面积填充 / 数据点 / 网格 / 图例）。
+ * x-line-chart —— 折线图（支持平滑 / 阶梯 / 面积 / 堆叠 / 数据点 / 网格 / 图例）。
  *
  * 数据走 property（数组不进 attribute）：
  *  - labels: string[]                             横轴分类标签
@@ -25,7 +25,7 @@ import {
   svgEl,
 } from '../core/chart-base.js';
 import { LabelPlacer, createDataLabel } from '../core/label.js';
-import { areaPath, linePath, type Pt } from '../core/path.js';
+import { bandAreaPath, linePath, type Pt } from '../core/path.js';
 import { formatTick, niceScale } from '../core/scale.js';
 import '../../tokens/index.js';
 
@@ -36,6 +36,8 @@ interface LineHoverCtx {
   series: ChartSeries[];
   colors: string[];
   yAt: (v: number) => number;
+  /** 各系列每个分类的绘制 y 坐标（堆叠时为累计顶部；null 为断点） */
+  pointYs: Array<Array<number | null>>;
   padT: number;
   plotH: number;
   svg: SVGSVGElement;
@@ -56,6 +58,10 @@ class XLineChart extends XChartElement {
     area: { type: 'Boolean', reflect: true, default: false },
     /** 单调三次平滑曲线（不过冲） */
     smooth: { type: 'Boolean', reflect: true, default: false },
+    /** 堆叠模式：同分类多系列按正负分别累加绘制（反射） */
+    stacked: { type: 'Boolean', reflect: true, default: false },
+    /** 阶梯线：水平-垂直步进（优先于 smooth）（反射） */
+    step: { type: 'Boolean', reflect: true, default: false },
     /** 显示数据点 */
     dots: { type: 'Boolean', reflect: true, default: true },
     /** 显示横向网格线 */
@@ -80,6 +86,8 @@ class XLineChart extends XChartElement {
   declare label: string;
   declare area: boolean;
   declare smooth: boolean;
+  declare stacked: boolean;
+  declare step: boolean;
   declare dots: boolean;
   declare grid: boolean;
   declare legend: boolean;
@@ -153,21 +161,47 @@ class XLineChart extends XChartElement {
       this.setEmpty(true);
       return;
     }
+    /* 逐分类正负分别累加（堆叠模式），得到各系列顶部值与基线值 */
+    const stacked = this.stacked;
+    const topVals: Array<Array<number | null>> = series.map(() => new Array<number | null>(n).fill(null));
+    const baseVals: Array<Array<number | null>> = series.map(() => new Array<number | null>(n).fill(null));
+    if (stacked) {
+      for (let i = 0; i < n; i++) {
+        let pos = 0;
+        let neg = 0;
+        for (let si = 0; si < series.length; si++) {
+          const v = finiteOrNull(series[si].data[i]);
+          if (v === null) continue;
+          if (v >= 0) {
+            baseVals[si][i] = pos;
+            pos += v;
+            topVals[si][i] = pos;
+          } else {
+            baseVals[si][i] = neg;
+            neg += v;
+            topVals[si][i] = neg;
+          }
+        }
+      }
+    } else {
+      for (let si = 0; si < series.length; si++) {
+        for (let i = 0; i < n; i++) {
+          const v = finiteOrNull(series[si].data[i]);
+          topVals[si][i] = v;
+          baseVals[si][i] = v === null ? null : 0;
+        }
+      }
+    }
+
     let minRaw = 0;
     let maxRaw = 0;
     let hasValue = false;
-    for (const s of series) {
-      for (let i = 0; i < n; i++) {
-        const v = s.data[i];
-        if (typeof v !== 'number' || !Number.isFinite(v)) continue;
-        if (!hasValue) {
-          minRaw = Math.min(0, v);
-          maxRaw = Math.max(0, v);
-          hasValue = true;
-        } else {
-          if (v < minRaw) minRaw = v;
-          if (v > maxRaw) maxRaw = v;
-        }
+    for (const arr of topVals) {
+      for (const v of arr) {
+        if (v === null) continue;
+        hasValue = true;
+        if (v < minRaw) minRaw = v;
+        if (v > maxRaw) maxRaw = v;
       }
     }
     if (!hasValue) {
@@ -196,6 +230,9 @@ class XLineChart extends XChartElement {
     }
     const span = scale.max - scale.min || 1;
     const yAt = (v: number): number => padT + plotH * (1 - (v - scale.min) / span);
+    const pointYs: Array<Array<number | null>> = topVals.map((arr) =>
+      arr.map((v) => (v === null ? null : yAt(v))),
+    );
 
     /* 坐标轴与网格 */
     const axes = svgEl('g', { class: 'axes' });
@@ -233,33 +270,36 @@ class XLineChart extends XChartElement {
     if (this.area) svg.appendChild(defs);
 
     const colors = series.map((s, i) => resolveColor(s.color, i));
-    series.forEach((s, si) => {
+    const smooth = this.smooth;
+    const stepMode = this.step;
+    series.forEach((_s, si) => {
       const color = colors[si];
-      const segments: Pt[][] = [];
-      let cur: Pt[] = [];
+      const segments: Array<{ top: Pt[]; base: Pt[] }> = [];
+      let cur: { top: Pt[]; base: Pt[] } = { top: [], base: [] };
       for (let i = 0; i < n; i++) {
-        const v = finiteOrNull(s.data[i]);
-        if (v === null) {
-          if (cur.length) {
+        const topV = topVals[si][i];
+        const baseV = baseVals[si][i];
+        if (topV === null || baseV === null) {
+          if (cur.top.length) {
             segments.push(cur);
-            cur = [];
+            cur = { top: [], base: [] };
           }
           continue;
         }
-        cur.push({ x: xs[i], y: yAt(v) });
+        cur.top.push({ x: xs[i], y: yAt(topV) });
+        cur.base.push({ x: xs[i], y: yAt(baseV) });
       }
-      if (cur.length) segments.push(cur);
+      if (cur.top.length) segments.push(cur);
 
       const g = svgEl('g', { class: 'series' });
       if (this.area) {
-        const baselineY = yAt(0);
         for (const seg of segments) {
-          if (seg.length < 2) continue;
+          if (seg.top.length < 2) continue;
           const gid = nextChartId('chart-line-area');
           addAreaGradient(defs, gid, color, 0.24);
           g.appendChild(
             svgEl('path', {
-              d: areaPath(seg, baselineY, this.smooth),
+              d: bandAreaPath(seg.top, seg.base, smooth, stepMode),
               fill: `url(#${gid})`,
               part: 'area',
               class: animate ? 'chart-area anim-fade' : 'chart-area',
@@ -268,9 +308,9 @@ class XLineChart extends XChartElement {
         }
       }
       for (const seg of segments) {
-        if (seg.length >= 2) {
+        if (seg.top.length >= 2) {
           const attrs: Record<string, string | number | undefined> = {
-            d: linePath(seg, this.smooth),
+            d: linePath(seg.top, smooth, stepMode),
             fill: 'none',
             'stroke-width': 2,
             'stroke-linecap': 'round',
@@ -282,8 +322,8 @@ class XLineChart extends XChartElement {
           const path = svgEl('path', attrs);
           path.style.stroke = color;
           g.appendChild(path);
-        } else if (seg.length === 1) {
-          const pt = seg[0];
+        } else if (seg.top.length === 1) {
+          const pt = seg.top[0];
           const dot = svgEl('circle', {
             cx: pt.x,
             cy: pt.y,
@@ -297,11 +337,11 @@ class XLineChart extends XChartElement {
       }
       if (this.dots) {
         for (let i = 0; i < n; i++) {
-          const v = finiteOrNull(s.data[i]);
-          if (v === null) continue;
+          const py = pointYs[si][i];
+          if (py === null) continue;
           const dot = svgEl('circle', {
             cx: xs[i],
-            cy: yAt(v),
+            cy: py,
             r: 3,
             part: 'dot',
             class: animate ? 'chart-dot dot anim-fade' : 'chart-dot dot',
@@ -327,7 +367,9 @@ class XLineChart extends XChartElement {
           const seriesName = seriesDisplayName(s, si, series.length);
           const text = this.labelText(v, { index: i, label: labels[i], seriesIndex: si, seriesName });
           if (!text) continue;
-          const ly = Math.max(12, yAt(v) - 8);
+          const py = pointYs[si][i];
+          if (py === null) continue;
+          const ly = Math.max(12, py - 8);
           if (!placer.tryPlace(text, xs[i], ly, 'middle', 11)) continue;
           const delay = animate ? Math.min(i * stagger, 240) : 0;
           labelsG.appendChild(createDataLabel(text, xs[i], ly, { anchor: 'middle', animate, delayMs: delay }));
@@ -342,7 +384,9 @@ class XLineChart extends XChartElement {
       for (let i = n - 1; i >= 0; i--) {
         const v = finiteOrNull(s.data[i]);
         if (v === null) continue;
-        pulsePoints.push({ x: xs[i], y: yAt(v), color: colors[si] });
+        const py = pointYs[si][i];
+        if (py === null) continue;
+        pulsePoints.push({ x: xs[i], y: py, color: colors[si] });
         break;
       }
     });
@@ -364,7 +408,7 @@ class XLineChart extends XChartElement {
     svg.appendChild(hoverLayer);
     svg.appendChild(svgEl('rect', { x: 0, y: 0, width: w, height: h, fill: 'none', 'pointer-events': 'all' }));
 
-    this.__hover = { width: w, xs, labels, series, colors, yAt, padT, plotH, svg, hoverLayer, hoverLine, hoverDots };
+    this.__hover = { width: w, xs, labels, series, colors, yAt, pointYs, padT, plotH, svg, hoverLayer, hoverLine, hoverDots };
   }
 
   protected bindInteraction(svg: SVGSVGElement): void {
@@ -410,14 +454,14 @@ class XLineChart extends XChartElement {
     ctx.hoverLine.setAttribute('x1', String(x));
     ctx.hoverLine.setAttribute('x2', String(x));
     ctx.hoverDots.forEach((dot, si) => {
-      const v = finiteOrNull(ctx.series[si]?.data[idx]);
-      if (v === null) {
+      const py = ctx.pointYs[si]?.[idx];
+      if (py === null || py === undefined) {
         dot.style.display = 'none';
         return;
       }
       dot.style.display = '';
       dot.setAttribute('cx', String(x));
-      dot.setAttribute('cy', String(ctx.yAt(v)));
+      dot.setAttribute('cy', String(py));
     });
   }
 
@@ -448,10 +492,9 @@ class XLineChart extends XChartElement {
     this.__applyActive(ctx, index);
     let anchorY = ctx.padT + ctx.plotH;
     let found = false;
-    for (const s of ctx.series) {
-      const v = finiteOrNull(s.data[index]);
-      if (v === null) continue;
-      const y = ctx.yAt(v);
+    for (let si = 0; si < ctx.series.length; si++) {
+      const y = ctx.pointYs[si]?.[index];
+      if (y === null || y === undefined) continue;
       if (!found || y < anchorY) {
         anchorY = y;
         found = true;

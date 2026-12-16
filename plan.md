@@ -1,7 +1,7 @@
 # xie-ui 后续规划（plan）
 
-> 盘点时点：2026-10-28（最近更新 2026-12-16：图表附加子包 `@xie-work/xie-ui/charts` 补齐常驻标注体系（line/bar 数值避让标注、pie 外置折线引导线 + formatter）与可扩展动效体系（flow/pulse 效果注册表、cycle 节点轮播与锚定切换提示、视口/悬停/reduced-motion 暂停规则）+ 四页 demo/文档同步；同日新增图表附加子包——自包含独立构建，Line / Bar / Pie / Sparkline 四件套；此前已交 spinner/tag + popover/dropdown + progress/divider/alert + tabs/accordion + breadcrumb + pagination 六批，另交 carousel/collapse 等；table 全量交付——列配置/本地远程/分页 wiring/排序/行选择/三态/外观旋钮 + demo 接入；select 可搜索体系 filterable/delay/loading；context-menu 右键菜单三件套——行件 API 已收口为 `note` 备注 + `color` 语义色轴，文档站图标走精选集运行时注册；x-pagination 补每页条数选择 `page-size-options`（内嵌 x-select））。已完成 52 个组件条目（含图表子包 4 件），
-> M0–M3 基本落地，M4 已交 menu 三件套 + tabs 三件套 + accordion 两件 + breadcrumb 两件 + table 两件，M5 仅文档站；主入口包体积基线 **292.63 kB / gzip 63.77 kB**（图表子包独立产物 62.86 kB / gzip 18.89 kB）。
+> 盘点时点：2026-10-28（最近更新 2026-12-16：图表第一批扩充——Line 堆叠/阶梯、Bar 横向条形、Pie 玫瑰，并新增 `x-scatter-chart` 散点/气泡图 与 `x-funnel-chart` 漏斗图（含标注/动效/轮播/交互），六页 demo 与 docs 56 篇同步；随后 2026-12-16 早先交付图表附加子包 `@xie-work/xie-ui/charts` 及常驻标注体系与可扩展动效体系（flow/pulse、cycle 节点轮播与锚定切换提示、视口/悬停/reduced-motion 暂停规则）；此前已交 spinner/tag + popover/dropdown + progress/divider/alert + tabs/accordion + breadcrumb + pagination 六批，另交 carousel/collapse 等；table 全量交付——列配置/本地远程/分页 wiring/排序/行选择/三态/外观旋钮 + demo 接入；select 可搜索体系 filterable/delay/loading；context-menu 右键菜单三件套——行件 API 已收口为 `note` 备注 + `color` 语义色轴，文档站图标走精选集运行时注册；x-pagination 补每页条数选择 `page-size-options`（内嵌 x-select））。已完成 54 个组件条目（含图表子包 6 件），
+> M0–M3 基本落地，M4 已交 menu 三件套 + tabs 三件套 + accordion 两件 + breadcrumb 两件 + table 两件，M5 仅文档站；主入口包体积基线 **292.63 kB / gzip 63.77 kB**（图表子包独立产物 82.82 kB / gzip 23.81 kB）。
 > 本文是下一阶段的候选规划，按「先还债、再补全、后攻坚」排序，动哪个以当期讨论为准。
 
 ## 现状快照
@@ -14,7 +14,7 @@
 | M3 反馈与浮层（dialog/toast/tooltip/drawer） | 🔶 alert ✅（P1 第三批）、popover/dropdown ✅（P1 第二批，首吃 P0-1 基建）、context-menu ✅（右键菜单三件套，dropdown 的锚点分支）；焦点管理 ✅（P0-1 已做）；divider ✅ |
 | M4 导航与数据展示（menu/tabs/accordion/breadcrumb/pagination/table） | ✅ menu 三件套 ✅、tabs 三件套 ✅、accordion 两件 ✅（P1 第四批）、breadcrumb 两件 ✅（P1 第五批）、pagination ✅（P1 第六批提前，含 `page-size-options` 每页条数选择）；table 两件 ✅（M4，列配置/本地远程/分页 wiring/排序/行选择/三态/外观旋钮全量落地 + demo） |
 | M5 工程化 | 🔶 仅文档站；无 CI / 自动化测试 / 发布流程 |
-| 图表附加子包（`@xie-work/xie-ui/charts`） | ✅ 2026-12-16 交付 Line / Bar / Pie / Sparkline 四件（自包含独立构建；共享图表基类 + 手写 SVG 几何/刻度/样式；缩放观测重绘、悬停浮层、`x-select`、暗色主题令牌联动、reduced-motion；**常驻标注底层** `core/label.ts` + `values`/`formatter`（pie 外置引导线避让）；**动效体系** `core/motion.ts`+`effects.ts`（`registerChartEffect` 注册表、内置 `flow`/`pulse`、`animated`/`effects`/`cycle`/`cycleInterval`、锚定轮播提示与悬停/视口/可见性暂停）；demo 四页 + docs 54 篇 + IDE 元数据包含） |
+| 图表附加子包（`@xie-work/xie-ui/charts`） | ✅ 2026-12-16 交付 Line / Bar / Pie / Sparkline 四件并同日扩充第一批：Line 加 `stacked`/`step`、Bar 加 `horizontal` 横向条形、Pie 加 `rose` 玫瑰，新增 `x-scatter-chart`（散点/气泡，双数值轴/气泡半径/hover-ring/flow dot/cycle）与 `x-funnel-chart`（等高分带连续梯形/两行中心标注/占比与转化率/flow/cycle）；自包含独立构建（82.82 kB / gzip 23.81 kB）；共享图表基类 + 手写 SVG 几何/刻度/样式；缩放观测重绘、悬停浮层、`x-select`、暗色主题令牌联动、reduced-motion；**常驻标注底层** `core/label.ts` + `values`/`formatter`（pie 外置引导线避让）；**动效体系** `core/motion.ts`+`effects.ts`（`registerChartEffect` 注册表、内置 `flow`/`pulse`、`animated`/`effects`/`cycle`/`cycleInterval`、锚定轮播提示与悬停/视口/可见性暂停）；demo 六页 + docs 56 篇 + IDE 元数据 78 组件包含） |
 
 ## P0 · 收尾性技术债（优先，拖越久返工越大）
 

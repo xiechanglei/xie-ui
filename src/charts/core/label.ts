@@ -115,6 +115,8 @@ export interface PieCalloutItem {
   /** 权重（扇区数值），用于拥挤时优先保留大扇区 */
   weight: number;
   color?: string;
+  /** 该扇区的实际外半径（玫瑰图各扇区半径不同时覆盖全局 outerR） */
+  outerR?: number;
 }
 
 export interface PieCalloutLayout {
@@ -184,7 +186,8 @@ export function layoutPieCallouts(opts: PieCalloutOptions): PieCalloutLayout[] {
   const sides: Record<'l' | 'r', SideItem[]> = { l: [], r: [] };
   for (const item of items) {
     const side: 1 | -1 = Math.cos(item.midAngle) >= 0 ? 1 : -1;
-    const radial = polarPoint(cx, cy, outerR + radialOut, item.midAngle);
+    const itemR = item.outerR ?? outerR;
+    const radial = polarPoint(cx, cy, itemR + radialOut, item.midAngle);
     const entry: SideItem = { item, side, desiredY: radial.y, y: radial.y };
     (side > 0 ? sides.r : sides.l).push(entry);
   }
@@ -222,8 +225,9 @@ export function layoutPieCallouts(opts: PieCalloutOptions): PieCalloutLayout[] {
   for (const list of [layoutSide(sides.l), layoutSide(sides.r)]) {
     for (const entry of list) {
       const { item, side, y } = entry;
-      const start = polarPoint(cx, cy, outerR + 1, item.midAngle);
-      const radial = polarPoint(cx, cy, outerR + radialOut, item.midAngle);
+      const itemR = item.outerR ?? outerR;
+      const start = polarPoint(cx, cy, itemR + 1, item.midAngle);
+      const radial = polarPoint(cx, cy, itemR + radialOut, item.midAngle);
       const textW = Math.max(
         estimateTextWidth(item.label || '未命名', fontSize),
         estimateTextWidth(item.valueText, fontSize),
@@ -234,8 +238,8 @@ export function layoutPieCallouts(opts: PieCalloutOptions): PieCalloutLayout[] {
       const blockBottom = y + fontSize + 4;
       const nearestY = Math.max(blockTop, Math.min(blockBottom, cy));
       const dy = Math.abs(nearestY - cy);
-      if (dy < outerR) {
-        const halfChord = Math.sqrt(outerR * outerR - dy * dy);
+      if (dy < itemR) {
+        const halfChord = Math.sqrt(itemR * itemR - dy * dy);
         if (side > 0) textX = Math.max(textX, cx + halfChord + 6);
         else textX = Math.min(textX, cx - halfChord - 6);
       }

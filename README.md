@@ -4,10 +4,10 @@
 
 > 🌐 **在线浏览文档站 / Demo**：<https://unpkg.com/@xie-work/xie-ui@1.2.0/dist/demo-vue/index.html>（随包发布的静态产物，无需本地构建即可体验全部已交付组件）
 
-> 当前进度：**M0–M4 已基本落地**（52 个组件条目，覆盖基础/布局/表单/导航/数据展示/反馈与浮层六大分类，含主题面板；table、tree、timeline、otp、chat-bubble 等均已交付并接入 demo），M5 工程化进行中——已完成框架接入子包（`@xie-work/xie-ui/vue` / `@xie-work/xie-ui/react`）、图表附加子包（`@xie-work/xie-ui/charts`，Line / Bar / Pie / Sparkline 四个组件）、IDE 元数据生成（web-types / html custom data）与 Markdown 文档提取（`docs/` + `llms.txt`）；CI、自动化测试与发布流程仍待补齐。
+> 当前进度：**M0–M4 已基本落地**（52 个组件条目，覆盖基础/布局/表单/导航/数据展示/反馈与浮层六大分类，含主题面板；table、tree、timeline、otp、chat-bubble 等均已交付并接入 demo），M5 工程化进行中——已完成框架接入子包（`@xie-work/xie-ui/vue` / `@xie-work/xie-ui/react`）、图表附加子包（`@xie-work/xie-ui/charts`，Line / Bar / Pie / Sparkline / Scatter / Funnel 六个组件）、IDE 元数据生成（web-types / html custom data）与 Markdown 文档提取（`docs/` + `llms.txt`）；CI、自动化测试与发布流程仍待补齐。
 > 全局架构与规划设计见 [design.md](./design.md)，下一阶段优先序与决策倾向见 [plan.md](./plan.md)。
 >
-> 📚 **Markdown 文档 / AI 检索入口**：文档站全部示例与 API 已提取为纯 Markdown（`docs/`，54 篇），索引入口见 [docs/README.md](./docs/README.md)，llms.txt 风格清单见 [llms.txt](./llms.txt)；随文档站更新运行 `npm run gen:docs`。
+> 📚 **Markdown 文档 / AI 检索入口**：文档站全部示例与 API 已提取为纯 Markdown（`docs/`，56 篇），索引入口见 [docs/README.md](./docs/README.md)，llms.txt 风格清单见 [llms.txt](./llms.txt)；随文档站更新运行 `npm run gen:docs`。
 
 ## 特性
 
@@ -30,7 +30,7 @@ import '@xie-work/xie-ui';
 
 ### 2. 图表子包（按需附加）
 
-图表组件放在独立子包 `@xie-work/xie-ui/charts`（自包含产物，内部自带 core/tokens/样式，单独引入也会自动注入令牌与注册全部图表标签），与主入口使用方式一致——引入一次即注册 `x-line-chart` / `x-bar-chart` / `x-pie-chart` / `x-sparkline` 四个标签：
+图表组件放在独立子包 `@xie-work/xie-ui/charts`（自包含产物，内部自带 core/tokens/样式，单独引入也会自动注入令牌与注册全部图表标签），与主入口使用方式一致——引入一次即注册 `x-line-chart` / `x-bar-chart` / `x-pie-chart` / `x-sparkline` / `x-scatter-chart` / `x-funnel-chart` 六个标签：
 
 ```ts
 import '@xie-work/xie-ui/charts';
@@ -163,7 +163,7 @@ form.addEventListener('x-submit', (e) => {
 | 子包 | 内容 | 运行时 |
 |---|---|---|
 | `@xie-work/xie-ui` | 主入口：注入令牌 + 注册全部 `x-*` 组件 | 全量产物 |
-| `@xie-work/xie-ui/charts` | 图表附加子包：注册 `x-line-chart` / `x-bar-chart` / `x-pie-chart` / `x-sparkline`（自包含，手写 SVG + 图表基类） | 独立产物（约 42 kB / gzip 12.8 kB） |
+| `@xie-work/xie-ui/charts` | 图表附加子包：注册 `x-line-chart` / `x-bar-chart` / `x-pie-chart` / `x-sparkline` / `x-scatter-chart` / `x-funnel-chart`（自包含，手写 SVG + 图表基类） | 独立产物（约 83 kB / gzip 23.8 kB） |
 | `@xie-work/xie-ui/vue` | `xDetail` / `onXDetail`（事件 detail 类型通道）+ `XTable` / `XTableColumn`（x-table 包装组件，模板里直接写 `#cell` 插槽）+ `mountIsland` / `unmountIsland`（底层组件岛胶水） | 极小（依赖应用的 vue） |
 | `@xie-work/xie-ui/react` | TSX 里 `x-*` 标签与属性的 JSX 类型增强 + `XTable` / `XTableColumn`（x-table 包装组件，`cell` 回调直接返回 JSX）+ `mountIsland` / `unmountIsland`（底层组件岛胶水） | 极小（依赖应用的 react / react-dom） |
 
@@ -318,14 +318,16 @@ import { XTable, XTableColumn } from '@xie-work/xie-ui/react';
 
 自包含附加子包，零第三方依赖（手写 SVG 渲染），沿用同一套设计令牌、`::part` 与 dark 主题；数据统一走 property（`labels` / `series` / `data` / `items`），交互统一为悬停浮层 + 点击派发 `x-select`。
 
-**底层规则——常驻标注**：Line/Bar/Pie 支持 `values` 常驻显示数值（不依赖悬停），统一由 `core/label.ts` 画宽度估算与碰撞避让，`formatter` property 同时作用于常驻标注与 tooltip 文本；饼图采用「弧边 → 径向外延 → 水平引导线 → 名称/数值两行」外置标注，自动分侧推挤并预留半径。**底层规则——动效体系**：统一生命周期（入场 / 氛围 / 轮播 / 交互），属性 `animated`（总开关）、`effects`（空格名单，内置 `flow` 流动 / `pulse` 脉冲）、`cycle` + `cycle-interval`（逐节点轮播并切换锚定提示，悬停暂停、离屏/页面隐藏自动停、reduced-motion 全停）；时间节奏由 CSS 令牌 `--xie-chart-duration` / `--xie-chart-duration-fast` / `--xie-chart-easing` / `--xie-chart-stagger` / `--xie-chart-flow-duration` 控制；扩展三层：① 覆写令牌 / `::part()` / `.chart-line` `.chart-bar` `.chart-slice` `.data-label` 等类名；② `registerChartEffect(name, factory)` 注册自定义氛围效果（与内置效果同一注册表与自动清理）；③ 继承 `XChartElement` 覆写 `drawChart` / `cycleLength` / `showCycle` / `clearCycle`。
+**底层规则——常驻标注**：Line/Bar/Pie/Scatter/Funnel 支持 `values` 常驻显示数值（不依赖悬停），统一由 `core/label.ts` 画宽度估算与碰撞避让，`formatter` property 同时作用于常驻标注与 tooltip 文本；饼图采用「弧边 → 径向外延 → 水平引导线 → 名称/数值两行」外置标注，自动分侧推挤并预留半径；漏斗图在阶段中心常驻名称与可选数值（阶段够高时拆两行）；散点图在点上方放 Y 值并在冲突时跳过。**底层规则——动效体系**：统一生命周期（入场 / 氛围 / 轮播 / 交互），属性 `animated`（总开关）、`effects`（空格名单，内置 `flow` 流动 / `pulse` 脉冲）、`cycle` + `cycle-interval`（逐节点轮播并切换锚定提示，悬停暂停、离屏/页面隐藏自动停、reduced-motion 全停）；时间节奏由 CSS 令牌 `--xie-chart-duration` / `--xie-chart-duration-fast` / `--xie-chart-easing` / `--xie-chart-stagger` / `--xie-chart-flow-duration` 控制；扩展三层：① 覆写令牌 / `::part()` / `.chart-line` `.chart-bar` `.chart-bar-h` `.chart-slice` `.chart-point` `.chart-funnel` `.data-label` 等类名；② `registerChartEffect(name, factory)` 注册自定义氛围效果（与内置效果同一注册表与自动清理）；③ 继承 `XChartElement` 覆写 `drawChart` / `cycleLength` / `showCycle` / `clearCycle`。
 
 | 组件 | 标签 | 状态 |
 |---|---|---|
-| Line Chart | `<x-line-chart>` | ✅ 已交付（折线/面积/平滑曲线：`labels` + `series`（或 `data` 简写），多系列自动图例，空值断线、`null` 跳过连点；单调三次平滑不过冲，圆角线帽/节点可关；横向网格与 nice 刻度（万/亿压缩）；悬停吸附最近分类显示浮层、点击派发 `x-select`；`values` 常驻数值标注（LabelPlacer 避让）+ `formatter`；`animated`/`effects`（flow/pulse）/`cycle`/`cycleInterval` 节点轮播切换；`height`/`label`/`area`/`smooth`/`dots`/`grid`/`legend`；part=base/legend/plot/svg/empty/tooltip/value-label） |
-| Bar Chart | `<x-bar-chart>` | ✅ 已交付（柱状图：`labels` + `series`/`data`，支持分组与 `stacked` 堆叠、正负值双向绘制（负值向下且圆角落底）、零基线、圆角柱顶自动夹紧；分类带宽自适应、组宽封顶 56px；悬停整组高亮带 + 浮层逐系列列值、点击派发 `x-select`；`values` 常驻标注（分组逐柱/堆叠总量）+ `formatter`；`animated`/`effects`（flow 扫光、pulse 最高柱脉冲）/`cycle` 分类轮播；`height`/`label`/`stacked`/`grid`/`legend`；part=base/legend/plot/svg/empty/tooltip/bar/value-label） |
-| Pie Chart | `<x-pie-chart>` | ✅ 已交付（饼图/圆环图：`items`（或 `data` 别名）= `{ label, value, color? }[]`，`donut` 开启圆环并支持默认插槽居中展示汇总；扇区间留极细间隙，单扇区贴合整圆；value ≤ 0/非有限自动忽略，全无效空态；悬停高亮当前扇区并淡出其余、浮层显数值与占比，点击派发 `x-select`（detail 含 `percent`）；`values` 外置折线引导线标注（名称 + 数值/占比，两侧推挤避让）+ `formatter`；`animated`/`effects`（flow 绕圈高光）/`cycle` 扇区轮播；`height`/`label`/`donut`/`legend`；part=base/legend/plot/svg/empty/center/tooltip/slice/leader/value-label） |
+| Line Chart | `<x-line-chart>` | ✅ 已交付（折线/面积/平滑曲线：`labels` + `series`（或 `data` 简写），多系列自动图例，空值断线、`null` 跳过连点；单调三次平滑不过冲，圆角线帽/节点可关；横向网格与 nice 刻度（万/亿压缩）；支持 `stacked` 堆叠（正负分别累加、面积盖在上一层之上）与 `step` 阶梯折线；悬停吸附最近分类显示浮层、点击派发 `x-select`；`values` 常驻数值标注（LabelPlacer 避让）+ `formatter`；`animated`/`effects`（flow/pulse）/`cycle`/`cycleInterval` 节点轮播切换；`height`/`label`/`area`/`smooth`/`dots`/`grid`/`legend`/`stacked`/`step`；part=base/legend/plot/svg/empty/tooltip/value-label） |
+| Bar Chart | `<x-bar-chart>` | ✅ 已交付（柱状图：`labels` + `series`/`data`，支持分组与 `stacked` 堆叠、正负值双向绘制（负值向下且圆角落底）、零基线、圆角柱顶自动夹紧；`horizontal` 切换横向条形图（分类在左、数值刻度在底、竖向网格、柱端外侧标注）；分类带宽自适应、组宽封顶 56px；悬停整组高亮带 + 浮层逐系列列值、点击派发 `x-select`；`values` 常驻标注（分组逐柱/堆叠总量）+ `formatter`；`animated`/`effects`（flow 扫光（含横向）、pulse 最高柱脉冲）/`cycle` 分类轮播；`height`/`label`/`stacked`/`horizontal`/`grid`/`legend`；part=base/legend/plot/svg/empty/tooltip/bar/value-label） |
+| Pie Chart | `<x-pie-chart>` | ✅ 已交付（饼图/圆环图：`items`（或 `data` 别名）= `{ label, value, color? }[]`，`donut` 开启圆环并支持默认插槽居中展示汇总；`rose` 切换玫瑰图（等角扇区、半径按 √(value/max) 映射）；扇区间留极细间隙，单扇区贴合整圆；value ≤ 0/非有限自动忽略，全无效空态；悬停高亮当前扇区并淡出其余、浮层显数值与占比，点击派发 `x-select`（detail 含 `percent`）；`values` 外置折线引导线标注（名称 + 数值/占比，两侧推挤避让）+ `formatter`；`animated`/`effects`（flow 绕圈高光）/`cycle` 扇区轮播；`height`/`label`/`donut`/`rose`/`legend`；part=base/legend/plot/svg/empty/center/tooltip/slice/leader/value-label） |
 | Sparkline | `<x-sparkline>` | ✅ 已交付（迷你趋势图：缺省高 56px，无坐标轴/图例/浮层，适合表格单元格与卡片；`data`/`series`（取首个系列），`area` 面积渐变、`smooth` 平滑、`color` 指定线色，末点自动强调；点击按横坐标吸附最近数据点派发 `x-select`；`animated`/`effects`（flow 流光 / pulse 末点脉冲，不提供 values/cycle 轮播）；`height`/`label`/`area`/`smooth`/`color`；part=base/plot/svg/empty/line/area/dot） |
+| Scatter Chart | `<x-scatter-chart>` | ✅ 已交付（散点/气泡图：`series`（多系列，`{ name?, data: { x, y, size?, label?, color? }[], color? }[]`）或 `data` 简写；x/y 双数值轴各自 nice 刻度与网格；`size` 有值时 √ 映射为气泡半径（3.5–18px 自适应），否则普通散点；悬停按距离阈值命中最近点显示 `.hover-ring` 与浮层（系列 / X / Y / 大小），点击派发 `x-select`；`values` 点上方常驻 Y 值（LabelPlacer 冲突跳过）+ `formatter`；`animated`/`effects`（flow 点阵扫描、pulse 各系列最高点）/`cycle` 展平所有点轮播；`height`/`label`/`grid`/`legend`；part=base/legend/plot/svg/empty/tooltip/point/value-label） |
+| Funnel Chart | `<x-funnel-chart>` | ✅ 已交付（漏斗图：`items`（或 `data`）= `{ label, value, color? }[]`，value ≤ 0 或非有限自动忽略；有效阶段按等高分带连续梯形（上沿当前宽、下沿衔接下一段）按 `value/max` 归一化；阶段中心常驻名称，`values` 且阶段够高时拆成名称 + 数值/占比两行；`formatter` 的 ctx 带 `percent`；悬停高亮当前阶段并淡出其余、浮层展示数值 / 占比 / 转化率（相对上一阶段），点击派发 `x-select`（detail 含 `percent`）；`animated`/`effects`（flow 高光顺层错峰）/`cycle` 阶段轮播；`height`/`label`/`values`/`formatter`；part=base/plot/svg/empty/tooltip/stage/value-label） |
 
 > 完整路线图见 [design.md](./design.md#7-组件路线图分期)，下一阶段优先序与决策倾向见 [plan.md](./plan.md)。
 

@@ -1,8 +1,9 @@
 /**
- * x-pie-chart —— 饼图 / 圆环图（donut 开启即圆环，中心插槽可放汇总内容）。
+ * x-pie-chart —— 饼图 / 圆环图 / 南丁格尔玫瑰图。
  *
  * 数据走 property：items（或 data 别名）= [{ label, value, color? }]，
  * value <= 0 或非有限的项自动忽略；总和 <= 0 进空态。
+ * donut 开启镂空中心并支持默认插槽；rose 开启等角玫瑰图（半径按 sqrt(value/max) 映射）。
  *
  * 交互：悬停扇区高亮并浮层展示数值与占比，点击派发 x-select（含 index / label / value / percent / item）。
  */
@@ -37,6 +38,8 @@ interface PieSlice {
   percent: number;
   /** 扇区中点角（弧度，用于呼出位置/引导线） */
   midAngle: number;
+  /** 该扇区实际外半径（玫瑰图各扇区不同） */
+  outerR: number;
 }
 
 class XPieChart extends XChartElement {
@@ -49,6 +52,8 @@ class XPieChart extends XChartElement {
     label: { type: 'String', default: '' },
     /** 圆环模式（中间镂空，可放默认插槽内容） */
     donut: { type: 'Boolean', reflect: true, default: false },
+    /** 南丁格尔玫瑰图：等角扇区，半径按 √(value/max) 映射（反射） */
+    rose: { type: 'Boolean', reflect: true, default: false },
     /** 显示图例 */
     legend: { type: 'Boolean', reflect: true, default: true },
     /** 显示常驻数值标注：扇区向外引导线 + 名称/数值/占比（反射） */
@@ -70,6 +75,7 @@ class XPieChart extends XChartElement {
   declare height: string;
   declare label: string;
   declare donut: boolean;
+  declare rose: boolean;
   declare legend: boolean;
   declare values: boolean;
 
@@ -102,7 +108,7 @@ class XPieChart extends XChartElement {
   }
 
   protected summary(): string {
-    return this.donut ? '圆环图' : '饼图';
+    return this.rose ? '玫瑰图' : this.donut ? '圆环图' : '饼图';
   }
 
   protected legendItems(): ChartLegendItem[] {
@@ -187,15 +193,21 @@ class XPieChart extends XChartElement {
     const innerR = this.donut ? outerR * 0.62 : 0;
 
     const g = svgEl('g', { class: 'slices' });
+    const rose = this.rose;
+    let roseMax = 0;
+    if (rose) for (const p of pre) if (p.value > roseMax) roseMax = p.value;
     let angle = -Math.PI / 2;
     pre.forEach((p) => {
-      const sweep = (p.value / total) * Math.PI * 2;
+      const sweep = rose ? (Math.PI * 2) / pre.length : (p.value / total) * Math.PI * 2;
       const gap = pre.length > 1 ? Math.min(0.018, sweep * 0.15) : 0;
       const start = angle + gap / 2;
       const end = angle + sweep - gap / 2;
       angle += sweep;
+      const sliceR = rose
+        ? innerR + (outerR - innerR) * (0.42 + 0.58 * Math.sqrt(roseMax > 0 ? p.value / roseMax : 0))
+        : outerR;
       const path = svgEl('path', {
-        d: slicePath(cx, cy, outerR, innerR, start, end),
+        d: slicePath(cx, cy, sliceR, innerR, start, end),
         class: animate ? 'slice chart-slice anim-fade' : 'slice chart-slice',
         part: 'slice',
         'data-slice': p.fi,
@@ -211,6 +223,7 @@ class XPieChart extends XChartElement {
         color: p.color,
         percent: p.percent,
         midAngle: (start + end) / 2,
+        outerR: sliceR,
       });
     });
     svg.appendChild(g);
@@ -231,6 +244,7 @@ class XPieChart extends XChartElement {
           valueText: p.valueText,
           weight: p.value,
           color: p.color,
+          outerR: this.__slices[p.fi]?.outerR,
         })),
       });
       const calloutsG = svgEl('g', { class: 'callouts' });
@@ -340,8 +354,9 @@ class XPieChart extends XChartElement {
     const geom = this.__geom;
     if (!slice || !geom) return;
     this.__highlight(index);
-    const ax = geom.cx + Math.cos(slice.midAngle) * geom.outerR * 0.95;
-    const ay = geom.cy + Math.sin(slice.midAngle) * geom.outerR * 0.95;
+    const r = slice.outerR || geom.outerR;
+    const ax = geom.cx + Math.cos(slice.midAngle) * r * 0.95;
+    const ay = geom.cy + Math.sin(slice.midAngle) * r * 0.95;
     this.showTooltipAt(ax, ay, slice.label || '未命名', this.__rows(slice));
   }
 

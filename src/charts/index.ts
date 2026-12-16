@@ -11,6 +11,8 @@ import './line-chart/index.js';
 import './bar-chart/index.js';
 import './pie-chart/index.js';
 import './sparkline/index.js';
+import './scatter-chart/index.js';
+import './funnel-chart/index.js';
 
 export { registerChartEffect, prefersReducedMotion };
 export type * from './core/motion.js';
@@ -20,3 +22,5 @@ export type * from './line-chart/x-line-chart.js';
 export type * from './bar-chart/x-bar-chart.js';
 export type * from './pie-chart/x-pie-chart.js';
 export type * from './sparkline/x-sparkline.js';
+export type * from './scatter-chart/x-scatter-chart.js';
+export type * from './funnel-chart/x-funnel-chart.js';

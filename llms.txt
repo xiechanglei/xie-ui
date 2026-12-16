@@ -69,6 +69,8 @@
 - [Bar Chart 柱状图](docs/bar-chart.md)（x-bar-chart）
 - [Pie Chart 饼图](docs/pie-chart.md)（x-pie-chart）
 - [Sparkline 迷你趋势图](docs/sparkline.md)（x-sparkline）
+- [Scatter Chart 散点图](docs/scatter-chart.md)（x-scatter-chart）
+- [Funnel Chart 漏斗图](docs/funnel-chart.md)（x-funnel-chart）
 
 ## 反馈与浮层
 - [Drawer 抽屉](docs/drawer.md)（x-drawer）

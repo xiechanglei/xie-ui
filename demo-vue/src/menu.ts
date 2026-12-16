@@ -103,6 +103,8 @@ export const MENU: MenuGroup[] = [
       { id: 'bar-chart', label: 'Bar Chart 柱状图', tag: 'x-bar-chart', status: 'done' },
       { id: 'pie-chart', label: 'Pie Chart 饼图', tag: 'x-pie-chart', status: 'done' },
       { id: 'sparkline', label: 'Sparkline 迷你趋势图', tag: 'x-sparkline', status: 'done' },
+      { id: 'scatter-chart', label: 'Scatter Chart 散点图', tag: 'x-scatter-chart', status: 'done' },
+      { id: 'funnel-chart', label: 'Funnel Chart 漏斗图', tag: 'x-funnel-chart', status: 'done' },
     ],
   },
   {

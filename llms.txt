@@ -1,0 +1,75 @@
+# xie-ui
+
+> 基于原生 Web Components 实现的 UI 组件库，零框架依赖；入口只做注册，直接用 `x-*` 标签。
+> 完整组件示例与 API 文档的 Markdown 索引见 `docs/README.md`，以下为逐篇文档清单。
+
+## 核心文档
+- [组件文档索引](docs/README.md): 全部分类、标签速查与逐篇文档入口
+- [项目 README](README.md): 安装、引入、通用 API 约定、Vue/React 接入与组件列表
+- [命令体系](command.md): command 跨层消息协议
+- [架构设计](design.md): 设计取舍、组件范式与更新记录
+- [路线图](plan.md): 阶段规划与待办
+
+## 指南
+- [介绍](docs/start.md)
+- [命令体系](docs/command.md)
+- [主题定制](docs/theme.md): x-theme-panel
+
+## 基础组件
+- [Button 按钮](docs/button.md)（x-button）
+- [Icon 图标](docs/icon.md)（x-icon）
+- [Typography 排版](docs/text.md)（x-text）
+- [Logo 品牌标识](docs/logo.md)（x-logo）
+- [Avatar 头像](docs/avatar.md)（x-avatar）
+- [Badge 徽标](docs/badge.md)（x-badge）
+- [Status 状态灯](docs/status.md)（x-status）
+- [Spinner 加载中](docs/spinner.md)（x-spinner）
+- [Progress 进度条](docs/progress.md)（x-progress）
+- [Radial Progress 圆环进度](docs/radial-progress.md)（x-radial-progress）
+- [CountUp 数字渐变](docs/countup.md)（x-count-up）
+- [Tag 标签](docs/tag.md)（x-tag）
+- [Timeline 时间线](docs/timeline.md)（x-timeline）
+- [Chat Bubble 聊天气泡](docs/chat-bubble.md)（x-chat-bubble）
+
+## 布局组件
+- [Flex 弹性布局](docs/flex.md)（x-flex）
+- [Box 通用容器](docs/box.md)（x-box）
+- [Container 布局容器](docs/container.md)（x-container）
+- [Divider 分割线](docs/divider.md)（x-divider）
+- [Animation 动效](docs/animation.md)（x-animation）
+
+## 表单组件
+- [Switch 开关](docs/switch.md)（x-switch）
+- [Slider 滑块](docs/slider.md)（x-slider）
+- [Input 输入框](docs/input.md)（x-input）
+- [OTP 验证码](docs/otp.md)（x-otp）
+- [Textarea 文本域](docs/textarea.md)（x-textarea）
+- [Checkbox 复选](docs/checkbox.md)（x-checkbox）
+- [Radio 单选](docs/radio.md)（x-radio）
+- [Select 选择器](docs/select.md)（x-select）
+- [FileUpload 上传](docs/file.md)（x-file-input）
+- [Filter 筛选器](docs/filter.md)（x-filter）
+- [Form 表单](docs/form.md)（x-form）
+
+## 导航组件
+- [Menu 菜单](docs/menu.md)（x-menu）
+- [Tabs 标签页](docs/tabs.md)（x-tabs）
+- [Accordion 折叠面板](docs/accordion.md)（x-accordion）
+- [Collapse 折叠区域](docs/collapse.md)（x-collapse）
+- [Breadcrumb 面包屑](docs/breadcrumb.md)（x-breadcrumb）
+- [Carousel 轮播图](docs/carousel.md)（x-carousel）
+- [Pagination 分页](docs/pagination.md)（x-pagination）
+- [Tree 树形控件](docs/tree.md)（x-tree）
+
+## 数据展示
+- [Table 数据表格](docs/table.md)（x-table）
+
+## 反馈与浮层
+- [Drawer 抽屉](docs/drawer.md)（x-drawer）
+- [Dialog 对话框](docs/dialog.md)（x-dialog）
+- [Toast 轻提示](docs/toast.md)（x-toast）
+- [Alert 警告提示](docs/alert.md)（x-alert）
+- [Tooltip 文字提示](docs/tooltip.md)（x-tooltip）
+- [Popover 气泡卡片](docs/popover.md)（x-popover）
+- [Dropdown 下拉菜单](docs/dropdown.md)（x-dropdown）
+- [ContextMenu 右键菜单](docs/context-menu.md)（x-context-menu）

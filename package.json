@@ -42,6 +42,7 @@
     "build:demo:vue": "vite build --config demo-vue/vite.config.ts",
     "type-check:demo:vue": "vue-tsc --noEmit -p demo-vue/tsconfig.json",
     "build:all": "vite build && node scripts/gen-ide-metadata.mjs && vite build --config demo-vue/vite.config.ts",
+    "gen:docs": "node scripts/gen-docs.mjs",
     "prepublishOnly": "yarn build:all"
   },
   "keywords": [],

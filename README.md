@@ -6,6 +6,8 @@
 
 > 当前进度：**M0–M3 已基本落地**（44 个组件，覆盖基础/布局/表单/导航/反馈五分类，P1 已交 spinner/tag、popover/dropdown、progress/divider/alert、tabs/accordion、breadcrumb、pagination 六批，另交 context-menu 右键菜单三件套、pagination 每页条数选择（`page-size-options`，内嵌 x-select）），M4 进行中（已交付 menu 三件套 + tabs/accordion/breadcrumb/carousel/pagination + table（列配置/本地远程/分页 wiring/排序/行选择/三态/外观旋钮全量落地，demo 已接入）），M5 工程化仅文档站。
 > 全局架构与规划设计见 [design.md](./design.md)，下一阶段优先序与决策倾向见 [plan.md](./plan.md)。
+>
+> 📚 **Markdown 文档 / AI 检索入口**：文档站全部示例与 API 已提取为纯 Markdown（`docs/`，50 篇），索引入口见 [docs/README.md](./docs/README.md)，llms.txt 风格清单见 [llms.txt](./llms.txt)；随文档站更新运行 `npm run gen:docs`。
 
 ## 特性
 

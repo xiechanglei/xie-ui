@@ -2,9 +2,9 @@
 
 基于原生 Web Components 实现的 UI 组件库，零框架依赖，可在任意框架或裸 HTML 中使用。
 
-> 🌐 **在线浏览文档站 / Demo**：<https://unpkg.com/@xie-work/xie-ui@1.0.0/dist/demo-vue/index.html>（随包发布的静态产物，无需本地构建即可体验全部已交付组件）
+> 🌐 **在线浏览文档站 / Demo**：<https://unpkg.com/@xie-work/xie-ui@1.2.0/dist/demo-vue/index.html>（随包发布的静态产物，无需本地构建即可体验全部已交付组件）
 
-> 当前进度：**M0–M3 已基本落地**（44 个组件，覆盖基础/布局/表单/导航/反馈五分类，P1 已交 spinner/tag、popover/dropdown、progress/divider/alert、tabs/accordion、breadcrumb、pagination 六批，另交 context-menu 右键菜单三件套、pagination 每页条数选择（`page-size-options`，内嵌 x-select）），M4 进行中（已交付 menu 三件套 + tabs/accordion/breadcrumb/carousel/pagination + table（列配置/本地远程/分页 wiring/排序/行选择/三态/外观旋钮全量落地，demo 已接入）），M5 工程化仅文档站。
+> 当前进度：**M0–M4 已基本落地**（48 个组件条目，覆盖基础/布局/表单/导航/数据展示/反馈与浮层六大分类，含主题面板；table、tree、timeline、otp、chat-bubble 等均已交付并接入 demo），M5 工程化进行中——已完成框架接入子包（`@xie-work/xie-ui/vue` / `@xie-work/xie-ui/react`）、IDE 元数据生成（web-types / html custom data）与 Markdown 文档提取（`docs/` + `llms.txt`）；CI、自动化测试与发布流程仍待补齐。
 > 全局架构与规划设计见 [design.md](./design.md)，下一阶段优先序与决策倾向见 [plan.md](./plan.md)。
 >
 > 📚 **Markdown 文档 / AI 检索入口**：文档站全部示例与 API 已提取为纯 Markdown（`docs/`，50 篇），索引入口见 [docs/README.md](./docs/README.md)，llms.txt 风格清单见 [llms.txt](./llms.txt)；随文档站更新运行 `npm run gen:docs`。
@@ -30,7 +30,7 @@ import '@xie-work/xie-ui';
 ### 2. 浏览器直接通过 `<script type="module">` 引入
 
 ```html
-<script type="module" src="https://unpkg.com/@xie-work/xie-ui@1.0.0/dist/index.js"></script>
+<script type="module" src="https://unpkg.com/@xie-work/xie-ui@1.2.0/dist/index.js"></script>
 <x-button variant="solid">确定</x-button>
 ```
 
@@ -252,6 +252,7 @@ import { XTable, XTableColumn } from '@xie-work/xie-ui/react';
 | Breadcrumb | `<x-breadcrumb>` + `<x-breadcrumb-item>` | ✅ 已交付（P1，面包屑：根单源下沉 `separator`（slash/chevron/none，chevron 吃内部已登记图标）并把末项回写 `current`（不可点 + `aria-current=page`）；`max-items` 收纳过长路径——首项与末项恒在、中间折成「…」挂到第一个被折叠项上，点它全展开并派发 `x-toggle`（「…」不占格，至少能合并两项才折）；`size` 只下发字号与间距；item 写了 `href` 即真链接（右键/新标签页等原生能力都在），点击先派发可取消 `x-select`（detail:{href,text}）——`preventDefault()` 即换前端路由，不写 href 退为占位锚（链接与文本共用一个 `<a>`，靠 href 有无可点，免拆二选一也不会出现两个无名 slot）；`nav` 地标 + role=list/listitem，格内文字单行不折字） |
 | Carousel | `<x-carousel>` + `<x-carousel-item>` | ✅ 已交付（P1，轮播图：实现走**原生 scroll-snap**（滑轨 overflow-x:auto + 每张自声明 flex:0 0 100%，拖拽/触控板/惯性全免费，JS 只做翻页协调）；`value` 当前张序（不反射，写它即滚向该张，静态 attribute 也生效）；`loop` 无限滚动（首尾克隆哨兵 data-clone 不计张数，环绕/拖过端点都只挪一步、落定同位瞬移真张，哨兵 aria-hidden+inert；关则端点箭头置灰、自动播放停）；每张 `scroll-snap-stop:always` 快速甩动逐站停靠不跳张；`interval` 自动播放 ms（悬停/聚焦内部/页签隐藏暂停，移开恢复）；`arrows` 左右圆钮（缺省开，Boolean 缺省真值不落 attribute 故不反射、镜像成宿主 no-arrows 假标记供 CSS 消费——tabs 同款坑）；`indicator` dot/line/none；`next()/prev()/goTo(i)`；落定优先 scrollend（老浏览器退回 120ms debounce）取整回写并统一派发 `x-change`（拖拽/按钮/自动/程序化同一条路径）；无障碍全套（region+carousel 描述、每张自动「第 n 张共 m 张」、指示钮 aria-current）；reduced-motion 切张瞬移；高度由消费方给或张内容撑开；键盘不截←→防误伤张内横向内容；part=track/prev/next/indicators） |
 | Pagination | `<x-pagination>` | ✅ 已交付（P1，分页独立件（为未来 x-table 的 `slot="pagination"` 内容源）：`total`÷`page-size` 内部算 `pageCount`，`page`（反射）单源；页码省略走 MUI 同款窗口算法（首尾恒在、当前页摆 `sibling-count` 格、够不着填「…」）；首/末页时上一步/下一步自动禁用，单页默认整体隐藏（`always-visible` 强常驻）；观感对齐 FlyonUI/daisyUI 口径：`variant` 三档 text 无框 ghost（缺省，悬停才上色、当前页实底主色）/ soft 淡底簇（当前页主色 soft）/ outline 描边；点页码/翻页派发可取消 `x-change`（detail:{page,pageSize,pageCount}，`preventDefault()` 即 page 回退），程序化写 page 只同步不派发避回环（x-tabs 同口径）；`next()/prev()`；`size` sm/md/lg 走宿主局部变量；**每页条数选择**——`page-size-options="10,20,50"`（数组 property 亦可）即在最左侧内嵌库内 `<x-select>` 列出候选，当前 `page-size` 不在表内会自动并入并排进升序位（不写候选即不显，选择器本身与库内 select 行为一致：点选即 `x-change` 可取消）；换档先派可取消 `x-page-size-change`（detail:{pageSize,page}，veto 则 select 回退选中值、page/pageSize 双双不动；成功才写 `pageSize` 并按 MUI 锚定换算 `page`（`floor((page-1)*old/new)+1` 夹紧，换档后首行尽量不变），且**不再补发 `x-change`**——同一次动作只一条事件），换算后页码窗口/省略号随之重算；候选文本变化即重灌 select 的 `options`（内嵌撞名：select 自身的 `x-change` 就地 `stopPropagation()`，veto 靠 `preventDefault()` 让 select 自己回退）；开了选择器即不再「单页自动隐藏」（`always-visible` 语义让位给常驻的条数档）；定宽 88px（够放三位候选 + 右侧 chevron 留位，防行宽随档位抖动）；`size` sm/md→select sm、lg→md，`disabled` 一并传导；当前页 `aria-current=page`、首/末双箭头暂不做（注册表无 chevrons-left，按「图标只收库内实际用到的」不新增）；part=nav/pages/sizes/size-select/prev/next/page/ellipsis |
+| Tree | `<x-tree>` + `<x-tree-node>` | ✅ 已交付（M4，树形控件两件套：`x-tree` 是 `role="tree"` 壳，**DOM 嵌套即树结构**——不另存数据，异步晚到节点由 `slotchange` + MutationObserver 双保险自愈；`x-tree-node` 是「箭头 + 复选框（可选）+ 标题」节点行，`value` 缺省按文档序补 `t0/t1…`、`label` 快捷单行省略 / `slot=header` 任意复杂行（徽标/权限码/操作钮，点其中交互件不触发展开）、`expanded` 驱动 grid 高度动画、`disabled` 不参与联动聚合；根负责父子勾选联动 `checkable`/`cascade`（勾父全选后代、自底向上聚合半选，`getCheckedKeys(includeHalf?)` 一次拿「勾中 + 半选祖先」提交集、`setCheckedKeys()` 静默回填、`expandAll()/collapseAll()` 静默批量），事件 `x-change`（detail:{value,half,source,checked}）/`x-toggle`；roving tabindex 键盘导航（↑↓/→←/Home/End/Space/Enter）；节点可脱离根单独使用；part=tree/row/toggle/box/label/children） |
 | Drawer | `<x-drawer>` + `<x-drawer-header>` / `<x-drawer-footer>` | ✅ 已交付（M0；快捷用法只给 `title`/`subtitle` 即自动生成带关闭按钮的头部（显式 header 时让位），footer 自动贴底、按钮写 `command="close"` 即可关本抽屉；与内容无分隔线；Esc 走与对话框共享的浮层栈，只关最上层） |
 | ThemePanel | `<x-theme-panel>` | ✅ 已交付（M0，基于抽屉的右侧设置面板） |
 | Icon | `<x-icon>` | ✅ 已交付（M0，仅收录本库内部组件实际使用的图标，不派生更多） |

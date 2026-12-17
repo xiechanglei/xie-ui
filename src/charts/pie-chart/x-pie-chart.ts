@@ -309,7 +309,7 @@ class XPieChart extends XChartElement {
   }
 
   private __highlight(fi: number): void {
-    this.__paths.forEach((p, i) => p.classList.toggle('dim', i !== fi));
+    this.__paths.forEach((p, i) => p.classList.toggle('dim', fi >= 0 && i !== fi));
     this.__slicesGroup?.classList.toggle('is-dimmed', fi >= 0);
     const callouts = this.shadowRoot?.querySelectorAll('.callout');
     if (callouts) {

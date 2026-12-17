@@ -2,7 +2,7 @@
 
 基于原生 Web Components 实现的 UI 组件库，零框架依赖，可在任意框架或裸 HTML 中使用。
 
-> 🌐 **在线浏览文档站 / Demo**：<https://unpkg.com/@xie-work/xie-ui@1.3.0/dist/demo-vue/index.html>（随包发布的静态产物，无需本地构建即可体验全部已交付组件）
+> 🌐 **在线浏览文档站 / Demo**：<https://unpkg.com/@xie-work/xie-ui@1.3.1/dist/demo-vue/index.html>（随包发布的静态产物，无需本地构建即可体验全部已交付组件）
 
 > 当前进度：**M0–M4 已基本落地**（59 个组件条目，覆盖基础/布局/表单/导航/数据展示/反馈与浮层六大分类，含主题面板；table、tree、timeline、otp、chat-bubble 等均已交付并接入 demo），M5 工程化进行中——已完成框架接入子包（`@xie-work/xie-ui/vue` / `@xie-work/xie-ui/react`）、图表附加子包（`@xie-work/xie-ui/charts`，Line / Bar / Pie / Sparkline / Scatter / Funnel / Heatmap / Radar / Gauge / Combo / Treemap 十一个组件）、IDE 元数据生成（web-types / html custom data）与 Markdown 文档提取（`docs/` + `llms.txt`）；CI、自动化测试与发布流程仍待补齐。
 > 全局架构与规划设计见 [design.md](./design.md)，下一阶段优先序与决策倾向见 [plan.md](./plan.md)。
@@ -52,7 +52,7 @@ import '@xie-work/xie-ui/charts';
 ### 3. 浏览器直接通过 `<script type="module">` 引入
 
 ```html
-<script type="module" src="https://unpkg.com/@xie-work/xie-ui@1.3.0/dist/index.js"></script>
+<script type="module" src="https://unpkg.com/@xie-work/xie-ui@1.3.1/dist/index.js"></script>
 <x-button variant="solid">确定</x-button>
 ```
 

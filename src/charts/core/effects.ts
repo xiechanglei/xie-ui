@@ -202,6 +202,72 @@ registerChartEffect('flow', (ctx) => {
     created.push(clone);
   });
 
+  /* 雷达：面积多边形（或轮廓多边形）白色副本按系列错峰亮起 */
+  let radars = Array.from(svg.querySelectorAll<SVGPathElement>('path.chart-radar'));
+  if (!radars.length) radars = Array.from(svg.querySelectorAll<SVGPathElement>('path.chart-radar-line'));
+  radars.forEach((path, idx) => {
+    const clone = path.cloneNode(true) as SVGPathElement;
+    clone.removeAttribute('style');
+    clone.removeAttribute('class');
+    clone.removeAttribute('part');
+    clone.setAttribute('aria-hidden', 'true');
+    clone.setAttribute('class', 'flow-radar');
+    const delay = idx * Math.round(flowDurationMs(ctx) / Math.max(6, radars.length + 2));
+    clone.style.animationDelay = `${delay}ms`;
+    path.parentNode?.insertBefore(clone, path.nextSibling);
+    created.push(clone);
+  });
+
+  /* 仪表盘：进度弧白色高光副本按序错峰亮起 */
+  const gauges = Array.from(svg.querySelectorAll<SVGPathElement>('path.chart-gauge'));
+  gauges.forEach((path, idx) => {
+    const clone = path.cloneNode(true) as SVGPathElement;
+    clone.removeAttribute('style');
+    clone.removeAttribute('class');
+    clone.removeAttribute('part');
+    clone.removeAttribute('pathLength');
+    clone.setAttribute('aria-hidden', 'true');
+    clone.setAttribute('class', 'flow-gauge');
+    const delay = idx * Math.round(flowDurationMs(ctx) / Math.max(6, gauges.length + 2));
+    clone.style.animationDelay = `${delay}ms`;
+    path.parentNode?.insertBefore(clone, path.nextSibling);
+    created.push(clone);
+  });
+
+  /* 矩形树图：叶子矩形白色高光按序错峰亮起 */
+  const leaves = Array.from(svg.querySelectorAll<SVGRectElement>('rect.treemap-leaf'));
+  leaves.forEach((leaf, idx) => {
+    const clone = leaf.cloneNode(true) as SVGRectElement;
+    clone.removeAttribute('style');
+    clone.removeAttribute('class');
+    clone.removeAttribute('part');
+    clone.removeAttribute('data-leaf');
+    clone.setAttribute('aria-hidden', 'true');
+    clone.setAttribute('class', 'flow-leaf');
+    const delay = idx * Math.round(flowDurationMs(ctx) / Math.max(6, leaves.length + 2));
+    clone.style.animationDelay = `${delay}ms`;
+    leaf.parentNode?.insertBefore(clone, leaf.nextSibling);
+    created.push(clone);
+  });
+
+  /* 热力图：单元格白色高光按行序错峰扫描 */
+  const cells = Array.from(svg.querySelectorAll<SVGRectElement>('rect.chart-cell'));
+  cells.forEach((cell, idx) => {
+    if (cell.classList.contains('heat-empty')) return;
+    const clone = cell.cloneNode(true) as SVGRectElement;
+    clone.removeAttribute('style');
+    clone.removeAttribute('class');
+    clone.removeAttribute('part');
+    clone.removeAttribute('data-row');
+    clone.removeAttribute('data-col');
+    clone.setAttribute('aria-hidden', 'true');
+    clone.setAttribute('class', 'flow-cell');
+    const delay = idx * Math.round(flowDurationMs(ctx) / Math.max(6, cells.length + 2));
+    clone.style.animationDelay = `${delay}ms`;
+    cell.parentNode?.insertBefore(clone, cell.nextSibling);
+    created.push(clone);
+  });
+
   /* 散点 / 气泡：各点按序错峰亮起白色光晕，形成扫描流动感 */
   const points = Array.from(svg.querySelectorAll<SVGCircleElement>('circle.chart-point'));
   points.forEach((point, idx) => {
@@ -237,23 +303,40 @@ interface PulsePoint {
   x: number;
   y: number;
   color?: string;
+  /** 矩形锚点（如热力单元格）宽高，缺省按圆点半径 3.5 渲染 */
+  w?: number;
+  h?: number;
+  rx?: number;
 }
 
 registerChartEffect('pulse', (ctx) => {
   const { svg } = ctx;
   const points = Array.isArray(ctx.meta.pulsePoints) ? (ctx.meta.pulsePoints as PulsePoint[]) : [];
-  const created: SVGCircleElement[] = [];
+  const created: SVGElement[] = [];
   points.forEach((p, idx) => {
     if (typeof p.x !== 'number' || typeof p.y !== 'number') return;
+    const isRect = typeof p.w === 'number' && typeof p.h === 'number' && p.w > 0 && p.h > 0;
     for (let ring = 0; ring < 2; ring++) {
-      const circle = el('circle', { class: 'pulse-ring', 'aria-hidden': 'true' });
-      circle.setAttribute('cx', String(p.x));
-      circle.setAttribute('cy', String(p.y));
-      circle.setAttribute('r', '3.5');
-      circle.style.stroke = p.color || 'var(--xie-color-primary)';
-      circle.style.animationDelay = `${idx * 400 + ring * 900}ms`;
-      insertBeforeHover(svg, circle);
-      created.push(circle);
+      const node = isRect
+        ? el('rect', {
+            class: 'pulse-ring pulse-square',
+            'aria-hidden': 'true',
+            x: p.x - (p.w as number) / 2,
+            y: p.y - (p.h as number) / 2,
+            width: p.w,
+            height: p.h,
+            rx: p.rx ?? 3,
+          })
+        : el('circle', { class: 'pulse-ring', 'aria-hidden': 'true' });
+      if (!isRect) {
+        node.setAttribute('cx', String(p.x));
+        node.setAttribute('cy', String(p.y));
+        node.setAttribute('r', '3.5');
+      }
+      node.style.stroke = p.color || 'var(--xie-color-primary)';
+      node.style.animationDelay = `${idx * 400 + ring * 900}ms`;
+      insertBeforeHover(svg, node);
+      created.push(node);
     }
   });
   return () => {

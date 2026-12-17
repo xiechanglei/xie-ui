@@ -210,6 +210,147 @@
   cursor: pointer;
   pointer-events: none;
 }
+.chart-cell {
+  pointer-events: none;
+}
+.heat-hover {
+  fill: none;
+  stroke: var(--xie-color-fg);
+  stroke-width: 2;
+  pointer-events: none;
+}
+.data-label.heat-value {
+  font-size: 10px;
+  font-weight: 600;
+  stroke: none;
+}
+.heat-scale-text {
+  fill: var(--xie-color-muted);
+  font-size: 10px;
+  font-family: inherit;
+  user-select: none;
+  pointer-events: none;
+}
+.radar-ring,
+.radar-spoke {
+  fill: none;
+  stroke: color-mix(in oklab, var(--xie-color-border) 65%, transparent);
+  stroke-width: 1;
+  pointer-events: none;
+}
+.radar-ring.outer {
+  stroke: color-mix(in oklab, var(--xie-color-border) 95%, transparent);
+}
+.radar-axis-label {
+  pointer-events: none;
+}
+.radar-tick {
+  fill: var(--xie-color-muted);
+  font-size: 10px;
+  font-family: inherit;
+  paint-order: stroke;
+  stroke: var(--xie-color-bg);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  pointer-events: none;
+  user-select: none;
+}
+.radar-point {
+  pointer-events: none;
+}
+.radar-series {
+  transition: opacity 0.15s ease;
+}
+.radar-series.dim {
+  opacity: 0.28;
+}
+
+/* 仪表盘 */
+.gauge-track {
+  fill: none;
+  stroke: color-mix(in oklab, var(--xie-color-border) 72%, transparent);
+  pointer-events: none;
+}
+.gauge-range {
+  fill: none;
+  opacity: 0.3;
+  pointer-events: none;
+}
+.gauge-range.active {
+  opacity: 0.55;
+}
+.gauge-tick {
+  stroke: color-mix(in oklab, var(--xie-color-border) 90%, transparent);
+  stroke-width: 1;
+  pointer-events: none;
+}
+.gauge-tick-label {
+  fill: var(--xie-color-muted);
+  font-size: 10px;
+  font-family: inherit;
+  pointer-events: none;
+  user-select: none;
+}
+.chart-gauge {
+  fill: none;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.gauge-dot {
+  stroke: var(--xie-color-bg);
+  stroke-width: 2;
+  pointer-events: none;
+}
+.gauge-value {
+  fill: var(--xie-color-fg);
+  font-family: inherit;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  user-select: none;
+}
+.gauge-caption {
+  fill: var(--xie-color-muted);
+  font-size: 12px;
+  font-family: inherit;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* 矩形树图 */
+.treemap-leaf {
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+.treemap-leaf.dim {
+  opacity: 0.3;
+}
+.treemap-group-bg {
+  pointer-events: none;
+}
+.treemap-group-title {
+  fill: var(--xie-color-fg);
+  font-size: 11px;
+  font-weight: 600;
+  font-family: inherit;
+  pointer-events: none;
+  user-select: none;
+}
+.treemap-hover {
+  fill: none;
+  stroke: var(--xie-color-fg);
+  stroke-width: 2;
+  pointer-events: none;
+}
+.data-label.treemap-name {
+  font-size: 12px;
+  font-weight: 600;
+  stroke: none;
+}
+.data-label.treemap-value {
+  font-size: 10px;
+  stroke: none;
+}
 
 /* 常驻数值标注（统一由 core/label.ts 创建）：中性文本 + 背景色 halo，压在图形上也清晰可读 */
 .data-label {
@@ -356,6 +497,33 @@
   transform-origin: center;
   animation: x-chart-flow-dot var(--xie-chart-flow-duration) ease-in-out infinite;
 }
+.flow-cell,
+.flow-radar,
+.flow-leaf {
+  fill: #fff;
+  stroke: none;
+  opacity: 0;
+  pointer-events: none;
+  animation: x-chart-flow-pie var(--xie-chart-flow-duration) ease-in-out infinite;
+}
+/* 热力单元格 / 树图叶面面积大，扫描改为极轻的微光起伏，避免整块白色闪烁 */
+.flow-cell,
+.flow-leaf {
+  animation-name: x-chart-flow-cell;
+}
+@keyframes x-chart-flow-cell {
+  0%, 100% { opacity: 0; }
+  42% { opacity: 0.09; }
+  62% { opacity: 0.04; }
+}
+.flow-gauge {
+  fill: none;
+  stroke: #fff;
+  stroke-linecap: round;
+  opacity: 0;
+  pointer-events: none;
+  animation: x-chart-flow-pie var(--xie-chart-flow-duration) ease-in-out infinite;
+}
 @keyframes x-chart-flow-dot {
   0%, 100% { opacity: 0; transform: scale(0.8); }
   38% { opacity: 0.55; transform: scale(1.5); }
@@ -386,6 +554,15 @@
   0% { transform: scale(0.55); opacity: 0.85; }
   80%, 100% { transform: scale(2.7); opacity: 0; }
 }
+/* 矩形锚点（热力单元格 / 树图叶子）只做轻描边呼吸，不做大幅外扩 */
+.pulse-ring.pulse-square {
+  stroke-width: 1.2;
+  animation: x-chart-pulse-square 2.2s cubic-bezier(0.25, 0.5, 0.35, 1) infinite;
+}
+@keyframes x-chart-pulse-square {
+  0% { transform: scale(1); opacity: 0.5; }
+  70%, 100% { transform: scale(1.025); opacity: 0; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .anim-line,
@@ -399,13 +576,19 @@
   .hover-layer.is-switch .hover-dot,
   .flow-slice,
   .flow-dot,
+  .flow-cell,
+  .flow-radar,
+  .flow-leaf,
+  .flow-gauge,
   .pulse-ring,
   .funnel-stage.is-switch {
     animation: none !important;
   }
   .slice,
   .callout,
-  .funnel-stage {
+  .funnel-stage,
+  .radar-series,
+  .treemap-leaf {
     transition: none;
   }
   .tooltip,

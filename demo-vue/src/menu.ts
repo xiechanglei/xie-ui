@@ -105,6 +105,11 @@ export const MENU: MenuGroup[] = [
       { id: 'sparkline', label: 'Sparkline 迷你趋势图', tag: 'x-sparkline', status: 'done' },
       { id: 'scatter-chart', label: 'Scatter Chart 散点图', tag: 'x-scatter-chart', status: 'done' },
       { id: 'funnel-chart', label: 'Funnel Chart 漏斗图', tag: 'x-funnel-chart', status: 'done' },
+      { id: 'heatmap-chart', label: 'Heatmap Chart 热力图', tag: 'x-heatmap-chart', status: 'done' },
+      { id: 'radar-chart', label: 'Radar Chart 雷达图', tag: 'x-radar-chart', status: 'done' },
+      { id: 'gauge-chart', label: 'Gauge Chart 仪表盘', tag: 'x-gauge-chart', status: 'done' },
+      { id: 'combo-chart', label: 'Combo Chart 组合图', tag: 'x-combo-chart', status: 'done' },
+      { id: 'treemap-chart', label: 'Treemap Chart 矩形树图', tag: 'x-treemap-chart', status: 'done' },
     ],
   },
   {

@@ -71,6 +71,11 @@
 - [Sparkline 迷你趋势图](docs/sparkline.md)（x-sparkline）
 - [Scatter Chart 散点图](docs/scatter-chart.md)（x-scatter-chart）
 - [Funnel Chart 漏斗图](docs/funnel-chart.md)（x-funnel-chart）
+- [Heatmap Chart 热力图](docs/heatmap-chart.md)（x-heatmap-chart）
+- [Radar Chart 雷达图](docs/radar-chart.md)（x-radar-chart）
+- [Gauge Chart 仪表盘](docs/gauge-chart.md)（x-gauge-chart）
+- [Combo Chart 组合图](docs/combo-chart.md)（x-combo-chart）
+- [Treemap Chart 矩形树图](docs/treemap-chart.md)（x-treemap-chart）
 
 ## 反馈与浮层
 - [Drawer 抽屉](docs/drawer.md)（x-drawer）

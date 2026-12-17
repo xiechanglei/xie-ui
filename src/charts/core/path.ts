@@ -104,9 +104,31 @@ export function bandAreaPath(top: Pt[], bottom: Pt[], smooth = false, step = fal
   return `${upper} ${lower} Z`;
 }
 
+/** 多边形 path：按顺序连接各点，默认闭合（雷达网格环与数据多边形共用） */
+export function polygonPath(points: Pt[], closed = true): string {
+  const n = points.length;
+  if (!n) return '';
+  let d = `M ${r2(points[0].x)} ${r2(points[0].y)}`;
+  for (let i = 1; i < n; i++) d += ` L ${r2(points[i].x)} ${r2(points[i].y)}`;
+  return closed ? `${d} Z` : d;
+}
+
 /** 极坐标 → 直角坐标（角度以 -π/2 为 12 点方向基准，调用方自行加偏移） */
 export function polarPoint(cx: number, cy: number, r: number, angle: number): Pt {
   return { x: cx + r * Math.cos(angle), y: cy + r * Math.sin(angle) };
+}
+
+/** 圆弧 path：从 start 到 end 沿 SVG 正方向（顺/逆由 end-start 符号决定）绘制；用于仪表盘轨道与进度弧 */
+export function arcPath(cx: number, cy: number, r: number, start: number, end: number): string {
+  const delta = end - start;
+  const sweep = Math.min(Math.abs(delta), Math.PI * 2 - 1e-4);
+  if (sweep <= 1e-6 || r <= 0) return '';
+  const dir = delta >= 0 ? 1 : -1;
+  const p1 = polarPoint(cx, cy, r, start);
+  const p2 = polarPoint(cx, cy, r, start + dir * sweep);
+  const large = sweep > Math.PI ? 1 : 0;
+  const sweepFlag = dir > 0 ? 1 : 0;
+  return `M ${r2(p1.x)} ${r2(p1.y)} A ${r2(r)} ${r2(r)} 0 ${large} ${sweepFlag} ${r2(p2.x)} ${r2(p2.y)}`;
 }
 
 /** 饼 / 环扇区 path（start/end 为弧度；innerR=0 即实心扇形） */

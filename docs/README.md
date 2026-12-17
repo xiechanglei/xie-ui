@@ -61,6 +61,11 @@
 | `x-sparkline` | Sparkline 迷你趋势图 | [sparkline.md](./sparkline.md) |
 | `x-scatter-chart` | Scatter Chart 散点图 | [scatter-chart.md](./scatter-chart.md) |
 | `x-funnel-chart` | Funnel Chart 漏斗图 | [funnel-chart.md](./funnel-chart.md) |
+| `x-heatmap-chart` | Heatmap Chart 热力图 | [heatmap-chart.md](./heatmap-chart.md) |
+| `x-radar-chart` | Radar Chart 雷达图 | [radar-chart.md](./radar-chart.md) |
+| `x-gauge-chart` | Gauge Chart 仪表盘 | [gauge-chart.md](./gauge-chart.md) |
+| `x-combo-chart` | Combo Chart 组合图 | [combo-chart.md](./combo-chart.md) |
+| `x-treemap-chart` | Treemap Chart 矩形树图 | [treemap-chart.md](./treemap-chart.md) |
 | `x-drawer` | Drawer 抽屉 | [drawer.md](./drawer.md) |
 | `x-dialog` | Dialog 对话框 | [dialog.md](./dialog.md) |
 | `x-toast` | Toast 轻提示 | [toast.md](./toast.md) |
@@ -140,6 +145,11 @@
 - [Sparkline 迷你趋势图](./sparkline.md)（`x-sparkline`）
 - [Scatter Chart 散点图](./scatter-chart.md)（`x-scatter-chart`）
 - [Funnel Chart 漏斗图](./funnel-chart.md)（`x-funnel-chart`）
+- [Heatmap Chart 热力图](./heatmap-chart.md)（`x-heatmap-chart`）
+- [Radar Chart 雷达图](./radar-chart.md)（`x-radar-chart`）
+- [Gauge Chart 仪表盘](./gauge-chart.md)（`x-gauge-chart`）
+- [Combo Chart 组合图](./combo-chart.md)（`x-combo-chart`）
+- [Treemap Chart 矩形树图](./treemap-chart.md)（`x-treemap-chart`）
 
 ### 反馈与浮层
 

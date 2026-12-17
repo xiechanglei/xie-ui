@@ -55,14 +55,21 @@ class XFormItem extends XBaseElement {
   static tag = 'x-form-item';
 
   static properties: Record<string, PropertyOptions> = {
+    /** 字段标签文本（也推进控件 aria-label 做无障碍关联） */
     label: { type: 'String', default: '' },
+    /** 字段名（权威绑定键，强制下沉给控件；用于校验规则匹配） */
     name: { type: 'String', default: '' },
+    /** 必填标记：显示星号并下沉给控件（反射） */
     required: { type: 'Boolean', reflect: true, default: false },
+    /** 字段下方的帮助说明文本 */
     help: { type: 'String', default: '' },
+    /** 外部注入的错误提示（非空即展示错误态） */
     error: { type: 'String', default: '' },
-    // 布局细调：空串 = 继承 x-form；显式设置则覆盖（反射便于 CSS/外部观察）
+    /** 字段级 label 位置覆盖（空 = 继承 x-form） */
     labelPosition: { type: 'String', reflect: true, default: '' },
+    /** 字段级 label 对齐覆盖（空 = 继承 x-form） */
     labelAlign: { type: 'String', reflect: true, default: '' },
+    /** 字段级 label 列宽覆盖（空 = 继承 x-form） */
     labelWidth: { type: 'String', reflect: true, default: '' },
   };
 

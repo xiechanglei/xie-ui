@@ -24,6 +24,8 @@ import '../icon/x-icon.js';
 import avatarStyles from './x-avatar.css?inline';
 
 export type AvatarShape = 'default' | 'circle' | 'rounded' | 'square';
+/** 尺寸：令牌别名（也可扩展任意 CSS 长度） */
+export type AvatarSize = 'sm' | 'md' | 'lg';
 export type AvatarColor =
   | 'default'
   | 'primary'
@@ -64,7 +66,7 @@ class XAvatar extends XBaseElement {
   declare alt: string;
   declare text: string;
   declare name: string;
-  declare size: string;
+  declare size: AvatarSize | (string & {});
   declare shape: AvatarShape;
   declare color: AvatarColor;
 

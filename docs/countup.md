@@ -55,15 +55,20 @@ el.value = 9999; // 滚动中途再改：从画面上的数字接着走，不回
 
 ### 前后缀 · 小数 · 分组
 
-prefix/suffix 挂前后缀；decimals 缺省自动跟随目标值小数位；grouping 关掉千分位
+prefix/suffix 挂前后缀；decimals 缺省自动跟随目标值小数位；grouping 默认开，脚本里设 el.grouping = false 关掉千分位
 
 ```html
 <div class="demo-stage" style="font-size: 28px; font-weight: 600">
   <x-count-up value="1289564" prefix="¥"></x-count-up>
   <x-count-up value="62.5" suffix="%" duration="1000"></x-count-up>
   <x-count-up value="-12345.6" duration="1000"></x-count-up>
-  <x-count-up value="1234567" grouping="false" suffix=" 人次"></x-count-up>
+  <x-count-up id="cu-no-group" value="1234567" suffix=" 人次"></x-count-up>
 </div>
+```
+
+```js
+const el = document.querySelector("#cu-no-group");
+el.grouping = false; // 默认 true；关闭写 property（Vue 用 :grouping="false"）
 ```
 
 ### 尺寸与排版随上下文
@@ -105,7 +110,7 @@ el.immediate();  // 无动画落定；也可 el.immediate(8888) 带目标
 | `duration` | 滚动时长（ms） | number | 1500 |
 | `easing` | 缓动：linear / ease-out（先快后慢）/ ease-in-out | string | 'ease-out' |
 | `decimals` | 小数位数；-1 = 自动跟随目标值小数位 | number | -1 |
-| `grouping` | 千分位分隔开关（反射） | boolean | true |
+| `grouping` | 千分位分隔开关（反射）；默认 true，关闭写 el.grouping = false（Vue 用 :grouping="false"） | boolean | true |
 | `separator` | 千分位符 | string | ',' |
 | `prefix / suffix` | 前缀 / 后缀文本（如 ¥、%、人） | string | '' |
 | `trigger` | 起播方式（反射）：mount（缺省，即挂即滚）/ visible（首次进视口才滚）；未知值按 mount 兜底 | string | 'mount' |

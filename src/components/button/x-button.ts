@@ -16,6 +16,7 @@ import buttonStyles from './x-button.css?inline';
 export type ButtonVariant = 'solid' | 'outline' | 'ghost' | 'soft';
 /** 语义色（颜色）轴：default 为中性缺省态（次要/取消类按钮，非强调角色），其余为 6 个强调角色 */
 export type ButtonColor = 'default' | 'primary' | 'secondary' | 'success' | 'warning' | 'danger' | 'info';
+/** 尺寸档 */
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 class XButton extends XBaseElement {
@@ -27,7 +28,9 @@ class XButton extends XBaseElement {
     size: { type: 'String', reflect: true, default: 'md' },
     /** 点击后向上递交的命令名（空 = 纯按钮，只发 x-click）；不反射：属纯输入型属性，不参与样式 */
     command: { type: 'String', default: '' },
+    /** 禁用状态：不可点击、降低透明度并保留占位 */
     disabled: { type: 'Boolean', reflect: true, default: false },
+    /** 加载中：显示 spinner 并临时禁用交互 */
     loading: { type: 'Boolean', reflect: true, default: false },
   };
 

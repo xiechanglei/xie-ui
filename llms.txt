@@ -6,12 +6,14 @@
 ## 核心文档
 - [组件文档索引](docs/README.md): 全部分类、标签速查与逐篇文档入口
 - [项目 README](README.md): 安装、引入、通用 API 约定、Vue/React 接入与组件列表
+- [使用须知](usage.md): 布尔属性 / TS querySelector / property 分工 / IDE 提示
 - [命令体系](command.md): command 跨层消息协议
 - [架构设计](design.md): 设计取舍、组件范式与更新记录
 - [路线图](plan.md): 阶段规划与待办
 
 ## 指南
 - [介绍](docs/start.md)
+- [使用须知](docs/usage.md)
 - [命令体系](docs/command.md)
 - [主题定制](docs/theme.md): x-theme-panel
 

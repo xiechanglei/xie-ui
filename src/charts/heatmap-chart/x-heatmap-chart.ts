@@ -16,6 +16,7 @@
 import { define, type PropertyOptions } from '../../core/element.js';
 import {
   XChartElement,
+  type ChartColor,
   type ChartLegendItem,
   type ChartSelectDetail,
   finiteOrNull,
@@ -99,7 +100,7 @@ class XHeatmapChart extends XChartElement {
   declare label: string;
   declare legend: boolean;
   declare values: boolean;
-  declare color: string;
+  declare color: ChartColor;
 
   private __labels: string[] = [];
   private __rows: string[] = [];

@@ -23,10 +23,15 @@ class XContextItem extends XBaseElement {
   static tag = 'x-context-item';
 
   static properties: Record<string, PropertyOptions> = {
+    /** 操作值（x-select 事件的 detail.item.value） */
     value: { type: 'String', reflect: true, default: '' },
+    /** 行文本（写了则隐藏默认插槽，优先取属性） */
     label: { type: 'String', default: '' },
+    /** 右侧弱化备注（快捷键提示、数量、状态词等） */
     note: { type: 'String', default: '' },
+    /** 语义色（缺省跟随前景） */
     color: { type: 'String', reflect: true, default: '' },
+    /** 禁用该行（点击不触发、不收起菜单） */
     disabled: { type: 'Boolean', reflect: true, default: false },
   };
 

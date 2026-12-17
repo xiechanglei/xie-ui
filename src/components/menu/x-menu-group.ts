@@ -16,9 +16,13 @@ class XMenuGroup extends XBaseElement {
   static tag = 'x-menu-group';
 
   static properties: Record<string, PropertyOptions> = {
+    /** 分组标题 */
     label: { type: 'String', default: '' },
+    /** 可折叠分组（显示折叠箭头钮，反射） */
     collapsible: { type: 'Boolean', reflect: true, default: false },
+    /** 折叠态（仅 collapsible 时生效，反射） */
     collapsed: { type: 'Boolean', reflect: true, default: false },
+    /** 窄栏轨道态（反射） */
     rail: { type: 'Boolean', reflect: true, default: false },
   };
 

@@ -35,6 +35,10 @@ export type BoxColor = 'default' | 'primary' | 'secondary' | 'success' | 'warnin
 export type BoxWidth = 'full' | 'fit';
 /** 阴影档位 */
 export type BoxShadow = 'none' | 'sm' | 'md' | 'lg';
+/** 内边距：令牌别名，或任意 CSS 长度 */
+export type BoxPadding = 'none' | 'xs' | 'sm' | 'md' | 'lg' | 'xl' | (string & {});
+/** 圆角：别名，或任意 CSS 长度 */
+export type BoxRadius = 'none' | 'sm' | 'md' | 'lg' | 'full' | (string & {});
 
 /** padding 别名 → 令牌值；未命中则原样作为 CSS 长度（与 x-flex 的 gap 别名口径一致） */
 const PAD_ALIAS: Record<string, string> = {
@@ -73,8 +77,8 @@ class XBox extends XBaseElement {
   declare variant: BoxVariant;
   declare color: BoxColor;
   declare width: BoxWidth;
-  declare padding: string;
-  declare radius: string;
+  declare padding: BoxPadding;
+  declare radius: BoxRadius;
   declare shadow: BoxShadow;
   declare hoverable: boolean;
 

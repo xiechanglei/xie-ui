@@ -31,16 +31,29 @@ class XCheckbox extends XBaseElement {
   static formAssociated = true;
 
   static properties: Record<string, PropertyOptions> = {
+    /** 是否选中（反射） */
     checked: { type: 'Boolean', reflect: true, default: false },
+    /** 三方态：部分选中（反射） */
     indeterminate: { type: 'Boolean', reflect: true, default: false },
+    /** 是否禁用（反射） */
     disabled: { type: 'Boolean', reflect: true, default: false },
+    /** 必填（走原生 FCCE 校验，反射） */
     required: { type: 'Boolean', reflect: true, default: false },
-    // name 反射：FCCE 的 FormData 键取自「宿主 name attribute」，故必须保持 attribute 与 property 同步
+    /**
+     * 表单字段名（反射，FormData 键）
+     *
+     * name 反射：FCCE 的 FormData 键取自「宿主 name attribute」，故必须保持 attribute 与 property 同步
+     */
     name: { type: 'String', reflect: true, default: '' },
+    /** 选中时提交/回报的值（默认 'on'） */
     value: { type: 'String', default: 'on' },
+    /** 标签文本（作为无障碍名；x-checkbox-item 同时展示在方框旁） */
     label: { type: 'String', default: '' },
+    /** 尺寸档位（反射） */
     size: { type: 'String', reflect: true, default: 'md' },
+    /** 方框形态（反射） */
     shape: { type: 'String', reflect: true, default: 'rounded' },
+    /** 强调语义色（反射） */
     color: { type: 'String', reflect: true, default: 'primary' },
   };
 

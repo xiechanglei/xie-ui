@@ -7,6 +7,7 @@
 ## 快速入口
 
 - 组件库总览 / 安装 / Vue & React 接入：[start.md](./start.md)
+- 使用须知（布尔属性 / TS querySelector / property 分工 / IDE 提示）：[usage.md](./usage.md)
 - 命令体系（command 协议）：[command.md](./command.md)
 - 主题定制（设计令牌）：[theme.md](./theme.md)
 - 项目说明：[README.md](../README.md) · 架构设计：[design.md](../design.md) · 路线图：[plan.md](../plan.md)
@@ -80,6 +81,7 @@
 ### 指南
 
 - [介绍](./start.md)
+- [使用须知](./usage.md)
 - [命令体系](./command.md)
 - [主题定制](./theme.md)（`x-theme-panel`）
 

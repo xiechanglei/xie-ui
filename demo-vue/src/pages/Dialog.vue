@@ -47,10 +47,10 @@ const setupDialogBase = (root: HTMLElement) => {
   if (log) d.addEventListener('x-close', () => (log.textContent = '事件：x-close 已触发（' + new Date().toLocaleTimeString() + '）'));
 };
 
-const STRICT_SOURCE = `<x-button id="dlg-strict-btn" variant="outline">打开不可关闭的对话框（closable=false）</x-button>
-<x-dialog id="dlg-strict" label="必读协议" title="服务条款有更新" closable="false">
+const STRICT_SOURCE = `<x-button id="dlg-strict-btn" variant="outline">打开不可关闭的对话框（el.closable = false）</x-button>
+<x-dialog id="dlg-strict" label="必读协议" title="服务条款有更新">
   <div>
-    <p style="${P_STYLE}">本对话框写了 closable="false"：点遮罩、按 Esc 都不会关闭，头部那个关闭按钮也不再出现。只有点下面两个按钮（一个写 command="close"、一个调 hide()）才会关——命令式入口不受这个旋钮限制。</p>
+    <p style="${P_STYLE}">本对话框在脚本里设了 el.closable = false：点遮罩、按 Esc 都不会关闭，头部那个关闭按钮也不再出现。只有点下面两个按钮（一个写 command="close"、一个调 hide()）才会关——命令式入口不受这个旋钮限制。</p>
   </div>
   <x-dialog-footer>
     <x-button command="close">稍后再说</x-button>
@@ -63,6 +63,7 @@ const setupDialogStrict = (root: HTMLElement) => {
   const ok = root.querySelector('#dlg-strict-ok');
   const d = root.querySelector('#dlg-strict') as DialogHost | null;
   if (!btn || !d) return;
+  d.closable = false; // 默认 true；关闭写 property
   btn.addEventListener('click', () => d.show());
   if (ok) ok.addEventListener('click', () => d.hide());
 };
@@ -119,7 +120,7 @@ const setupDialogForm = (root: HTMLElement) => {
 const DIALOG_PROPS_ROWS = [
   ['open', '是否展开（反射属性）', 'boolean', 'false'],
   ['width', '面板宽度（面板内超高由中部滚动消化）', 'string (CSS 长度)', "'480px'"],
-  ['closable', '是否允许用户关闭：点遮罩 / 按 Esc / 头部关闭按钮一并生效；hide() 不受限制（反射；同时承认字面量假值 closable="false"）', 'boolean', 'true'],
+  ['closable', '是否允许用户关闭：点遮罩 / 按 Esc / 头部关闭按钮一并生效；hide() 不受限制（反射；默认 true，关闭写 el.closable = false，Vue 用 :closable="false"）', 'boolean', 'true'],
   ['lock-scroll', '展开时锁定页面滚动', 'boolean', 'true'],
   ['label', '无障碍名称（aria-label）；留空时回退用 title', 'string', "''"],
   ['title', '快捷头部主标题：无显式 header 时自动生成带头部；属性会被转入 property', 'string', "''"],
@@ -188,12 +189,13 @@ dialog.addEventListener("x-close", () => console.log("已关闭"));
     />
 
     <Demo
-      title="closable=false（只能由按钮关闭）"
-      desc="点遮罩 / 按 Esc / 头部关闭按钮三条用户关闭路径一并禁用，适合必读协议、不可跳过的场景"
+      title="closable = false（只能由按钮关闭）"
+      desc="脚本里设 el.closable = false：点遮罩 / 按 Esc / 头部关闭按钮三条用户关闭路径一并禁用，适合必读协议、不可跳过的场景"
       :source="STRICT_SOURCE"
       :script='`
 const dialog = document.querySelector("#dlg-strict");
-// closable="false"：遮罩 / Esc / 关闭按钮都失效；hide() 与 command="close" 仍可用
+dialog.closable = false; // 默认 true；关闭写 property（Vue 用 :closable="false"）
+// 遮罩 / Esc / 关闭按钮都失效；hide() 与 command="close" 仍可用
 document.querySelector("#dlg-strict-ok").addEventListener("click", () => dialog.hide());
 `'
       :setup="setupDialogStrict"

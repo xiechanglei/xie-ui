@@ -59,18 +59,31 @@ class XSelect extends XBaseElement {
   static formAssociated = true;
 
   static properties: Record<string, PropertyOptions> = {
+    /** 当前值（单选为 string；多选读写 values 数组） */
     value: { type: 'String', default: '' },
+    /** 禁用状态（反射） */
     disabled: { type: 'Boolean', reflect: true, default: false },
+    /** 必填（原生 FCCE 校验，反射） */
     required: { type: 'Boolean', reflect: true, default: false },
+    /** 表单字段名（反射，FormData 键） */
     name: { type: 'String', reflect: true, default: '' },
+    /** 未选中时触发件上的占位文本（不进入弹层列表） */
     placeholder: { type: 'String', default: '' },
+    /** 多选模式（反射） */
     multiple: { type: 'Boolean', reflect: true, default: false },
+    /** 可搜索模式：键入派发 x-search（反射） */
     filterable: { type: 'Boolean', reflect: true, default: false },
+    /** 搜索加载中：弹层显示 spinner 占位（反射） */
     loading: { type: 'Boolean', reflect: true, default: false },
+    /** x-search 防抖毫秒数（缺省 0 即逐字符派发，反射） */
     delay: { type: 'Number', reflect: true, default: 0 },
+    /** 外观形态（反射） */
     variant: { type: 'String', reflect: true, default: 'outline' },
+    /** 焦点/强调语义色（反射） */
     color: { type: 'String', reflect: true, default: 'primary' },
+    /** 尺寸档位（反射） */
     size: { type: 'String', reflect: true, default: 'md' },
+    /** 无障碍名（aria-label） */
     label: { type: 'String', default: '' },
   };
 
@@ -136,6 +149,7 @@ class XSelect extends XBaseElement {
     this.__populate();
     this.requestUpdate();
   }
+  /** 选项数据源（对象或纯字符串数组；赋值即重建弹层并重定位） */
   get options(): SelectOptionInput[] | undefined {
     return this._options;
   }

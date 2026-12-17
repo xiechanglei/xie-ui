@@ -8,7 +8,8 @@ import ApiTable from '../components/ApiTable.vue';
 const setupHostToggle = (root: HTMLElement) => {
   const contEl = root.querySelector('#cont-demo');
   if (!contEl) return;
-  const cont = contEl as unknown as { toggleRail: (force?: boolean) => void };
+  const cont = contEl as unknown as { toggleRail: (force?: boolean) => void; collapsible: boolean };
+  cont.collapsible = false; // 默认 true；关掉内置折叠钮要走 property
   const status = root.querySelector('#cont-status');
   root.querySelector('#cont-btn')?.addEventListener('click', () => cont.toggleRail());
   contEl.addEventListener('x-rail-change', (e) => {
@@ -42,7 +43,7 @@ const MAIN = `
 const CONT_BASIC = `<x-container collapsible ${SHELL_STYLE}>${SIDEBAR}${MAIN}\n</x-container>`;
 const CONT_RIGHT = `<x-container side="right" collapsible ${SHELL_STYLE}>${SIDEBAR}${MAIN}\n</x-container>`;
 const CONT_WIDTH = `<x-container collapsible sidebar-width="220px" ${SHELL_STYLE}>${SIDEBAR}${MAIN}\n</x-container>`;
-const CONT_HOST = `<x-container id="cont-demo" collapsible="false" ${SHELL_STYLE}>${SIDEBAR}${MAIN}\n</x-container>\n<x-button id="cont-btn" size="sm" style="margin-top: 12px">宿主自己的折叠钮</x-button>\n<span id="cont-status" style="margin-left: 12px; font-size: 13px; color: var(--xie-color-muted)">rail=false</span>`;
+const CONT_HOST = `<x-container id="cont-demo" ${SHELL_STYLE}>${SIDEBAR}${MAIN}\n</x-container>\n<x-button id="cont-btn" size="sm" style="margin-top: 12px">宿主自己的折叠钮</x-button>\n<span id="cont-status" style="margin-left: 12px; font-size: 13px; color: var(--xie-color-muted)">rail=false</span>`;
 
 // API 表数据（严格对齐 src/components/container/x-container.ts）
 const CONT_PROPS_ROWS = [
@@ -50,7 +51,7 @@ const CONT_PROPS_ROWS = [
   ['side', '侧栏方位', "'left' | 'right'", "'left'"],
   ['sidebar-width', '侧栏展开宽度（property sidebarWidth）', 'CSS 长度', "'260px'"],
   ['rail-width', '侧栏折叠宽度（property railWidth）', 'CSS 长度', "'68px'"],
-  ['collapsible', '是否显内置折叠按钮；写 "false" 即关（只影响按钮显隐，rail/toggleRail() 仍可用）', 'boolean', 'true'],
+  ['collapsible', '是否显示内置折叠按钮；默认 true，关闭写 el.collapsible = false（Vue 用 :collapsible="false"；只影响按钮显隐，rail/toggleRail() 仍可用）', 'boolean', 'true'],
 ];
 const CONT_METHODS_ROWS = [
   ['toggleRail(force?)', '切换侧栏折叠；force 可显式指定目标态'],
@@ -89,12 +90,13 @@ const CONT_PARTS_ROWS = [
     <Demo title="自定义侧栏宽度" desc='sidebar-width="220px"' :column="true" :source="CONT_WIDTH" />
 
     <Demo
-      title="不要内置折叠钮：collapsible=&quot;false&quot;"
-      desc="布尔属性除「出现即真」还认字面量假值：collapsible=&quot;false&quot; 即隐藏小钮；折叠能力没消失，用 rail 属性或 toggleRail() 由宿主自己接管"
+      title="不要内置折叠钮：collapsible = false"
+      desc="内置折叠钮默认开；在脚本里设 el.collapsible = false 即隐藏小钮（标准布尔属性只表达出现即真，关默认开走 property / Vue :collapsible=&quot;false&quot;）；折叠能力没消失，用 rail 属性或 toggleRail() 由宿主自己接管"
       :column="true"
       :source="CONT_HOST"
       :script='`
 const cont = document.querySelector("#cont-demo");
+cont.collapsible = false; // 默认 true；关闭写 property（Vue 用 :collapsible="false"）
 document.querySelector("#cont-btn").addEventListener("click", () => cont.toggleRail());
 cont.addEventListener("x-rail-change", (e) => console.log("rail =", e.detail.rail));
 `'

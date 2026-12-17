@@ -15,7 +15,9 @@ class XMenu extends XBaseElement {
   static tag = 'x-menu';
 
   static properties: Record<string, PropertyOptions> = {
+    /** 当前激活项的 value（程序化赋值同步高亮但不派发事件，反射） */
     value: { type: 'String', reflect: true, default: '' },
+    /** 窄栏轨道态（条件下沉给子项与分组，反射） */
     rail: { type: 'Boolean', reflect: true, default: false },
   };
 

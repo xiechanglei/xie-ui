@@ -23,13 +23,21 @@ class XRadio extends XBaseElement {
   static formAssociated = true;
 
   static properties: Record<string, PropertyOptions> = {
+    /** 是否选中（反射） */
     checked: { type: 'Boolean', reflect: true, default: false },
+    /** 禁用状态（反射） */
     disabled: { type: 'Boolean', reflect: true, default: false },
+    /** 必填（走原生 FCCE 校验，反射） */
     required: { type: 'Boolean', reflect: true, default: false },
+    /** 表单字段名（反射） */
     name: { type: 'String', reflect: true, default: '' },
+    /** 选项值（组内互斥的依据） */
     value: { type: 'String', default: '' },
+    /** 标签文本（显示在圆点旁，也是无障碍名） */
     label: { type: 'String', default: '' },
+    /** 尺寸档位（反射） */
     size: { type: 'String', reflect: true, default: 'md' },
+    /** 强调语义色（反射） */
     color: { type: 'String', reflect: true, default: 'primary' },
   };
 

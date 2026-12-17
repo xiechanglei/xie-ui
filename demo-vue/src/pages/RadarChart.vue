@@ -11,6 +11,7 @@ type RadarEl = HTMLElement & {
   labels?: string[];
   series?: RadarSeriesInput[];
   data?: Array<number | null>;
+  area: boolean;
   formatter?: (value: number, ctx: LabelCtx) => string;
 };
 
@@ -25,13 +26,14 @@ const RC_OUTLINE: RadarSeriesInput[] = [
   { name: '方案 B', data: [55, 78, 62, 72, 84, 58], color: 'success' },
 ];
 
-const setupRadar = (id: string, payload: { data?: Array<number | null>; series?: RadarSeriesInput[] }) => {
+const setupRadar = (id: string, payload: { data?: Array<number | null>; series?: RadarSeriesInput[]; area?: boolean }) => {
   return (root: HTMLElement) => {
     const el = root.querySelector(`#${id}`) as RadarEl | null;
     if (!el) return;
     el.labels = RC_LABELS;
     if (payload.series) el.series = payload.series;
     if (payload.data) el.data = payload.data;
+    if (payload.area === false) el.area = false; // 默认 true；关闭填充面写 property
   };
 };
 
@@ -60,7 +62,7 @@ const setupRadarCycle = setupRadar('rc-cycle', { series: RC_MULTI });
 const RADAR_PROPS_ROWS = [
   ['height', '图表高度（写局部变量，纯数字按 px）', 'string', "'240px'"],
   ['label', '无障碍名；缺省按图表类型生成摘要', 'string', "''"],
-  ['area', '填充数据多边形（半透明面积）；`area=&quot;false&quot;` 关闭后仅绘制轮廓与顶点（反射）', 'boolean', 'true'],
+  ['area', '填充数据多边形（半透明面积）；默认 true，关闭写 `el.area = false`（Vue 用 `:area="false"`）后仅绘制轮廓与顶点（反射）', 'boolean', 'true'],
   ['legend', '显示图例（多系列自动出现，单系列无名时隐藏）（反射）', 'boolean', 'true'],
   ['values', '常驻显示每个顶点的数值标注，与轴名冲突自动跳过（反射）', 'boolean', 'false'],
   ['formatter', '数值格式化函数 `(value, ctx) => string`，ctx 含 `index / label / seriesIndex / seriesName`，同时作用于常驻标注与 tooltip（property）', '(value, ctx) => string', 'undefined'],
@@ -148,19 +150,20 @@ chart.formatter = (value) => value + " 分";
 
     <Demo
       title="轮廓模式与自定义颜色"
-      desc="area=&quot;false&quot; 关闭填充面，仅保留轮廓与顶点；series.color 支持语义角色、`--变量` 或任意 CSS 颜色"
+      desc="脚本里设 chart.area = false 关闭填充面，仅保留轮廓与顶点；series.color 支持语义角色、`--变量` 或任意 CSS 颜色"
       :source='`
-<x-radar-chart id="rc-outline" area="false" height="320"></x-radar-chart>
+<x-radar-chart id="rc-outline" height="320"></x-radar-chart>
 `'
       :script='`
 const chart = document.querySelector("#rc-outline");
+chart.area = false; // 默认 true；关闭填充面写 property（Vue 用 :area="false"）
 chart.labels = ["销售", "市场", "研发", "客服", "运营", "产品"];
 chart.series = [
   { name: "方案 A", data: [70, 60, 80, 50, 65, 75], color: "primary" },
   { name: "方案 B", data: [55, 78, 62, 72, 84, 58], color: "success" }
 ];
 `'
-      :setup="setupRadar('rc-outline', { series: RC_OUTLINE })"
+      :setup="setupRadar('rc-outline', { series: RC_OUTLINE, area: false })"
     />
 
     <Demo

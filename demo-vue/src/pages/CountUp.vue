@@ -44,13 +44,18 @@ const setupCountMethods = (root: HTMLElement) => {
   root.querySelector('#cu-immediate')?.addEventListener('click', () => { num.immediate(); setText(log, '直接落定（无动画）'); });
 };
 
+const setupCountNoGroup = (root: HTMLElement) => {
+  const el = root.querySelector('#cu-no-group') as (HTMLElement & { grouping: boolean }) | null;
+  if (el) el.grouping = false;
+};
+
 // API 表数据（严格对齐 src/components/*/x-count-up.ts）
 const CU_PROPS_ROWS = [
   ['value', '目标数字（反射）。变更后从当前显示值续滚到新目标；首播固定从 0 滚起，初始不写即显示 0', 'number', '0'],
   ['duration', '滚动时长（ms）', 'number', '1500'],
   ['easing', '缓动：linear / ease-out（先快后慢）/ ease-in-out', 'string', "'ease-out'"],
   ['decimals', '小数位数；-1 = 自动跟随目标值小数位', 'number', '-1'],
-  ['grouping', '千分位分隔开关（反射）', 'boolean', 'true'],
+  ['grouping', '千分位分隔开关（反射）；默认 true，关闭写 el.grouping = false（Vue 用 :grouping="false"）', 'boolean', 'true'],
   ['separator', '千分位符', 'string', "','"],
   ['prefix / suffix', '前缀 / 后缀文本（如 ¥、%、人）', 'string', "''"],
   ['trigger', '起播方式（反射）：mount（缺省，即挂即滚）/ visible（首次进视口才滚）；未知值按 mount 兜底', 'string', "'mount'"],
@@ -111,15 +116,20 @@ el.value = 9999; // 滚动中途再改：从画面上的数字接着走，不回
 
     <Demo
       title="前后缀 · 小数 · 分组"
-      desc="prefix/suffix 挂前后缀；decimals 缺省自动跟随目标值小数位；grouping 关掉千分位"
+      desc="prefix/suffix 挂前后缀；decimals 缺省自动跟随目标值小数位；grouping 默认开，脚本里设 el.grouping = false 关掉千分位"
       :source='`
 <div class="demo-stage" style="font-size: 28px; font-weight: 600">
   <x-count-up value="1289564" prefix="¥"></x-count-up>
   <x-count-up value="62.5" suffix="%" duration="1000"></x-count-up>
   <x-count-up value="-12345.6" duration="1000"></x-count-up>
-  <x-count-up value="1234567" grouping="false" suffix=" 人次"></x-count-up>
+  <x-count-up id="cu-no-group" value="1234567" suffix=" 人次"></x-count-up>
 </div>
 `'
+      :script='`
+const el = document.querySelector("#cu-no-group");
+el.grouping = false; // 默认 true；关闭写 property（Vue 用 :grouping="false"）
+`'
+      :setup="setupCountNoGroup"
     />
 
     <Demo

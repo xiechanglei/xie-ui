@@ -20,7 +20,9 @@ class XFormFooter extends XBaseElement {
   static tag = 'x-form-footer';
 
   static properties: Record<string, PropertyOptions> = {
+    /** 按钮对齐方式（start / center / end / between） */
     align: { type: 'String', reflect: true, default: 'start' },
+    /** 为左侧 label 列留出缩进（与 x-form 的 label 轴对齐，反射） */
     labelOffset: { type: 'Boolean', reflect: true, default: false },
   };
 

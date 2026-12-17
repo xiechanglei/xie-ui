@@ -12,8 +12,8 @@
  *  - align     水平对齐 left(默认)|center|right（反射）。与 x-box 双轴「不互窥」同理：
  *              写了 align 只影响对齐，不会顺带改表头/内容其它口径
  *  - sortable  本列可排序（反射）：表头呈现排序交互（箭头/aria-sort/可聚焦），参入根件本地或远程排序
- *  - visible   本列是否参与渲染（反射，默认真）：`visible="false"` 即整列隐藏（列显隐配置器暂缓，
- *              这里只留最小静态开关，无交互面板）
+ *  - visible   本列是否参与渲染（反射，默认真）：关闭写 property `el.visible = false`（Vue `:visible="false"`）即整列隐藏
+ *              （列显隐配置器暂缓，这里只留最小静态开关，无交互面板）
  *
  * 非观察 property（函数/对象不走 attribute，与 x-select.options 同范式）：
  *  - formatter?: (value, row, index) => string   单元格文本格式化（金额/日期/枚举→文案）；

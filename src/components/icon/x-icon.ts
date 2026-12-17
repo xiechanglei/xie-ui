@@ -15,8 +15,11 @@ class XIcon extends XBaseElement {
   static tag = 'x-icon';
 
   static properties: Record<string, PropertyOptions> = {
+    /** 内置图标名（见图标注册表；也可经 window.Xui.registerIcon 扩展） */
     name: { type: 'String', reflect: true, default: '' },
+    /** 图标尺寸：任意 CSS 长度或纯数字（按 px）；缺省 1em 随字号 */
     size: { type: 'String', default: '' },
+    /** 无障碍名；留空则视为装饰性图标（aria-hidden） */
     label: { type: 'String', default: '' },
   };
 

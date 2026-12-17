@@ -35,12 +35,19 @@ class XDialog extends XBaseElement {
   static tag = 'x-dialog';
 
   static properties: Record<string, PropertyOptions> = {
+    /** 是否打开（反射，受控显隐开关） */
     open: { type: 'Boolean', reflect: true, default: false },
+    /** 对话框宽度（CSS 长度，默认 480px） */
     width: { type: 'String', default: '480px' },
+    /** 是否允许用户关闭（遮罩点击 / Esc / 头部关闭按钮）；hide() 不受此限制 */
     closable: { type: 'Boolean', reflect: true, default: true },
+    /** 打开时锁定页面滚动（默认 true） */
     lockScroll: { type: 'Boolean', default: true },
+    /** 对话框无障碍名（role=dialog 的 aria-label） */
     label: { type: 'String', default: '' },
+    /** 快捷头部标题（也可用 XDialogHeader 插槽） */
     title: { type: 'String', default: '' },
+    /** 快捷头部副标题 */
     subtitle: { type: 'String', default: '' },
   };
 

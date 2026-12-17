@@ -22,11 +22,19 @@ class XSlider extends XBaseElement {
   static formAssociated = true;
 
   static properties: Record<string, PropertyOptions> = {
+    /** 当前档位下标（0 起，反射） */
     value: { type: 'Number', reflect: true, default: 0 },
+    /** 档位标签（逗号分隔，如 `'低,中,高'`；为空时按 0–100 连续滑块） */
     options: { type: 'String', reflect: true, default: '' },
+    /** 禁用状态（反射） */
     disabled: { type: 'Boolean', reflect: true, default: false },
+    /** 无障碍名（aria-label） */
     label: { type: 'String', default: '' },
-    // name 反射：FCCE 的 FormData 键取自宿主 name attribute
+    /**
+     * 表单字段名（反射，FormData 键）
+     *
+     * name 反射：FCCE 的 FormData 键取自宿主 name attribute
+     */
     name: { type: 'String', reflect: true, default: '' },
   };
 

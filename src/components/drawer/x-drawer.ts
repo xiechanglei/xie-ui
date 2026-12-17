@@ -33,12 +33,19 @@ class XDrawer extends XBaseElement {
   static tag = 'x-drawer';
 
   static properties: Record<string, PropertyOptions> = {
+    /** 是否打开（反射，受控显隐开关） */
     open: { type: 'Boolean', reflect: true, default: false },
+    /** 滑入方向（left / right，默认 right） */
     placement: { type: 'String', reflect: true, default: 'right' },
+    /** 抽屉宽度（CSS 长度，默认 440px） */
     width: { type: 'String', default: '440px' },
+    /** 打开时锁定页面滚动（默认 true） */
     lockScroll: { type: 'Boolean', default: true },
+    /** 抽屉无障碍名（role=dialog 的 aria-label） */
     label: { type: 'String', default: '' },
+    /** 快捷头部标题（也可用 XDrawerHeader 插槽） */
     title: { type: 'String', default: '' },
+    /** 快捷头部副标题 */
     subtitle: { type: 'String', default: '' },
   };
 

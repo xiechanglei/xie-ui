@@ -20,6 +20,9 @@ export interface ChartEffectContext {
   meta: Record<string, unknown>;
 }
 
+/** 内置氛围效果名（effects 属性按空格分隔可组合多个，也支持 registerChartEffect 扩展） */
+export type ChartEffectName = 'flow' | 'pulse';
+
 export type ChartEffectCleanup = () => void;
 
 export interface ChartEffectHandle {

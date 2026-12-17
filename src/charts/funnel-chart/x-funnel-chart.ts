@@ -76,6 +76,8 @@ class XFunnelChart extends XChartElement {
   declare height: string;
   declare label: string;
   declare values: boolean;
+  /** 漏斗图仅内置 flow（其余图表另有 pulse），可扩展注册其他效果 */
+  declare effects: 'flow' | (string & {});
 
   private __items: FunnelItem[] = [];
   private __stages: FunnelStage[] = [];

@@ -7,7 +7,7 @@
 > 当前进度：**M0–M4 已基本落地**（59 个组件条目，覆盖基础/布局/表单/导航/数据展示/反馈与浮层六大分类，含主题面板；table、tree、timeline、otp、chat-bubble 等均已交付并接入 demo），M5 工程化进行中——已完成框架接入子包（`@xie-work/xie-ui/vue` / `@xie-work/xie-ui/react`）、图表附加子包（`@xie-work/xie-ui/charts`，Line / Bar / Pie / Sparkline / Scatter / Funnel / Heatmap / Radar / Gauge / Combo / Treemap 十一个组件）、IDE 元数据生成（web-types / html custom data）与 Markdown 文档提取（`docs/` + `llms.txt`）；CI、自动化测试与发布流程仍待补齐。
 > 全局架构与规划设计见 [design.md](./design.md)，下一阶段优先序与决策倾向见 [plan.md](./plan.md)。
 >
-> 📚 **Markdown 文档 / AI 检索入口**：文档站全部示例与 API 已提取为纯 Markdown（`docs/`，61 篇），索引入口见 [docs/README.md](./docs/README.md)，llms.txt 风格清单见 [llms.txt](./llms.txt)；随文档站更新运行 `npm run gen:docs`。
+> 📚 **Markdown 文档 / AI 检索入口**：文档站全部示例与 API 已提取为纯 Markdown（`docs/`，62 篇），索引入口见 [docs/README.md](./docs/README.md)，llms.txt 风格清单见 [llms.txt](./llms.txt)；随文档站更新运行 `npm run gen:docs`。
 
 ## 特性
 
@@ -107,7 +107,7 @@ form.addEventListener('x-submit', (e) => {
 
 | 类别 | 约定 |
 |---|---|
-| 属性命名 | kebab-case；布尔属性存在即真（`disabled` 与 `disabled=""` 等价），**额外承认字面量假值** `disabled="false"`（大小写不敏感）——基座会把它当假处理并顺手摘掉该 attribute，使全库 `:host([attr])` 存在性选择器与属性值一致。此举是为了让**默认值为真的开关**（`x-container.collapsible`、`x-alert.icon`）在 HTML 里能写出 false，不致只能靠 JS 设 property |
+| 属性命名 | kebab-case；布尔属性遵循标准 HTML 语义：**出现即真**（`disabled` / `disabled=""` / `disabled="disabled"` 等价），省略则取该 property 的默认值（不少开关默认 `true`，如 `legend`、`area`、`icon`、`collapsible`、`grouping`、`closable`、`collapsed`、`arrows`、`visible`、`animated`）。**关闭默认 true 的开关不要写 `attr="false"`**（标准语义下它仍为真，IDE 也会提示非标准写法），请用 property（`el.legend = false`）或 Vue 绑定（`:legend="false"`）。核心基类仍保留把 `attr="false"` 规范化为关闭的历史兼容，但仅用于兼容旧代码，新代码不应依赖 |
 | 尺寸 | `size: 'sm' \| 'md' \| 'lg'` |
 | 状态 | `disabled`、`loading`、`readonly`、`required` 跨组件同名同义 |
 | 事件 | `{component}-{action}`，如 `x-change`、`x-input`、`x-close`；载荷在 `event.detail` |
@@ -255,11 +255,11 @@ import { XTable, XTableColumn } from '@xie-work/xie-ui/react';
 
 包里随构建附带两份 **IDE 元数据**（`dist/web-types.json` + `dist/vscode-html-custom-data.json`，由 `scripts/gen-ide-metadata.mjs` 从组件源码的 `static properties`、JSDoc 注释、事件派发点、`<slot>` 模板自动抽取），并在 `package.json` 以 `web-types` / `html.customData` 声明——**应用侧装包即生效，零配置**：
 
-- **WebStorm / JetBrains**：Vue SFC、裸 HTML 里写 `<x-button>` 即有属性名、枚举候选（如 `variant="soft"`）、默认值与中文说明悬浮；事件、插槽同样补全。
+- **WebStorm / JetBrains**：Vue SFC、裸 HTML 里写 `<x-button>` 即有组件/属性中文说明、枚举候选（如 `variant="soft"`、图表 `effects` 的 `pulse` / `flow`）、默认值与布尔属性标准写法提示；事件、插槽同样补全。
 - **VSCode / Volar**：内置 HTML / Vue 语言服务自动扫描 `html.customData`，同套数据生效。
 - **React TSX**：走 `@xie-work/xie-ui/react` 的 TS 类型（见上节），不依赖元数据文件。
 
-提示内容以组件 JSDoc 为准，组件加了属性注释后重新 `yarn build` 即同步进元数据。
+提示内容以组件 JSDoc 为准，组件加了属性注释后重新 `yarn build` 即同步进元数据。更完整的使用注意点（布尔属性、TS `querySelector` 类型、property 分工等）见文档站「指南 → 使用须知」页。
 
 ## 组件列表
 
@@ -292,7 +292,7 @@ import { XTable, XTableColumn } from '@xie-work/xie-ui/react';
 | Timeline | `<x-timeline>` + `<x-timeline-item>` | ✅ 已交付（P1，时间线两件套：容器协调流向/首尾线段淡出/左右交替与全局 dot-color/line-color（项同名属性可覆盖），item 是「节点列 + 时间标签 + 任意内容体」；线段由节点列 `::before/::after` 自绘（不像 flyonui 靠用户手插 `<hr>`），首项无上半段、末项无下半段由容器下发 `data-tl-first/last` 单源标记；`orientation` vertical（缺省）/horizontal（节点横躺内容上方，下发 `data-tl-orient`）；`alternate` 一行开启——容器对各项轮流指派 `side=start/end`，全体统一三列中轴布局保证中轴同一 x（两列/三列混排会错位断线，故下发 `data-tl-alt` 给所有项）；`line-color` 语义 = 本节点「之前」那段线的颜色，下一项的 line-color 同时接管上一项的下半段，同段线两端始终同色；色值走全库 7 角色（primary/success…）；缺省线色比主题边框再淡一档（color-mix 55%），线段与节点间恒留 3px 呼吸空隙不贴死；节点三态互斥靠 CSS：缺省光晕+大核心小圆点、`icon` 只换 glyph 体量与点档一致、`slot=icon` 放 x-avatar 等覆盖节点本体（presence 回写宿主假标记 `has-icon-content` 隐光晕）；`dot-color` 7 角色驱动节点色、`time` 内容上方 muted 小字（缺省整行 hidden）；内容体结构不预设（要卡片壳可自行用 x-box 包裹），脱离容器单独用也成立（缺省垂直、线段画满）；role=list/listitem，part=base/node/content/time，定制变量 `--_tl-color`/`--_tl-line`/`--_tl-line-below` |
 | Flex | `<x-flex>` | ✅ 已交付（M0，弹性布局原子：`direction`/`align`/`justify`/`wrap`/`inline`/`gap`（令牌别名）） |
 | Box | `<x-box>` | ✅ 已交付（M0，通用视觉容器（表面件）：外观沿用 Button 双轴范式 `variant`（ghost 缺省全透明/solid/outline/soft）×`color`（7 角色，两轴正交——写 color 不反推 variant，要实底卡面显式 `variant="solid"`）；`width` full 横向充满父元素/fit 只包住子元素；`padding`/`radius` 吃令牌别名或任意长度、`shadow` 三档、`hoverable` 悬停浮起可点暗示；外观全落宿主本身（shadow 只留 slot），直接 CSS 覆写无需 part；只管面不管排布（x-flex）与骨架（x-container）） |
-| Container | `<x-container>` | ✅ 已交付（M0，应用外壳：header/sidebar/main/footer + 侧栏折叠为窄栏 `rail`，rail 单源下沉给 logo/menu；`collapsible` 默认显内置折叠钮，写 `collapsible="false"` 即关（也可 `toggleRail()` 命令式切换）；**高度约定**：宿主 `height:100%` 吃满父元素（需祖先给确定高，如 `html,body{height:100%}`），内部 `minmax(0,1fr)` 把中间行锁在剩余空间、溢出全交给 main/侧栏内部滚（不外溢产生整页滚动条）；两处滚动条 `scrollbar-gutter:stable` 预留轨道槽防抖动 + 细窄主题化样式） |
+| Container | `<x-container>` | ✅ 已交付（M0，应用外壳：header/sidebar/main/footer + 侧栏折叠为窄栏 `rail`，rail 单源下沉给 logo/menu；`collapsible` 默认显内置折叠钮，关闭写 `el.collapsible = false`（Vue 用 `:collapsible="false"`；也可 `toggleRail()` 命令式切换）；**高度约定**：宿主 `height:100%` 吃满父元素（需祖先给确定高，如 `html,body{height:100%}`），内部 `minmax(0,1fr)` 把中间行锁在剩余空间、溢出全交给 main/侧栏内部滚（不外溢产生整页滚动条）；两处滚动条 `scrollbar-gutter:stable` 预留轨道槽防抖动 + 细窄主题化样式） |
 | Divider | `<x-divider>` | ✅ 已交付（P1，分割线：横（默认）/`direction=vertical` 纵，纵线 `align-self:stretch` 吃 flex 父项高；可选文字—往默认插槽放内容即断线，`label-placement` start/center/end；`dashed` 虚线用 background 渐变平铺画段（不用 border-style:dashed，两段相位不连续）；线色吃 `--xie-color-border` 随主题联动） |
 | Animation | `<x-animation>` | ✅ 已交付（P1，动效包裹件：把任意内容包进去即按预设运转，与外观件职责正交；`name` 九预设 spin/flip-x/flip-y(3D 透视内置)/pulse/float/bounce/jelly/shake/wobble，连续档缺省 infinite、抖动档缺省 1 轮；`duration`/`delay`/`easing`/`iterations` 自由值覆盖预设档（命令式同步 CSS 变量）；`trigger` always/hover/click（click 重放是全局唯一 JS 点：摘类→回流→挂回）；`pause` 定格当前帧、`block` 切 display；动画落 shadow 内 .fx 包裹层而非宿主（@keyframes 只被同 tree scope 元素引用）；reduced-motion 一票否决含 hover/click 门控；part=fx） |
 | Logo | `<x-logo>` | ✅ 已交付（M0，品牌标识：mark 复用 x-avatar，`mark`/`src`/`title`/`subtitle`，rail 窄栏只显首字母；窄栏折叠/展开动画期文字不换行、随轨道宽被平滑裁切（不瞬时报出多行致行高跳动）） |
@@ -305,9 +305,9 @@ import { XTable, XTableColumn } from '@xie-work/xie-ui/react';
 | FileUpload | `<x-file-input>` | ✅ 已交付（M0，文件选择：隐藏原生 file + 自绘按钮；`accept`/`multiple`、`files` 只读、`reset()`；选中文件以 `name` 计入 FormData） |
 | Filter | `<x-filter>` / `<x-filter-item>` | ✅ 已交付（M0，筛选器：单选 chip 行，观感复用 x-button（未选 soft、选中 solid、重置钮 solid）；选中项保留、其余横向折叠退场（grid 0fr→1fr 动画 + inert）；行尾 × 重置钮展开；`value` 聚合、可取消 `x-change`；`color`/`size`/`disabled` 下沉；刻意不做 form 关联（视图过滤用） |
 | Form | `<x-form>` / `<x-form-item>` / `<x-form-footer>` | ✅ 已交付（M0，表单三件套：正交布局（`layout` 管输入项纵排（默认）/横排换行；`label-position` 管 label 在上/在左，默认 left，与 layout 无关；`label-width` 不写时自动测量最宽 label 回填对齐，`label-align` 管文本对齐；`gap` 间距默认 20px；`columns`=N 等宽 grid 列根治长短不齐（文本类控件拉满格宽，纵向可用双列表单）；footer `align` + `label-offset`，且无条件通栏沉底不参与流向）；字段统一在 x-form-item 声明（label/name/required/help，`name` 为权威绑定键强制下沉给控件）；x-form 统一遍历「最外层」控件、按公开值面聚合 `values`/`formData`（表单归属不跨 shadow，slot 进来的控件 `new FormData()` 收不到，故手动收集；控件自带 FCCE 仍在，直接放页面原生 form 可自动计入），`validate`/`submit`/`reset`/`setValues`，可取消 `x-submit`；校验以控件原生约束为底层（required/type/pattern），叠加函数式自定义规则 `validate(rules?)`——rules 为「字段名→断言函数」（返回 `true/undefined` 通过、非空字符串即错误消息，第二参拿整表单 `values` 做跨字段、可异步），`validate()` 统一返回 `Promise<boolean>`；提交入口不写监听——footer 里 `<x-button command="submit"|"reset">` 即就近交给本 form 认领（footer 须在 `<x-form>` 内：命令只沿祖先链上传）；`disabled` 显式下发各控件） |
-| Dialog | `<x-dialog>` + `<x-dialog-header>` / `<x-dialog-footer>` | ✅ 已交付（M0，与抽屉同模式的居中浮层：遮罩 + 面板、Esc 关闭、滚动锁（与抽屉共享计数与 Esc 栈，一次 Esc 只关最上层）；快捷用法只给 `title`/`subtitle` 即自动生成带关闭按钮的头部（显式 header 时让位）；`closable=false` 一次性禁用遮罩点击/Esc/关闭按钮三条路径（footer 里的 `command="close"` 与 `hide()` 照旧可用）；`width` 默认 480px，内容超高只有中部滚动、header/footer 常驻） |
+| Dialog | `<x-dialog>` + `<x-dialog-header>` / `<x-dialog-footer>` | ✅ 已交付（M0，与抽屉同模式的居中浮层：遮罩 + 面板、Esc 关闭、滚动锁（与抽屉共享计数与 Esc 栈，一次 Esc 只关最上层）；快捷用法只给 `title`/`subtitle` 即自动生成带关闭按钮的头部（显式 header 时让位）；`el.closable = false`（Vue `:closable="false"`）一次性禁用遮罩点击/Esc/关闭按钮三条路径（footer 里的 `command="close"` 与 `hide()` 照旧可用）；`width` 默认 480px，内容超高只有中部滚动、header/footer 常驻） |
 | Toast | `<x-toast>` | ✅ 已交付（M0，轻提示容器：页面挂一个 `<x-toast>`（不占布局）、调 `add(文本, opts)` 即在其内堆叠；不锁滚动/不拦操作、`pointer-events` 只落条上；`color` 语义色自动配图标、`duration` 自动关（hover 暂停）、`closable` 手关、`placement` 六向（四角+顶/底居中）、`max` 堆叠上限；每条关闭前派发可取消 `x-close`；内容仅纯文本） |
-| Alert | `<x-alert>` | ✅ 已交付（P1，警告提示：toast 的常驻版，页面内联不自消失；双轴 `variant`（soft 淡底/solid 实底）×`color`（7 角色）；图标名跟随 color 自动配（与 toast 同表，default/primary 无图标自动收起）、`icon=false` 可关；`title` 属性起标题层 + 默认插槽放富内容；`closable` 派发可取消 `x-close` 组件不自删（与 x-tag 同契约）；`role=alert` 出现即播报） |
+| Alert | `<x-alert>` | ✅ 已交付（P1，警告提示：toast 的常驻版，页面内联不自消失；双轴 `variant`（soft 淡底/solid 实底）×`color`（7 角色）；图标名跟随 color 自动配（与 toast 同表，default/primary 无图标自动收起）、`el.icon = false`（Vue `:icon="false"`）可关；`title` 属性起标题层 + 默认插槽放富内容；`closable` 派发可取消 `x-close` 组件不自删（与 x-tag 同契约）；`role=alert` 出现即播报） |
 | Tooltip | `<x-tooltip>` | ✅ 已交付（M0，文字提示：包裹触发内容（同 x-badge 锚定态的包裹结构）、悬停/聚焦弹一枚深色小气泡；`content` 纯文本（空则不弹）、`placement` 四向、`delay` 显示延时（默认 150ms）、`open` 强制常开；气泡 `pointer-events:none` 不拦操作、shadow 内 absolute 定位（会被祖先 overflow 裁剪、与 x-select 同取舍）；反色实底随主题联动） |
 | Popover | `<x-popover>` | ✅ 已交付（P1，气泡卡片：包裹结构（默认插槽触发件 + `slot=content` 面板内容），面板为 shadow 内 `position:fixed` 实底卡片（不受祖先 overflow 裁剪），坐标由 `core/anchor.ts` 按 `placement` 四向算出（主轴空间不足自动翻转、交叉轴居中后视口夹紧）；`trigger` click/hover（hover 移开 150ms 延时收、不设陷阱）；click 模式吃 P0-1 基建：打开即聚焦、Tab 锁面板内、关闭归还来源，Esc 走全局浮层栈只关最上层，面板外 pointerdown 即关；滚动/缩放跟随重定位；`show()/hide()/toggle()` 与反射 `open` 等价；认领 `close` 命令） |
 | Dropdown | `<x-dropdown>` + `<x-dropdown-content>` | ✅ 已交付（P1，下拉菜单：x-popover 的菜单化子类（只覆盖四个旋钮：起边对齐、面板 minWidth 跟触发件宽、点内容行即关、haspopup=menu），开合/Esc 栈/外部点关/焦点归还/fixed 落位零重复实现；菜单行用配套部件 `<x-dropdown-content>` 归组（自动挂 slot="content"、默认纵排铺满，行与触发件不再平铺成兄弟；轻量也可直接多元素挂 slot="content"），点行派发 `x-select`（detail:{item} = 被点的行）；超高 320px 滚动） |

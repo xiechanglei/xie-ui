@@ -103,10 +103,10 @@ bc.addEventListener("x-toggle", (e) => console.log(e.detail.collapsed)); // 点�
 
 ### 受控展开 / 拦截跳转
 
-collapsed="false" 直接全展开；preventDefault 掉 x-select 即可换成前端路由
+脚本里设 bc.collapsed = false 直接全展开；preventDefault 掉 x-select 即可换成前端路由
 
 ```html
-<x-breadcrumb max-items="2" collapsed="false">
+<x-breadcrumb max-items="2">
   <x-breadcrumb-item href="/工作台">工作台</x-breadcrumb-item>
   <x-breadcrumb-item href="/订单管理">订单管理</x-breadcrumb-item>
   <x-breadcrumb-item href="/订单详情">订单详情</x-breadcrumb-item>
@@ -118,6 +118,7 @@ collapsed="false" 直接全展开；preventDefault 掉 x-select 即可换成前�
 
 ```js
 const bc = document.querySelector("x-breadcrumb");
+bc.collapsed = false; // 默认 true（折叠）；关闭写 property（Vue 用 :collapsed="false"）
 bc.addEventListener("x-select", (e) => {
   e.preventDefault();           // 阻止 <a> 原生跳转
   console.log(e.detail.href, e.detail.text); // detail:{ href, text }
@@ -149,7 +150,7 @@ bc.addEventListener("x-select", (e) => {
 | `separator` | 分隔符形态（反射，扇出给各项）：slash / chevron / none | string | 'slash' |
 | `size` | 尺寸（反射）：sm / md / lg，下发字号与间距 | string | 'md' |
 | `max-items` | 最多显示几格真实路径（反射，0/不写 = 不限）；「…」不占格，至少能合并两项才折 | number | 0 |
-| `collapsed` | 折叠态（反射）：仅与 max-items 配合有意义；同时承认字面量假值 collapsed="false" | boolean | true |
+| `collapsed` | 折叠态（反射）：仅与 max-items 配合有意义；默认 true，展开写 el.collapsed = false（Vue 用 :collapsed="false"） | boolean | true |
 | `label` | nav 的无障碍名 | string | '面包屑' |
 
 ### 方法 / 事件 / Part

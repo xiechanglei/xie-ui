@@ -23,7 +23,9 @@ class XDrawerHeader extends XBaseElement {
   static tag = 'x-drawer-header';
 
   static properties: Record<string, PropertyOptions> = {
+    /** 是否显示右侧关闭按钮（反射，默认 false） */
     showClose: { type: 'Boolean', reflect: true, default: false },
+    /** 标题下方的次要说明文本 */
     subtitle: { type: 'String', default: '' },
   };
 

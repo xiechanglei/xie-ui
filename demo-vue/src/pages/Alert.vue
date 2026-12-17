@@ -5,6 +5,11 @@ import Demo from '../components/Demo.vue';
 import CodeBlock from '../components/CodeBlock.vue';
 import ApiTable from '../components/ApiTable.vue';
 
+const setupAlertNoIcon = (root: HTMLElement) => {
+  const el = root.querySelector('#alert-no-icon') as (HTMLElement & { icon: boolean }) | null;
+  if (el) el.icon = false;
+};
+
 const setupAlertClosable = (root: HTMLElement) => {
   const wrap = root.querySelector('#alert-close-wrap');
   const status = root.querySelector('#alert-close-status');
@@ -104,11 +109,16 @@ const ALERT_PARTS_ROWS = [
 
     <Demo
       title="关掉图标"
-      desc='icon 默认开；置 false 纯文字'
+      desc="icon 默认开；在脚本里设 el.icon = false 纯文字（标准布尔属性只表达出现即真，关默认开走 property / Vue :icon='false'）"
       :column="true"
       :source='`
-<x-alert icon="false" color="success">icon 关掉，只留文字（icon 名跟随 color，default/primary 本来就没有图标）</x-alert>
+<x-alert id="alert-no-icon" color="success">icon 关掉，只留文字（icon 名跟随 color，default/primary 本来就没有图标）</x-alert>
 `'
+      :script='`
+const alert = document.querySelector("#alert-no-icon");
+alert.icon = false; // 默认 true；关闭写 property（Vue 模板用 :icon="false"）
+`'
+      :setup="setupAlertNoIcon"
     />
 
     <Demo

@@ -47,6 +47,16 @@ export type AnimationName =
   | 'wobble';
 /** 触发方式 */
 export type AnimationTrigger = 'always' | 'hover' | 'click';
+/** 缓动关键字（也可写任意合法 CSS 缓动函数） */
+export type AnimationEasing =
+  | 'linear'
+  | 'ease'
+  | 'ease-in'
+  | 'ease-out'
+  | 'ease-in-out'
+  | 'step-start'
+  | 'step-end'
+  | (string & {});
 
 class XAnimation extends XBaseElement {
   static tag = 'x-animation';
@@ -67,7 +77,7 @@ class XAnimation extends XBaseElement {
   declare name: AnimationName;
   declare duration: string;
   declare delay: string;
-  declare easing: string;
+  declare easing: AnimationEasing;
   declare iterations: string;
   declare trigger: AnimationTrigger;
   declare pause: boolean;

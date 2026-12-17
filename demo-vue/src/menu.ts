@@ -22,6 +22,7 @@ export const MENU: MenuGroup[] = [
     label: '指南',
     items: [
       { id: 'start', label: '介绍', status: 'done' },
+      { id: 'usage', label: '使用须知', status: 'done' },
       { id: 'command', label: '命令体系', status: 'done' },
       { id: 'theme', label: '主题定制', tag: 'x-theme-panel', status: 'done' },
     ],

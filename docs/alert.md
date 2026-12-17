@@ -76,10 +76,15 @@ title 属性起标题层，默认插槽放正文
 
 ### 关掉图标
 
-icon 默认开；置 false 纯文字
+icon 默认开；在脚本里设 el.icon = false 纯文字（标准布尔属性只表达出现即真，关默认开走 property / Vue :icon='false'）
 
 ```html
-<x-alert icon="false" color="success">icon 关掉，只留文字（icon 名跟随 color，default/primary 本来就没有图标）</x-alert>
+<x-alert id="alert-no-icon" color="success">icon 关掉，只留文字（icon 名跟随 color，default/primary 本来就没有图标）</x-alert>
+```
+
+```js
+const alert = document.querySelector("#alert-no-icon");
+alert.icon = false; // 默认 true；关闭写 property（Vue 模板用 :icon="false"）
 ```
 
 ### 可关闭 closable

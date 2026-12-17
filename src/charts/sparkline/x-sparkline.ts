@@ -8,6 +8,7 @@
 import { define, type PropertyOptions } from '../../core/element.js';
 import {
   XChartElement,
+  type ChartColor,
   type ChartSelectDetail,
   type ChartSeries,
   addAreaGradient,
@@ -62,9 +63,9 @@ class XSparkline extends XChartElement {
   declare label: string;
   declare area: boolean;
   declare smooth: boolean;
-  declare color: string;
+  declare color: ChartColor;
   declare animated: boolean;
-  declare effects: string;
+  declare effects: 'flow' | 'pulse' | (string & {});
   declare cycle: boolean;
   declare cycleInterval: string;
 

@@ -56,17 +56,31 @@ class XOtp extends XBaseElement {
   static formAssociated = true;
 
   static properties: Record<string, PropertyOptions> = {
+    /** 结构模板：`#` 数字格、`A` 字母格、`*` 字母数字格，其余字符作为分隔符（反射） */
     format: { type: 'String', reflect: true, default: '******' },
+    /** 当前拼接值（程序化赋值不派发事件） */
     value: { type: 'String', default: '' },
+    /** 尺寸档位（反射） */
     size: { type: 'String', reflect: true, default: 'md' },
+    /** 以密码方式遮显字符（真值仍在 value 中，反射） */
     mask: { type: 'Boolean', reflect: true, default: false },
+    /** 字母自动转大写（反射） */
     uppercase: { type: 'Boolean', reflect: true, default: false },
+    /** 禁用状态（反射） */
     disabled: { type: 'Boolean', reflect: true, default: false },
+    /** 只读状态（反射） */
     readonly: { type: 'Boolean', reflect: true, default: false },
+    /** 必填：要求填满全部格（反射） */
     required: { type: 'Boolean', reflect: true, default: false },
+    /** 挂载后自动聚焦首格（反射） */
     autofocus: { type: 'Boolean', reflect: true, default: false },
-    // name 反射：FCCE 的 FormData 键取自宿主 name attribute
+    /**
+     * 表单字段名（反射，FormData 键）
+     *
+     * name 反射：FCCE 的 FormData 键取自宿主 name attribute
+     */
     name: { type: 'String', reflect: true, default: '' },
+    /** 无障碍名（aria-label） */
     label: { type: 'String', default: '' },
   };
 

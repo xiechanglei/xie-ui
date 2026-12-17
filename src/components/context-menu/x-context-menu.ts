@@ -52,6 +52,7 @@ class XContextMenu extends XPopover {
   /** 基座读 ctor.properties（静态自字段）会遮蔽父类声明，新增属性必须显式展开继承项 */
   static override properties: Record<string, PropertyOptions> = {
     ...XPopover.properties,
+    /** 整体停用自定义右键菜单：右击交回浏览器原生菜单（反射） */
     disabled: { type: 'Boolean', reflect: true, default: false },
   };
 

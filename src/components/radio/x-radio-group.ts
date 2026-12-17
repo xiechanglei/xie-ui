@@ -12,7 +12,7 @@
 import { XBaseElement, html, define, type PropertyOptions, type TemplateResult } from '../../core/element.js';
 import { syncModelEvents } from '../../core/model.js';
 import '../../tokens/index.js';
-import type { XRadio } from './x-radio.js';
+import type { RadioColor, RadioSize, XRadio } from './x-radio.js';
 import groupStyles from './x-radio-group.css?inline';
 
 export type RadioGroupDirection = 'row' | 'column';
@@ -23,13 +23,21 @@ class XRadioGroup extends XBaseElement {
   static tag = 'x-radio-group';
 
   static properties: Record<string, PropertyOptions> = {
+    /** 整组禁用（条件下沉给未显式写过的子项） */
     disabled: { type: 'Boolean', reflect: true, default: false },
+    /** 必填语义（子项原生校验挂载点） */
     required: { type: 'Boolean', reflect: true, default: false },
+    /** 表单字段名（条件下沉给子项） */
     name: { type: 'String', reflect: true, default: '' },
+    /** 当前选中项的 value（程序化赋值回显） */
     value: { type: 'String', default: '' },
+    /** 尺寸档位（条件下沉给子项） */
     size: { type: 'String', reflect: true, default: 'md' },
+    /** 强调语义色（条件下沉给子项） */
     color: { type: 'String', reflect: true, default: 'primary' },
+    /** 排布方向 */
     direction: { type: 'String', reflect: true, default: 'column' },
+    /** 子项间距（CSS 长度，缺省用默认间距） */
     gap: { type: 'String', default: '' },
   };
 
@@ -39,8 +47,8 @@ class XRadioGroup extends XBaseElement {
   declare required: boolean;
   declare name: string;
   declare value: string;
-  declare size: string;
-  declare color: string;
+  declare size: RadioSize;
+  declare color: RadioColor;
   declare direction: RadioGroupDirection;
   declare gap: string;
 

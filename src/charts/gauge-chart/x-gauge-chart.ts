@@ -91,7 +91,7 @@ class XGaugeChart extends XChartElement {
   declare unit: string;
   declare caption: string;
   declare ticks: number;
-  declare color: string;
+  declare color: ChartColor;
 
   private __ranges: GaugeRange[] = [];
   private __hasData = false;

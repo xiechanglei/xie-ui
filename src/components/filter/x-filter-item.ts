@@ -15,16 +15,22 @@
 import { XBaseElement, html, define, type PropertyOptions, type TemplateResult } from '../../core/element.js';
 import '../../tokens/index.js';
 import '../button/x-button.js'; // 副作用注册 x-button（chip 观感复用）
+import type { ButtonColor, ButtonSize } from '../button/x-button.js';
 import itemStyles from './x-filter-item.css?inline';
 
 class XFilterItem extends XBaseElement {
   static tag = 'x-filter-item';
 
   static properties: Record<string, PropertyOptions> = {
+    /** 选项值（缺省取文本内容） */
     value: { type: 'String', default: '' },
+    /** 选中态（由 x-filter 协调） */
     active: { type: 'Boolean', reflect: true, default: false },
+    /** 禁用该选项 */
     disabled: { type: 'Boolean', reflect: true, default: false },
+    /** 强调色（透传 x-button） */
     color: { type: 'String', reflect: true, default: 'primary' },
+    /** 尺寸档位（透传 x-button） */
     size: { type: 'String', reflect: true, default: 'md' },
   };
 
@@ -33,8 +39,8 @@ class XFilterItem extends XBaseElement {
   declare value: string;
   declare active: boolean;
   declare disabled: boolean;
-  declare color: string;
-  declare size: string;
+  declare color: ButtonColor;
+  declare size: ButtonSize;
 
   // 必须显式挂 shadow：基座渲染目标是 shadowRoot ?? this，缺失会毁掉宿主子树
   constructor() {

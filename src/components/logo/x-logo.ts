@@ -28,10 +28,15 @@ class XLogo extends XBaseElement {
   static tag = 'x-logo';
 
   static properties: Record<string, PropertyOptions> = {
+    /** 标识字母/文字（无 src 时显示；rail 时只取首字） */
     mark: { type: 'String', reflect: true, default: '' },
+    /** 品牌图片地址（传给内部 x-avatar；留空则显示 mark） */
     src: { type: 'String', default: '' },
+    /** 名称文本（rail 时隐藏） */
     title: { type: 'String', reflect: true, default: '' },
+    /** 副标题文本（rail 时隐藏） */
     subtitle: { type: 'String', reflect: true, default: '' },
+    /** 窄栏/轨道态：隐藏名称与副标题，标识只显示首字母（反射） */
     rail: { type: 'Boolean', reflect: true, default: false },
   };
 

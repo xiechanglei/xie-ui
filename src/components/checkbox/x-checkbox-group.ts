@@ -14,7 +14,7 @@
 import { XBaseElement, html, define, type PropertyOptions, type TemplateResult } from '../../core/element.js';
 import { syncModelEvents } from '../../core/model.js';
 import '../../tokens/index.js';
-import type { XCheckbox } from './x-checkbox.js';
+import type { CheckboxColor, CheckboxShape, CheckboxSize, XCheckbox } from './x-checkbox.js';
 import groupStyles from './x-checkbox-group.css?inline';
 
 export type CheckboxGroupDirection = 'row' | 'column';
@@ -26,15 +26,25 @@ class XCheckboxGroup extends XBaseElement {
   static tag = 'x-checkbox-group';
 
   static properties: Record<string, PropertyOptions> = {
+    /** 整组禁用（条件下沉给未显式写过的子项） */
     disabled: { type: 'Boolean', reflect: true, default: false },
+    /** 必填语义（聚合校验挂载点） */
     required: { type: 'Boolean', reflect: true, default: false },
+    /** 表单字段名（条件下沉给子项） */
     name: { type: 'String', reflect: true, default: '' },
+    /** 尺寸档位（条件下沉给子项） */
     size: { type: 'String', reflect: true, default: 'md' },
+    /** 复选框形态（条件下沉给子项） */
     shape: { type: 'String', reflect: true, default: 'rounded' },
+    /** 强调语义色（条件下沉给子项） */
     color: { type: 'String', reflect: true, default: 'primary' },
+    /** 最少勾选数量（越界切换被取消） */
     min: { type: 'Number', default: undefined },
+    /** 最多勾选数量（越界切换被取消） */
     max: { type: 'Number', default: undefined },
+    /** 排布方向 */
     direction: { type: 'String', reflect: true, default: 'column' },
+    /** 子项间距（CSS 长度，缺省用默认间距） */
     gap: { type: 'String', default: '' },
   };
 
@@ -43,9 +53,9 @@ class XCheckboxGroup extends XBaseElement {
   declare disabled: boolean;
   declare required: boolean;
   declare name: string;
-  declare size: string;
-  declare shape: string;
-  declare color: string;
+  declare size: CheckboxSize;
+  declare shape: CheckboxShape;
+  declare color: CheckboxColor;
   declare min?: number;
   declare max?: number;
   declare direction: CheckboxGroupDirection;

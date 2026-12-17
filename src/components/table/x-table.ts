@@ -87,6 +87,8 @@ import tableStyles from './x-table.css?inline';
 export type TableSelection = 'none' | 'single' | 'multiple';
 /** 行高密度 */
 export type TableDensity = 'default' | 'compact' | 'loose';
+/** 排序方向（'' 表示未排序） */
+export type TableSortDir = '' | 'asc' | 'desc';
 /** 取数源：远端 URL，或自封装（含鉴权/改写）的异步函数——入参为翻页排序参数，返回行数组或 {rows,total} */
 export type TableLoadSource =
   | string
@@ -205,6 +207,7 @@ class XTable extends XBaseElement {
     selection: { type: 'String', reflect: true, default: 'none' },
     rowKey: { type: 'String', reflect: true, default: '' },
     bordered: { type: 'Boolean', reflect: true, default: false },
+    /** 固定表头（需宿主给定高度并允许内部滚动，反射） */
     sticky: { type: 'Boolean', reflect: true, default: false },
     density: { type: 'String', reflect: true, default: 'default' },
   };
@@ -217,7 +220,7 @@ class XTable extends XBaseElement {
   declare pageSize: number;
   declare total: number;
   declare sortBy: string;
-  declare sortDir: string;
+  declare sortDir: TableSortDir;
   declare selection: TableSelection;
   declare rowKey: string;
   declare bordered: boolean;

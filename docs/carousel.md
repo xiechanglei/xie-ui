@@ -47,7 +47,7 @@ loop 无限滚动：首尾克隆哨兵，环绕只挪一步、落定同位瞬移
 
 ### 指示器与按钮形态
 
-indicator：dot（缺省）/ line / none；arrows 写 false 收掉左右钮（attribute 显式假值）
+indicator：dot（缺省）/ line / none；示例下方轮播在脚本里设 el.arrows = false 收掉左右钮（默认 true，标准布尔属性只表达出现即真）
 
 ```html
 <div style="margin-bottom: 4px; color: var(--xie-color-muted)">line 指示器：</div>
@@ -58,10 +58,15 @@ indicator：dot（缺省）/ line / none；arrows 写 false 收掉左右钮（at
 </x-carousel>
 <div style="height: 12px"></div>
 <div style="margin-bottom: 4px; color: var(--xie-color-muted)">无指示器、无按钮（纯拖拽 / 程序驱动）：</div>
-<x-carousel indicator="none" arrows="false" style="height: 240px">
+<x-carousel id="car-plain" indicator="none" style="height: 240px">
   <x-carousel-item><div style="height: 100%; min-height: 220px; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #6366f1, #22d3ee); color: #fff; font-size: 26px; font-weight: 600">第 1 张</div></x-carousel-item>
   <x-carousel-item><div style="height: 100%; min-height: 220px; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #f59e0b, #ef4444); color: #fff; font-size: 26px; font-weight: 600">第 2 张</div></x-carousel-item>
 </x-carousel>
+```
+
+```js
+const car = document.querySelector("#car-plain");
+car.arrows = false; // 默认 true；关闭写 property（Vue 用 :arrows="false"）
 ```
 
 ### 程序化控制
@@ -106,7 +111,7 @@ car.addEventListener("x-change", (e) => console.log("当前", e.detail.value));
 | `value` | 当前张序（0 起，不反射）。写它即滚向该张；拖拽落定后组件也会回写并派发 x-change | number | 0 |
 | `loop` | 无限循环：首尾各挂一张克隆哨兵，环绕/拖过端点都只挪一步再同位无缝换张；关则端点箭头禁用、自动播放停在末张 | boolean | false |
 | `interval` | 自动播放间隔 ms；0 = 不播。悬停/聚焦/页签隐藏时暂停，恢复后重新计时 | number | 0 |
-| `arrows` | 左右圆钮开关；写 false（含 attribute 字面量）即收掉 | boolean | true |
+| `arrows` | 左右圆钮开关；默认 true，关闭写 el.arrows = false（Vue 用 :arrows="false"） | boolean | true |
 | `indicator` | 指示器：dot（小圆点）/ line（短条）/ none | string | 'dot' |
 | `label` | 无障碍区域名（role=region 的 aria-label）；每张的「第 n 张，共 m 张」由根自动回写 | string | '轮播图' |
 

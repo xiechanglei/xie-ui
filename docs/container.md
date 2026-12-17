@@ -99,12 +99,12 @@ sidebar-width="220px"
 </x-container>
 ```
 
-### 不要内置折叠钮：collapsible="false"
+### 不要内置折叠钮：collapsible = false
 
-布尔属性除「出现即真」还认字面量假值：collapsible="false" 即隐藏小钮；折叠能力没消失，用 rail 属性或 toggleRail() 由宿主自己接管
+内置折叠钮默认开；在脚本里设 el.collapsible = false 即隐藏小钮（标准布尔属性只表达出现即真，关默认开走 property / Vue :collapsible="false"）；折叠能力没消失，用 rail 属性或 toggleRail() 由宿主自己接管
 
 ```html
-<x-container id="cont-demo" collapsible="false" style="height: 320px; border: 1px solid var(--xie-color-border); border-radius: 10px; overflow: hidden">
+<x-container id="cont-demo" style="height: 320px; border: 1px solid var(--xie-color-border); border-radius: 10px; overflow: hidden">
     <div slot="sidebar" style="display: flex; flex-direction: column; gap: 6px; padding: 12px 0; min-width: 0">
       <x-logo mark="X" title="控制台" subtitle="Admin" style="padding: 2px 16px 10px"></x-logo>
       <x-menu>
@@ -129,6 +129,7 @@ sidebar-width="220px"
 
 ```js
 const cont = document.querySelector("#cont-demo");
+cont.collapsible = false; // 默认 true；关闭写 property（Vue 用 :collapsible="false"）
 document.querySelector("#cont-btn").addEventListener("click", () => cont.toggleRail());
 cont.addEventListener("x-rail-change", (e) => console.log("rail =", e.detail.rail));
 ```
@@ -145,7 +146,7 @@ cont.addEventListener("x-rail-change", (e) => console.log("rail =", e.detail.rai
 | `side` | 侧栏方位 | 'left' \| 'right' | 'left' |
 | `sidebar-width` | 侧栏展开宽度（property sidebarWidth） | CSS 长度 | '260px' |
 | `rail-width` | 侧栏折叠宽度（property railWidth） | CSS 长度 | '68px' |
-| `collapsible` | 是否显内置折叠按钮；写 "false" 即关（只影响按钮显隐，rail/toggleRail() 仍可用） | boolean | true |
+| `collapsible` | 是否显示内置折叠按钮；默认 true，关闭写 el.collapsible = false（Vue 用 :collapsible="false"；只影响按钮显隐，rail/toggleRail() 仍可用） | boolean | true |
 
 ### 方法 Methods
 

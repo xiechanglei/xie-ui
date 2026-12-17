@@ -71,16 +71,27 @@ class XThemePanel extends XBaseElement {
   static tag = 'x-theme-panel';
 
   static properties: Record<string, PropertyOptions> = {
+    /** 面板是否打开（反射） */
     open: { type: 'Boolean', reflect: true, default: false },
+    /** 外观模式（light / dark） */
     theme: { type: 'String', default: 'light' },
+    /** 主色覆盖值（空 = 跟随默认令牌） */
     primary: { type: 'String', default: '' },
+    /** 次强调色覆盖值（空 = 跟随默认令牌） */
     secondary: { type: 'String', default: '' },
+    /** 成功色覆盖值（空 = 跟随默认令牌） */
     success: { type: 'String', default: '' },
+    /** 警告色覆盖值（空 = 跟随默认令牌） */
     warning: { type: 'String', default: '' },
+    /** 危险色覆盖值（空 = 跟随默认令牌） */
     danger: { type: 'String', default: '' },
+    /** 信息色覆盖值（空 = 跟随默认令牌） */
     info: { type: 'String', default: '' },
+    /** 圆角档位预设 */
     radius: { type: 'String', default: 'md' },
+    /** 尺寸档位预设 */
     size: { type: 'String', default: 'default' },
+    /** 阴影档位预设 */
     shadow: { type: 'String', default: 'soft' },
   };
 

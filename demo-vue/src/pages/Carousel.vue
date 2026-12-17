@@ -21,7 +21,7 @@ const INDICATOR_SOURCE =
   `<div style="margin-bottom: 4px; color: var(--xie-color-muted)">line 指示器：</div>\n` +
   carHtml(' indicator="line"') +
   `\n<div style="height: 12px"></div>\n<div style="margin-bottom: 4px; color: var(--xie-color-muted)">无指示器、无按钮（纯拖拽 / 程序驱动）：</div>\n` +
-  carHtml(' indicator="none" arrows="false"', 2);
+  carHtml(' id="car-plain" indicator="none"', 2);
 const PROG_SOURCE =
   carHtml(' loop') +
   `\n<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px">
@@ -36,9 +36,15 @@ const PROG_SOURCE =
 type CarouselHost = Element & {
   value: number;
   interval: number;
+  arrows: boolean;
   next: () => void;
   prev: () => void;
   goTo: (i: number) => void;
+};
+
+const setupCarouselPlain = (root: HTMLElement) => {
+  const car = root.querySelector('#car-plain') as CarouselHost | null;
+  if (car) car.arrows = false; // 默认 true；关闭左右钮写 property
 };
 
 const setupCarouselProgram = (root: HTMLElement) => {
@@ -64,7 +70,7 @@ const CAR_PROPS_ROWS = [
   ['value', '当前张序（0 起，不反射）。写它即滚向该张；拖拽落定后组件也会回写并派发 x-change', 'number', '0'],
   ['loop', '无限循环：首尾各挂一张克隆哨兵，环绕/拖过端点都只挪一步再同位无缝换张；关则端点箭头禁用、自动播放停在末张', 'boolean', 'false'],
   ['interval', '自动播放间隔 ms；0 = 不播。悬停/聚焦/页签隐藏时暂停，恢复后重新计时', 'number', '0'],
-  ['arrows', '左右圆钮开关；写 false（含 attribute 字面量）即收掉', 'boolean', 'true'],
+  ['arrows', '左右圆钮开关；默认 true，关闭写 el.arrows = false（Vue 用 :arrows="false"）', 'boolean', 'true'],
   ['indicator', '指示器：dot（小圆点）/ line（短条）/ none', 'string', "'dot'"],
   ['label', '无障碍区域名（role=region 的 aria-label）；每张的「第 n 张，共 m 张」由根自动回写', 'string', "'轮播图'"],
 ];
@@ -103,9 +109,14 @@ const CAR_MEMBERS_ROWS = [
 
     <Demo
       title="指示器与按钮形态"
-      desc="indicator：dot（缺省）/ line / none；arrows 写 false 收掉左右钮（attribute 显式假值）"
+      desc="indicator：dot（缺省）/ line / none；示例下方轮播在脚本里设 el.arrows = false 收掉左右钮（默认 true，标准布尔属性只表达出现即真）"
       :column="true"
       :source="INDICATOR_SOURCE"
+      :script='`
+const car = document.querySelector("#car-plain");
+car.arrows = false; // 默认 true；关闭写 property（Vue 用 :arrows="false"）
+`'
+      :setup="setupCarouselPlain"
     />
 
     <Demo

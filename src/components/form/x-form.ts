@@ -58,12 +58,19 @@ class XForm extends XBaseElement {
   static tag = 'x-form';
 
   static properties: Record<string, PropertyOptions> = {
+    /** 表单整体排布：vertical（缺省）或 horizontal */
     layout: { type: 'String', reflect: true, default: 'vertical' },
+    /** label 与控件的关系：top 上下堆叠 / left 左右并排 */
     labelPosition: { type: 'String', reflect: true, default: 'left' },
+    /** 左右并排时 label 对齐方式 */
     labelAlign: { type: 'String', reflect: true, default: '' },
+    /** label 列宽（CSS 长度或 auto；空 = 内容自适应） */
     labelWidth: { type: 'String', reflect: true, default: '' },
+    /** 等宽列数（数字串；空 = 不开，维持 flex 自然宽） */
     columns: { type: 'String', reflect: true, default: '' },
+    /** 表单项之间的间距（CSS 长度，默认 20px） */
     gap: { type: 'String', default: '20px' },
+    /** 整表禁用（条件下沉给内部控件，反射） */
     disabled: { type: 'Boolean', reflect: true, default: false },
   };
 

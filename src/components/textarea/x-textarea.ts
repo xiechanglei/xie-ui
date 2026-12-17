@@ -23,20 +23,35 @@ class XTextarea extends XBaseElement {
   static formAssociated = true;
 
   static properties: Record<string, PropertyOptions> = {
+    /** 输入值（受控；程序化赋值不派发事件） */
     value: { type: 'String', default: '' },
+    /** 初始可见行数（默认 3） */
     rows: { type: 'Number', default: 3 },
+    /** 自动增高时的最大行数（autosize 生效） */
     maxRows: { type: 'Number', default: undefined },
+    /** 随内容自动增高（反射） */
     autosize: { type: 'Boolean', reflect: true, default: false },
+    /** 缩放方式（none / vertical / both / auto，反射） */
     resize: { type: 'String', reflect: true, default: 'vertical' },
+    /** 外观形态（反射） */
     variant: { type: 'String', reflect: true, default: 'outline' },
+    /** 焦点/强调语义色（反射） */
     color: { type: 'String', reflect: true, default: 'primary' },
+    /** 尺寸档位（反射） */
     size: { type: 'String', reflect: true, default: 'md' },
+    /** 占位提示文本 */
     placeholder: { type: 'String', default: '' },
+    /** 禁用状态（反射） */
     disabled: { type: 'Boolean', reflect: true, default: false },
+    /** 只读状态（反射） */
     readonly: { type: 'Boolean', reflect: true, default: false },
+    /** 必填（原生 FCCE 校验，反射） */
     required: { type: 'Boolean', reflect: true, default: false },
+    /** 最大字符数（配合 show-count 显示 n/max） */
     maxlength: { type: 'Number', default: undefined },
+    /** 显示字数统计（反射） */
     showCount: { type: 'Boolean', reflect: true, default: false },
+    /** 标签文本 / 无障碍名（也可由 x-form-item 下沉） */
     label: { type: 'String', default: '' },
   };
 

@@ -35,6 +35,7 @@ class XBreadcrumbItem extends XBaseElement {
 
   static styles = [breadcrumbItemStyles];
 
+  /** 链接地址：写了则渲染为真链接（点击先派发可取消的 x-select）；留空为占位文本，不可点 */
   declare href: string;
   declare separator: BreadcrumbSeparator;
   declare current: boolean;

@@ -21,12 +21,21 @@ class XSwitch extends XBaseElement {
   static formAssociated = true;
 
   static properties: Record<string, PropertyOptions> = {
+    /** 是否开启（反射） */
     checked: { type: 'Boolean', reflect: true, default: false },
+    /** 禁用状态（反射） */
     disabled: { type: 'Boolean', reflect: true, default: false },
+    /** 必填（原生 FCCE 校验，反射） */
     required: { type: 'Boolean', reflect: true, default: false },
-    // name 反射：FCCE 的 FormData 键取自宿主 name attribute
+    /**
+     * 表单字段名（反射，FormData 键）
+     *
+     * name 反射：FCCE 的 FormData 键取自宿主 name attribute
+     */
     name: { type: 'String', reflect: true, default: '' },
+    /** 标签文本 / 无障碍名 */
     label: { type: 'String', default: '' },
+    /** 开启时提交/回报的值（默认 'on'） */
     value: { type: 'String', default: 'on' },
   };
 

@@ -21,6 +21,7 @@ class XContextContent extends XBaseElement {
   static tag = 'x-context-content';
 
   static properties: Record<string, PropertyOptions> = {
+    /** 分节标题文本（可省略） */
     label: { type: 'String', reflect: true, default: '' },
   };
 

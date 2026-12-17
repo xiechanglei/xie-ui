@@ -30,6 +30,18 @@ interface ItemLike extends HTMLElement {
   lineColor?: string;
 }
 
+export type TimelineOrientation = 'vertical' | 'horizontal';
+/** 节点/线段色角色（'' 缺省） */
+export type TimelineColor =
+  | 'default'
+  | 'primary'
+  | 'secondary'
+  | 'success'
+  | 'warning'
+  | 'danger'
+  | 'info'
+  | '';
+
 class XTimeline extends XBaseElement {
   static tag = 'x-timeline';
 
@@ -43,10 +55,10 @@ class XTimeline extends XBaseElement {
 
   static styles = [timelineStyles];
 
-  declare orientation: string;
+  declare orientation: TimelineOrientation;
   declare alternate: boolean;
-  declare dotColor: string;
-  declare lineColor: string;
+  declare dotColor: TimelineColor;
+  declare lineColor: TimelineColor;
   declare label: string;
 
   /** 本件压过 side 的项（撤销时只撤自己设过的，不动宿主自己写的） */

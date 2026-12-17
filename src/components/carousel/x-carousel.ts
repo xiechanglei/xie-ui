@@ -12,8 +12,8 @@
  *              开则走**克隆哨兵**无缝环绕：首尾各挂一张 aria-hidden+inert 的视觉缓冲张
  *              （data-clone，不计入张数），环绕只挪一步，落定后瞬时同位换到真张——不回滚轨道、无跳帧
  *  - interval  自动播放间隔 ms（Number）：缺省 0 不播；悬停/聚焦内部/页签隐藏时暂停，移开恢复
- *  - arrows    左右圆钮：缺省开。写 false（含 attribute 字面量 false）即关；与 tabs 同款坑——
- *              Boolean 缺省真值不落 attribute，故不反射，由 updated 镜像成宿主 `no-arrows` 假标记供 CSS 消费（同 badge data-anchored 范式）
+ *  - arrows    左右圆钮：缺省开。关闭请写 property `el.arrows = false`（Vue `:arrows="false"`）；
+ *              标准布尔属性只表达「出现即真」。Boolean 缺省真值不落 attribute，故不反射，由 updated 镜像成宿主 `no-arrows` 假标记供 CSS 消费（同 badge data-anchored 范式）
  *  - indicator 指示器（反射）：dot(缺省，小圆点) | line(短条) | none
  *  - label     无障碍区域名（role=region）：缺省「轮播图」；张的「第 n 张 / 共 m 张」由根自动回写
  *

@@ -16,14 +16,15 @@ import { XBaseElement, html, type PropertyOptions, type TemplateResult } from '.
 import baseStyles from './chart-base.css?inline';
 import './effects.js';
 import { formatValue } from './scale.js';
-import { getChartEffect, prefersReducedMotion } from './motion.js';
+import { getChartEffect, prefersReducedMotion, type ChartEffectName } from './motion.js';
 
 /* -------------------------------------------------------------------------- */
 /*                                    类型                                     */
 /* -------------------------------------------------------------------------- */
 
 export type ChartColorRole = 'primary' | 'secondary' | 'success' | 'warning' | 'danger' | 'info' | 'default';
-export type ChartColor = ChartColorRole | string;
+/** 语义角色提供自动补全，同时保留任意 CSS 变量 / 颜色值（string & {} 不吞掉字面量候选） */
+export type ChartColor = ChartColorRole | (string & {});
 
 export interface ChartSeries {
   name?: string;
@@ -199,13 +200,14 @@ export abstract class XChartElement extends XBaseElement {
   declare height: string;
   declare label: string;
   declare animated: boolean;
-  declare effects: string;
+  declare effects: ChartEffectName | (string & {});
   declare cycle: boolean;
   declare cycleInterval: string;
 
   /** 数值格式化器：同时作用于常驻数值标注与 tooltip 数值（通过 property 赋值） */
   private __formatter?: ChartValueFormatter;
 
+  /** 数值格式化器：同时作用于常驻数值标注与 tooltip 数值（通过 property 赋值） */
   get formatter(): ChartValueFormatter | undefined {
     return this.__formatter;
   }

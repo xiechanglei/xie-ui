@@ -17,6 +17,7 @@ import { syncModelEvents } from '../../core/model.js';
 import '../../tokens/index.js';
 import '../icon/x-icon.js'; // 副作用注册 x-icon（重置钮图标）
 import '../button/x-button.js'; // 副作用注册 x-button（重置钮复用 solid 形态）
+import type { ButtonColor, ButtonSize } from '../button/x-button.js';
 import type { XFilterItem } from './x-filter-item.js';
 import filterStyles from './x-filter.css?inline';
 
@@ -27,10 +28,15 @@ class XFilter extends XBaseElement {
   static tag = 'x-filter';
 
   static properties: Record<string, PropertyOptions> = {
+    /** 当前选中项的值（程序化赋值回显，不派发事件） */
     value: { type: 'String', default: '' },
+    /** 禁用全部选项与重置钮 */
     disabled: { type: 'Boolean', reflect: true, default: false },
+    /** 强调色（条件下沉给子项） */
     color: { type: 'String', reflect: true, default: 'primary' },
+    /** 尺寸档位（条件下沉给子项） */
     size: { type: 'String', reflect: true, default: 'md' },
+    /** 子项间距（CSS 长度，缺省用默认间距） */
     gap: { type: 'String', default: '' },
   };
 
@@ -38,8 +44,8 @@ class XFilter extends XBaseElement {
 
   declare value: string;
   declare disabled: boolean;
-  declare color: string;
-  declare size: string;
+  declare color: ButtonColor;
+  declare size: ButtonSize;
   declare gap: string;
 
   private readonly __granted = new WeakMap<Element, Set<string>>();

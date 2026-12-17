@@ -27,7 +27,9 @@ class XText extends XBaseElement {
   static tag = 'x-text';
 
   static properties: Record<string, PropertyOptions> = {
+    /** 排版语义角色（title / subtitle / body / caption / muted，反射） */
     variant: { type: 'String', reflect: true, default: 'body' },
+    /** 是否以行内盒排布（默认块级，反射） */
     inline: { type: 'Boolean', reflect: true, default: false },
   };
 

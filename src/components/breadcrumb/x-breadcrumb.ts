@@ -13,8 +13,8 @@
  *  - size       'sm' | 'md' | 'lg'（反射）：只下发字号与间距，不改格内结构
  *  - max-items  最多显示几格**真实路径**（反射，0/不写 = 不限；「…」不占格）。至少能合并两项才折——
  *               只藏一项反而多出一个「…」；末项是当前页，永不进折叠区
- *  - collapsed  折叠态（反射，默认 true）：仅与 max-items 配合有意义，置 false 即展开。
- *               布尔属性除「写了即 true」也认字面量假值 collapsed="false"，等价于 el.collapsed = false
+ *  - collapsed  折叠态（反射，默认 true）：仅与 max-items 配合有意义，置 false 即展开；
+ *               标准布尔属性只表达「出现即真」，关闭默认开请写 property `el.collapsed = false`（Vue `:collapsed="false"`）
  *  - label      <nav> 的无障碍名（缺省「面包屑」）
  *
  * 事件：
@@ -27,7 +27,11 @@
 import { XBaseElement, html, define, type PropertyOptions, type TemplateResult } from '../../core/element.js';
 import '../../tokens/index.js';
 import './x-breadcrumb-item.js';
+import type { BreadcrumbSeparator } from './x-breadcrumb-item.js';
 import breadcrumbStyles from './x-breadcrumb.css?inline';
+
+/** 尺寸档位 */
+export type BreadcrumbSize = 'sm' | 'md' | 'lg';
 
 /** 结构型引用，避免跨模块循环依赖 */
 interface ItemLike extends HTMLElement {
@@ -49,8 +53,8 @@ class XBreadcrumb extends XBaseElement {
 
   static styles = [breadcrumbStyles];
 
-  declare separator: string;
-  declare size: string;
+  declare separator: BreadcrumbSeparator;
+  declare size: BreadcrumbSize;
   declare maxItems: number;
   declare collapsed: boolean;
   declare label: string;

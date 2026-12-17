@@ -52,7 +52,7 @@ command 是组件之间的「消息协议」：触发件（如按钮）只管向
 | 元素 | 认领的命令 | 效果 |
 | --- | --- | --- |
 | `x-form` | submit / reset | 提交（先走校验，派发可取消的 x-submit）/ 还原初始值快照 |
-| `x-dialog` | close | 调用 hide()（仍经过可取消的 x-close；closable="false" 时照旧可用） |
+| `x-dialog` | close | 调用 hide()（仍经过可取消的 x-close；el.closable = false 时照旧可用） |
 | `x-drawer` | close | 同上，关闭本抽屉 |
 | `x-popover` | close | 关闭本气泡 |
 | `页面原生 <form>` | submit / reset（兜底） | 链上无人认领时，自动退回最近的原生 form 代为 requestSubmit() / reset() |

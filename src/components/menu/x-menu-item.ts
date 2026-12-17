@@ -15,10 +15,15 @@ class XMenuItem extends XBaseElement {
   static tag = 'x-menu-item';
 
   static properties: Record<string, PropertyOptions> = {
+    /** 菜单项键值（点击激活时回报给 x-menu，反射） */
     value: { type: 'String', reflect: true, default: '' },
+    /** 右侧弱化备注文本（如快捷键或状态词） */
     note: { type: 'String', default: '' },
+    /** 禁用该菜单项（反射） */
     disabled: { type: 'Boolean', reflect: true, default: false },
+    /** 当前激活态（由 x-menu 协调，反射） */
     active: { type: 'Boolean', reflect: true, default: false },
+    /** 窄栏轨道态（隐藏文字只留图标，反射） */
     rail: { type: 'Boolean', reflect: true, default: false },
   };
 

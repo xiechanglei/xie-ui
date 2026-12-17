@@ -22,6 +22,30 @@ import '../../tokens/index.js';
 import flexStyles from './x-flex.css?inline';
 
 export type FlexDirection = 'row' | 'row-reverse' | 'column' | 'column-reverse';
+/** 交叉轴对齐（同时保留任意 CSS align-items 值） */
+export type FlexAlign =
+  | 'normal'
+  | 'stretch'
+  | 'center'
+  | 'flex-start'
+  | 'flex-end'
+  | 'start'
+  | 'end'
+  | 'baseline'
+  | (string & {});
+/** 主轴对齐（同时保留任意 CSS justify-content 值） */
+export type FlexJustify =
+  | 'flex-start'
+  | 'flex-end'
+  | 'center'
+  | 'space-between'
+  | 'space-around'
+  | 'space-evenly'
+  | 'start'
+  | 'end'
+  | (string & {});
+/** 间距：令牌别名，或任意 CSS 长度 */
+export type FlexGap = 'none' | 'xs' | 'sm' | 'md' | 'lg' | (string & {});
 
 /** gap 别名 → 令牌值；未命中则原样作为 CSS 长度使用 */
 const GAP_ALIAS: Record<string, string> = {
@@ -47,11 +71,11 @@ class XFlex extends XBaseElement {
   static styles = [flexStyles];
 
   declare direction: FlexDirection;
-  declare align: string;
-  declare justify: string;
+  declare align: FlexAlign;
+  declare justify: FlexJustify;
   declare wrap: boolean;
   declare inline: boolean;
-  declare gap: string;
+  declare gap: FlexGap;
 
   constructor() {
     super();

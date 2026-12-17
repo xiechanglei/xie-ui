@@ -23,15 +23,25 @@ class XFileInput extends XBaseElement {
   static formAssociated = true;
 
   static properties: Record<string, PropertyOptions> = {
+    /** 接受的文件类型（同原生 input accept，如 `.png,image/*`） */
     accept: { type: 'String', default: '' },
+    /** 允许多选文件（反射） */
     multiple: { type: 'Boolean', reflect: true, default: false },
+    /** 禁用状态（反射） */
     disabled: { type: 'Boolean', reflect: true, default: false },
+    /** 必填（原生 FCCE 校验，反射） */
     required: { type: 'Boolean', reflect: true, default: false },
+    /** 表单字段名（反射，FormData 键） */
     name: { type: 'String', reflect: true, default: '' },
+    /** 选择按钮文案（默认「选择文件」） */
     buttonLabel: { type: 'String', default: '选择文件' },
+    /** 未选择文件时的占位文案 */
     placeholder: { type: 'String', default: '未选择任何文件' },
+    /** 强调色（反射） */
     color: { type: 'String', reflect: true, default: 'primary' },
+    /** 尺寸档位（反射） */
     size: { type: 'String', reflect: true, default: 'md' },
+    /** 字段标签 / 无障碍名 */
     label: { type: 'String', default: '' },
   };
 

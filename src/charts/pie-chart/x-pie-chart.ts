@@ -54,8 +54,8 @@ class XPieChart extends XChartElement {
     donut: { type: 'Boolean', reflect: true, default: false },
     /** 南丁格尔玫瑰图：等角扇区，半径按 √(value/max) 映射（反射） */
     rose: { type: 'Boolean', reflect: true, default: false },
-    /** 显示图例 */
-    legend: { type: 'Boolean', reflect: true, default: true },
+    /** 显示图例（默认不显示；写 legend 属性或设 legend=true 才显示）（反射） */
+    legend: { type: 'Boolean', reflect: true, default: false },
     /** 显示常驻数值标注：扇区向外引导线 + 名称/数值/占比（反射） */
     values: { type: 'Boolean', reflect: true, default: false },
     /** 动效总开关：关闭后入场 / 氛围 / 轮播全停（反射） */

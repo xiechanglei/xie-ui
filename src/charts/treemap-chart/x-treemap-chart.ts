@@ -110,8 +110,8 @@ class XTreemapChart extends XChartElement {
     height: { type: 'String', default: '' },
     /** 无障碍名；缺省自动生成摘要 */
     label: { type: 'String', default: '' },
-    /** 显示图例（顶层节点）（反射） */
-    legend: { type: 'Boolean', reflect: true, default: true },
+    /** 显示图例（顶层节点；默认不显示，写 legend 属性或设 legend=true 才显示）（反射） */
+    legend: { type: 'Boolean', reflect: true, default: false },
     /** 常驻显示叶子数值与占比（反射） */
     values: { type: 'Boolean', reflect: true, default: false },
     /** 动效总开关：关闭后入场 / 氛围 / 轮播全停（反射） */
@@ -149,7 +149,7 @@ class XTreemapChart extends XChartElement {
 
   protected legendItems(): ChartLegendItem[] {
     if (!this.legend) return [];
-    return this.__data.map((n, i) => ({ label: n.name, color: resolveColor(n.color, i) }));
+    return this.__data.map((n, i) => ({ label: n.name || `分组 ${i + 1}`, color: resolveColor(n.color, i) }));
   }
 
   private __clipText(text: string, maxW: number, fontSize = 11): string {

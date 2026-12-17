@@ -160,7 +160,7 @@ const setupTreemapEffects = (root: HTMLElement) => {
 const TREEMAP_PROPS_ROWS = [
   ['height', '图表高度（写局部变量，纯数字按 px）', 'string', "'240px'"],
   ['label', '无障碍名；缺省按图表类型生成摘要', 'string', "''"],
-  ['legend', '显示顶层节点图例（反射）', 'boolean', 'true'],
+  ['legend', '显示顶层节点图例（默认不显示；写 legend 属性或设 legend=true 才显示）（反射）', 'boolean', 'false'],
   ['values', '常驻显示每个叶子的数值与占比；按格子尺寸与文本宽度自动省略（反射）', 'boolean', 'false'],
   ['data', '树形数据 `[{ name, value?, color?, children? }]`：有有效 children 的节点视为分组（值 = 子节点之和），叶子须 `value > 0`；name 为空或无效节点自动剔除（property）', 'TreemapNode[]', '[]'],
   ['formatter', '数值格式化函数 `(value, ctx) => string`，ctx 含 `index`、`label` 与 `percent`；设置后常驻数值标注的整段文本由 formatter 决定，tooltip 数值同步生效（property）', '(value, ctx) => string', 'undefined'],
@@ -197,9 +197,9 @@ const TREEMAP_PARTS_ROWS = [
 
     <Demo
       title="基础分组树图"
-      desc="顶层节点为分组（自动累加子节点 value），子节点在组内递归 squarify 切分；顶层节点按序取调色板，子节点缺省沿用父色"
+      desc="顶层节点为分组（自动累加子节点 value），子节点在组内递归 squarify 切分；顶层节点按序取调色板，子节点缺省沿用父色；写 legend 显示顶层节点图例"
       :source='`
-<x-treemap-chart id="tm-basic" height="320"></x-treemap-chart>
+<x-treemap-chart id="tm-basic" legend height="320"></x-treemap-chart>
 `'
       :script='`
 const chart = document.querySelector("#tm-basic");

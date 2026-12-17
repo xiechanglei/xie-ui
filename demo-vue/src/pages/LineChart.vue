@@ -58,7 +58,7 @@ const LINE_PROPS_ROWS = [
   ['step', '阶梯线：水平-垂直步进，优先于 smooth（反射）', 'boolean', 'false'],
   ['dots', '显示数据点（反射）', 'boolean', 'true'],
   ['grid', '显示横向网格线（反射）', 'boolean', 'true'],
-  ['legend', '显示图例（反射）', 'boolean', 'true'],
+  ['legend', '显示图例（默认不显示；写 legend 属性或设 legend=true 才显示）（反射）', 'boolean', 'false'],
   ['values', '常驻显示每个数据点的数值标注，冲突自动跳过（反射）', 'boolean', 'false'],
   ['formatter', '数值格式化函数 `(value, ctx) => string`，同时作用于常驻标注与 tooltip 数值（property）', '(value, ctx) => string', 'undefined'],
   ['animated', '动效总开关：关闭后入场 / 氛围 / 轮播全部停用（反射）', 'boolean', 'true'],
@@ -110,9 +110,9 @@ chart.data = [120, 200, 150, 280, 240, 320, 380];
 
     <Demo
       title="多系列与图例"
-      desc="series 传名称即自动生成图例；悬停时提示框列出所有系列数值"
+      desc="写 legend 才显示系列图例（未命名系列回退「系列 N」）；悬停时提示框列出所有系列数值"
       :source='`
-<x-line-chart id="lc-multi" height="260"></x-line-chart>
+<x-line-chart id="lc-multi" legend height="260"></x-line-chart>
 `'
       :script='`
 const chart = document.querySelector("#lc-multi");
@@ -146,7 +146,7 @@ chart.data = [32, 48, 41, 68, 59, 84, 76, 98, 88, 112];
       title="堆叠面积 stacked"
       desc="stacked 开启后同分类多系列按正负分别累加；area 在每个系列顶部与自身基线之间填充渐变带，悬停与标注仍按各系列原始值展示"
       :source='`
-<x-line-chart id="lc-stack" stacked area height="280"></x-line-chart>
+<x-line-chart id="lc-stack" stacked area legend height="280"></x-line-chart>
 `'
       :script='`
 const chart = document.querySelector("#lc-stack");
@@ -182,7 +182,7 @@ chart.data = [120, 200, 150, 280, 240, 320, 380];
       title="空值断线与自定义颜色"
       desc="data 中的 null 把折线断开；color 可写语义角色（primary/success/warning/danger/info/secondary/default）、`--变量` 或任意 CSS 颜色"
       :source='`
-<x-line-chart id="lc-gap" height="220"></x-line-chart>
+<x-line-chart id="lc-gap" legend height="220"></x-line-chart>
 `'
       :script='`
 const chart = document.querySelector("#lc-gap");

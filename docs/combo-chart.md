@@ -27,7 +27,7 @@ import '@xie-work/xie-ui/charts';
 series 中 type 为 bar 的按分类分组并排，type 为 line 的叠加绘制；smooth 平滑、area 开启折线下方面积渐变，同轴系列共享 nice 刻度
 
 ```html
-<x-combo-chart id="combo-basic" height="280"></x-combo-chart>
+<x-combo-chart id="combo-basic" legend height="280"></x-combo-chart>
 ```
 
 ```js
@@ -44,7 +44,7 @@ chart.series = [
 axis="right" 的系列独立计算量程并在右侧标注刻度；左侧柱图与右侧折线各有自己的 nice 刻度，互不挤压
 
 ```html
-<x-combo-chart id="combo-dual" height="280"></x-combo-chart>
+<x-combo-chart id="combo-dual" legend height="280"></x-combo-chart>
 ```
 
 ```js
@@ -61,7 +61,7 @@ chart.series = [
 values 同时标注柱顶与折线点，LabelPlacer 自动避让冲突；formatter 接收 seriesName 可按系列定制文本，tooltip 同步生效
 
 ```html
-<x-combo-chart id="combo-values" values height="300"></x-combo-chart>
+<x-combo-chart id="combo-values" values legend height="300"></x-combo-chart>
 ```
 
 ```js
@@ -79,7 +79,7 @@ chart.formatter = (value, ctx) => (ctx.seriesName === "利润" ? value + " 万" 
 点击分类带派发可冒泡事件；detail.values 逐系列列出数值，detail.value 取首个系列
 
 ```html
-<x-combo-chart id="combo-click" height="280"></x-combo-chart>
+<x-combo-chart id="combo-click" legend height="280"></x-combo-chart>
 <div id="combo-log" class="demo-status">点击分类带查看 x-select 事件</div>
 ```
 
@@ -102,7 +102,7 @@ chart.addEventListener("x-select", (e) => {
 effects="flow pulse" 柱内扫光 + 折线流光 + 各系列焦点脉冲（柱系列最高正值柱顶 / 线系列末个有效点）；cycle 逐分类切换高亮带与锚定提示，悬停暂停、离屏或页面隐藏自动停
 
 ```html
-<x-combo-chart id="combo-effects" effects="flow pulse" cycle cycle-interval="1600" height="280"></x-combo-chart>
+<x-combo-chart id="combo-effects" effects="flow pulse" cycle cycle-interval="1600" legend height="280"></x-combo-chart>
 ```
 
 ```js
@@ -131,7 +131,7 @@ chart.series = [
 | `height` | 图表高度（写局部变量，纯数字按 px） | string | '240px' |
 | `label` | 无障碍名；缺省按图表类型生成摘要 | string | '' |
 | `grid` | 显示横向网格线（反射） | boolean | true |
-| `legend` | 显示图例（系列有 name 或多系列自动命名时出现）（反射） | boolean | true |
+| `legend` | 显示图例（默认不显示；写 legend 属性或设 legend=true 才显示，未命名系列回退「系列 N」）（反射） | boolean | false |
 | `values` | 常驻显示每个柱 / 折线点的数值标注；空间不足时由 LabelPlacer 自动避让（反射） | boolean | false |
 | `labels` | 分类标签；缺省回退「1..n」（property） | string[] | [] |
 | `series` | 系列列表：`{ name?, type?: "bar"\|"line", axis?: "left"\|"right", data: (number\|null)[], color?, smooth?, area? }`；缺省 type=bar、axis=left；null 在折线上断线（property） | ComboSeries[] | [] |

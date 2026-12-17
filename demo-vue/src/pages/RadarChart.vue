@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Radar Chart 雷达图：基础单系列 / 多系列与图例 / 数值标注与格式化 / 轮廓模式与自定义颜色 / 点击选择 / 流光脉冲与顶点轮播。
+// Radar Chart 雷达图：基础单系列 / 多系列与图例（显式写 legend）/ 数值标注与格式化 / 轮廓模式与自定义颜色 / 点击选择 / 流光脉冲与顶点轮播。
 // 数据走 property：labels（维度，至少 3 个）+ series = [{ name?, data, color? }] 或 data 单系列简写。
 import Demo from '../components/Demo.vue';
 import CodeBlock from '../components/CodeBlock.vue';
@@ -63,7 +63,7 @@ const RADAR_PROPS_ROWS = [
   ['height', '图表高度（写局部变量，纯数字按 px）', 'string', "'240px'"],
   ['label', '无障碍名；缺省按图表类型生成摘要', 'string', "''"],
   ['area', '填充数据多边形（半透明面积）；默认 true，关闭写 `el.area = false`（Vue 用 `:area="false"`）后仅绘制轮廓与顶点（反射）', 'boolean', 'true'],
-  ['legend', '显示图例（多系列自动出现，单系列无名时隐藏）（反射）', 'boolean', 'true'],
+  ['legend', '显示图例（默认不显示；写 legend 属性或设 legend=true 才显示，未命名系列回退「系列 N」）（反射）', 'boolean', 'false'],
   ['values', '常驻显示每个顶点的数值标注，与轴名冲突自动跳过（反射）', 'boolean', 'false'],
   ['formatter', '数值格式化函数 `(value, ctx) => string`，ctx 含 `index / label / seriesIndex / seriesName`，同时作用于常驻标注与 tooltip（property）', '(value, ctx) => string', 'undefined'],
   ['animated', '动效总开关：关闭后入场 / 氛围 / 轮播全部停用（反射）', 'boolean', 'true'],
@@ -104,7 +104,7 @@ const RADAR_PARTS_ROWS = [
 
     <Demo
       title="基础单系列"
-      desc="labels 传维度、data 传单系列数值即可；维度从 12 点方向顺时针排布，量程按 nice 刻度取整，单系列无名时图例自动隐藏"
+      desc="labels 传维度、data 传单系列数值即可；维度从 12 点方向顺时针排布，量程按 nice 刻度取整；默认不显示图例，需要时写 legend"
       :source='`
 <x-radar-chart id="rc-basic" height="300"></x-radar-chart>
 `'
@@ -118,9 +118,9 @@ chart.data = [78, 62, 85, 54, 70, 88];
 
     <Demo
       title="多系列与图例"
-      desc="series 传 name 即自动生成图例；各系列共享同一量程，填充面 0.18 透明度叠加，便于对比差异"
+      desc="显式写 legend 才显示系列图例（未命名系列回退「系列 N」）；各系列共享同一量程，填充面 0.18 透明度叠加，便于对比差异"
       :source='`
-<x-radar-chart id="rc-multi" height="320"></x-radar-chart>
+<x-radar-chart id="rc-multi" legend height="320"></x-radar-chart>
 `'
       :script='`
 const chart = document.querySelector("#rc-multi");
@@ -152,7 +152,7 @@ chart.formatter = (value) => value + " 分";
       title="轮廓模式与自定义颜色"
       desc="脚本里设 chart.area = false 关闭填充面，仅保留轮廓与顶点；series.color 支持语义角色、`--变量` 或任意 CSS 颜色"
       :source='`
-<x-radar-chart id="rc-outline" height="320"></x-radar-chart>
+<x-radar-chart id="rc-outline" legend height="320"></x-radar-chart>
 `'
       :script='`
 const chart = document.querySelector("#rc-outline");
@@ -171,7 +171,7 @@ chart.series = [
       desc="点击顶点派发可冒泡事件；detail 含维度下标 / 标签、数值与系列信息，detail.item 带轴下标与系列下标"
       :column="true"
       :source='`
-<x-radar-chart id="rc-click" height="300"></x-radar-chart>
+<x-radar-chart id="rc-click" legend height="300"></x-radar-chart>
 <div id="rc-log" class="demo-status">点击顶点查看 x-select 事件</div>
 `'
       :script='`
@@ -193,7 +193,7 @@ chart.addEventListener("x-select", (e) => {
       title="流光脉冲与顶点轮播"
       desc="effects=&quot;flow pulse&quot; 数据多边形白色高光扫过 + 各系列峰值顶点脉冲；cycle 展平所有系列有效顶点逐个高亮，当前系列保持不透明、其余系列淡出"
       :source='`
-<x-radar-chart id="rc-cycle" effects="flow pulse" cycle cycle-interval="1500" height="320"></x-radar-chart>
+<x-radar-chart id="rc-cycle" effects="flow pulse" cycle cycle-interval="1500" legend height="320"></x-radar-chart>
 `'
       :script='`
 const chart = document.querySelector("#rc-cycle");

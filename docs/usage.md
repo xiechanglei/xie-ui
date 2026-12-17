@@ -15,39 +15,36 @@ source: "demo-vue/src/pages/Usage.vue"
 所有 `x-*` 自定义元素遵循标准 HTML 布尔属性语义：
 
 - **写 `flag` 或 `flag="flag"` = true**：IDE 也会按标准语义提示成裸属性或同名值。
-- **省略 attribute**：标签上没有写，组件采用该 property 的默认值（注意：不少开关默认是 `true`，如 `legend`、`area`、`icon`、`collapsible`、`grouping`、`closable`、`collapsed`、`arrows`、`visible`、`animated`）。
-- **不要在标签里写 `legend="false"` 这类显式假值**：从标准语义看只要 attribute 存在就是 true，WebStorm 等 IDE 会把它标成不符合布尔属性的写法；不同版本/框架下行为也不一致。要关闭默认 true 的开关，请用 JS property 或框架绑定（`:legend="false"`），这也是本库全部 demo 现在的写法。
+- **省略 attribute**：标签上没有写，组件采用该 property 的默认值（注意：不少开关默认是 `true`，如 `area`、`icon`、`collapsible`、`grouping`、`closable`、`collapsed`、`arrows`、`visible`、`animated`；所有图表的 `legend` 默认是 `false`，不写不显示，写 `legend` 才显示图例）。
+- **不要在标签里写 `icon="false"` / `closable="false"` 这类显式假值**：从标准语义看只要 attribute 存在就是 true，WebStorm 等 IDE 会把它标成不符合布尔属性的写法；不同版本/框架下行为也不一致。要关闭默认 true 的开关，请用 JS property 或框架绑定（`:icon="false"` / `:closable="false"`），这也是本库全部 demo 现在的写法。
 
 ```html
 <!-- 默认 false 的开关：写裸属性或 =同名 都表示 true -->
 <x-alert closable color="info">可关闭提示</x-alert>
 
-<!-- 默认 true 的开关：不要写 legend="false"；浏览器/IDE 按标准布尔属性把它当「出现即真」 -->
-<x-pie-chart id="chart" height="260"></x-pie-chart>
+<!-- 默认 true 的开关：不要写 icon="false"；浏览器/IDE 按标准布尔属性把它当「出现即真」 -->
+<x-alert id="notice" color="info" closable>可关闭提示</x-alert>
 <script type="module">
   import '@xie-work/xie-ui';
-  import '@xie-work/xie-ui/charts';
-  const chart = document.querySelector('#chart');
-  chart.legend = false; // 关闭图例：走 property
-  chart.items = [{ label: 'A', value: 3 }, { label: 'B', value: 7 }];
+  const notice = document.querySelector('#notice');
+  notice.icon = false; // 关闭默认开启的图标：走 property
 </script>
 ```
 
 ```html
 <!-- Vue：默认 false 的开关写裸属性；默认 true 的开关用 :prop="false" 走 property -->
 <x-alert closable color="info">可关闭提示</x-alert>
-<x-pie-chart :legend="false" :items="items" height="260"></x-pie-chart>
+<x-alert :icon="false" color="info">无图标提示</x-alert>
 <x-dialog :closable="false" title="必读协议">只能通过按钮 hide()</x-dialog>
 ```
 
 ```js
-// 原生 TS / React：拿元素后直接写 property，而不是 setAttribute('legend', 'false')
-const chart = document.querySelector<HTMLElementTagNameMap['x-pie-chart']>('#chart')!;
-chart.legend = false;
-chart.items = [{ label: 'A', value: 3 }];
+// 原生 TS / React：拿元素后直接写 property，而不是 setAttribute('icon', 'false')
+const notice = document.querySelector<HTMLElementTagNameMap['x-alert']>('#notice')!;
+notice.icon = false;
 ```
 
-补充：核心基类为兼容历史代码仍会把 `attr="false"` 规范化为关闭，但这是兼容行为，**新代码不应依赖**。demo 里的 `:script` 是原生写法展示（页面不执行它），真实交互由 `:setup` 在挂载后通过 property 完成；所以示例源码里看到 `chart.legend = false` / `el.arrows = false` 属于预期。
+补充：核心基类为兼容历史代码仍会把 `attr="false"` 规范化为关闭，但这是兼容行为，**新代码不应依赖**。demo 里的 `:script` 是原生写法展示（页面不执行它），真实交互由 `:setup` 在挂载后通过 property 完成；所以示例源码里看到 `el.icon = false` / `el.arrows = false` 属于预期。
 
 ## 2. TypeScript：querySelector 为什么拿不到组件属性
 
@@ -129,7 +126,7 @@ page.pageSize = 20; // 等价于 attribute page-size="20"
 
 ## 4. 图表子包与 effects / color 枚举提示
 
-图表组件位于 `@xie-work/xie-ui/charts`，单独引入也能工作（自包含令牌与样式），与主入口同时引入时幂等。像 `effects` 这样的枚举属性在生成 web-types 时已保留 TS 字面量联合，IDE 悬停/补全会给出 `pulse` / `flow` 等候选，同时仍允许任意自定义字符串（开放联合），不会退化成只显示 `string`。
+图表组件位于 `@xie-work/xie-ui/charts`，单独引入也能工作（自包含令牌与样式），与主入口同时引入时幂等。所有图表的 `legend` 统一默认关闭：不写即不显示，只有显式写 `legend` 属性（或设 `el.legend = true`）才显示图例，不再有“多系列自动显示”的默认行为。像 `effects` 这样的枚举属性在生成 web-types 时已保留 TS 字面量联合，IDE 悬停/补全会给出 `pulse` / `flow` 等候选，同时仍允许任意自定义字符串（开放联合），不会退化成只显示 `string`。
 
 ```js
 // 图表在独立子包；和主入口可一起引（令牌与全局样式注入幂等）
@@ -184,7 +181,7 @@ x-pie-chart::part(legend) { gap: 16px; }
 ## 8. 常见问题速查
 
 - **组件没样式/没升级**：确认已 import 入口；图表需额外 import `@xie-work/xie-ui/charts`；Vue 需配置 `isCustomElement`。
-- **默认开的开关关不掉**：不要写 `xxx="false"`，改用 property（`el.legend = false`）或 Vue `:legend="false"`。
+- **默认开的开关关不掉**：不要写 `xxx="false"`，改用 property（`el.icon = false`）或 Vue `:icon="false"`；图表图例默认不显示，需要时显式写 `legend` 属性或 `el.legend = true`。
 - **TS 报属性不存在**：按标签查询，或 `querySelector<HTMLElementTagNameMap['x-line-chart']>('#id')` / `querySelector<XLineChart>('#id')`。
 - **object/array 赋值无效**：请直接赋给 property，不要试图写 attribute 字符串。
 - **命令按钮没反应**：`command` 只沿祖先链找认领者，触发按钮必须放在目标组件内部。

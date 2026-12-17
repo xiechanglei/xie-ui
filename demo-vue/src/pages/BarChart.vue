@@ -49,7 +49,7 @@ const BAR_PROPS_ROWS = [
   ['stacked', '堆叠模式：同分类多系列正负分别累加（反射）', 'boolean', 'false'],
   ['horizontal', '横向条形模式：交换坐标轴，分类沿 y 轴、数值沿 x 轴（反射）', 'boolean', 'false'],
   ['grid', '显示横向网格线（反射）', 'boolean', 'true'],
-  ['legend', '显示图例（反射）', 'boolean', 'true'],
+  ['legend', '显示图例（默认不显示；写 legend 属性或设 legend=true 才显示）（反射）', 'boolean', 'false'],
   ['values', '常驻显示数值标注：分组柱逐柱、堆叠柱显示整组总量，碰撞自动跳过（反射）', 'boolean', 'false'],
   ['formatter', '数值格式化函数 `(value, ctx) => string`，同时作用于常驻标注与 tooltip 数值（property）', '(value, ctx) => string', 'undefined'],
   ['animated', '动效总开关：关闭后入场 / 氛围 / 轮播全部停用（反射）', 'boolean', 'true'],
@@ -102,9 +102,9 @@ chart.data = [180, 240, 200, 320];
 
     <Demo
       title="分组多系列"
-      desc="同分类下多系列并排；传 name 即生成图例，悬停浮层逐系列列出"
+      desc="同分类下多系列并排；写 legend 才显示系列图例，悬停浮层逐系列列出"
       :source='`
-<x-bar-chart id="bc-group" height="260"></x-bar-chart>
+<x-bar-chart id="bc-group" legend height="260"></x-bar-chart>
 `'
       :script='`
 const chart = document.querySelector("#bc-group");
@@ -138,7 +138,7 @@ chart.data = [335, 548, 234, 135, 148];
       title="堆叠 stacked"
       desc="同分类多系列累加（正值向上、负值向下）；仅最外层一段做圆角避免内部出现缝隙"
       :source='`
-<x-bar-chart id="bc-stack" stacked height="260"></x-bar-chart>
+<x-bar-chart id="bc-stack" stacked legend height="260"></x-bar-chart>
 `'
       :script='`
 const chart = document.querySelector("#bc-stack");
@@ -174,7 +174,7 @@ chart.data = [-40, 20, 55, -18, 70, -30];
       title="常驻标注与堆叠总量"
       desc="stacked + values 时每组只标注正/负累计总量，避免逐段标签堆叠；formatter 同时作用于标注与 tooltip"
       :source='`
-<x-bar-chart id="bc-values" stacked values height="260"></x-bar-chart>
+<x-bar-chart id="bc-values" stacked values legend height="260"></x-bar-chart>
 `'
       :script='`
 const chart = document.querySelector("#bc-values");
@@ -192,7 +192,7 @@ chart.formatter = (value) => value + " 单";
       title="扫光动画与分类轮播"
       desc="effects=&quot;flow pulse&quot; 柱内扫光 + 最高柱脉冲；cycle 逐分类切换高亮带与锚定提示，悬停暂停、离屏或页面隐藏自动停"
       :source='`
-<x-bar-chart id="bc-cycle" effects="flow pulse" cycle cycle-interval="1800" height="260"></x-bar-chart>
+<x-bar-chart id="bc-cycle" effects="flow pulse" cycle cycle-interval="1800" legend height="260"></x-bar-chart>
 `'
       :script='`
 const chart = document.querySelector("#bc-cycle");

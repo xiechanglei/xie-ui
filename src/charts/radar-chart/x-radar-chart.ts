@@ -70,8 +70,8 @@ class XRadarChart extends XChartElement {
     label: { type: 'String', default: '' },
     /** 填充数据多边形（半透明面积）；关闭后仅绘制轮廓与顶点（反射） */
     area: { type: 'Boolean', reflect: true, default: true },
-    /** 显示图例（多系列自动出现，单系列无名时隐藏）（反射） */
-    legend: { type: 'Boolean', reflect: true, default: true },
+    /** 显示图例（默认不显示；写 legend 属性或设 legend=true 才显示，未命名系列回退「系列 N」）（反射） */
+    legend: { type: 'Boolean', reflect: true, default: false },
     /** 常驻显示每个顶点的数值标注，冲突自动跳过（反射） */
     values: { type: 'Boolean', reflect: true, default: false },
     /** 动效总开关：关闭后入场 / 氛围 / 轮播全停（反射） */
@@ -148,8 +148,8 @@ class XRadarChart extends XChartElement {
     const items: ChartLegendItem[] = [];
     series.forEach((s, i) => {
       const name = s.name?.trim();
-      const label = name || (count > 1 ? `系列 ${i + 1}` : '');
-      if (label) items.push({ label, color: resolveColor(s.color, i) });
+      const label = name || `系列 ${i + 1}`;
+      items.push({ label, color: resolveColor(s.color, i) });
     });
     return items;
   }

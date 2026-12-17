@@ -9,7 +9,7 @@ source: "demo-vue/src/pages/HeatmapChart.vue"
 
 # Heatmap Chart 热力图
 
-图表子包 `@xie-work/xie-ui/charts` 的热力图。二维矩阵经 min–max 归一化为强度，统一色相按 0.14–1 透明度映射深浅，右上角绘制连续色阶图例；支持空单元格、常驻数值标注、柔和扫描微光与最高值轻脉冲，悬停高亮当前单元格并浮层展示行 / 列 / 数值，点击派发 `x-select`。
+图表子包 `@xie-work/xie-ui/charts` 的热力图。二维矩阵经 min–max 归一化为强度，统一色相按 0.14–1 透明度映射深浅；默认不绘制图例，写 `legend` 后在右上角绘制连续色阶图例。支持空单元格、常驻数值标注、柔和扫描微光与最高值轻脉冲，悬停高亮当前单元格并浮层展示行 / 列 / 数值，点击派发 `x-select`。
 
 ## 引入
 
@@ -24,10 +24,10 @@ import '@xie-work/xie-ui/charts';
 
 ### 基础热力图
 
-labels 传列、rows 传行、data 传行优先二维矩阵；数值按 min–max 归一化控制单元格透明度，右上角色阶条标注极值
+labels 传列、rows 传行、data 传行优先二维矩阵；数值按 min–max 归一化控制单元格透明度，写 legend 在右上角显示色阶条并标注极值
 
 ```html
-<x-heatmap-chart id="hm-basic" height="300"></x-heatmap-chart>
+<x-heatmap-chart id="hm-basic" legend height="300"></x-heatmap-chart>
 ```
 
 ```js
@@ -130,7 +130,7 @@ chart.data = [
 
 ## 设计要点
 
-绘制层手写 SVG DOM 并由 `ResizeObserver` 驱动重绘。左侧留白依最长行标签宽度自适应（上限画布宽 32%），顶部为色阶图例预留 34px、底部留 24px 给列标签；单元格间隙取 `min(3px, 最小单元格边长 12%)`，圆角 `min(4px, 单元格宽高 16%)`。有效值按 `t = (v − min) / (max − min)` 归一化，统一取 `color` 解析后的颜色叠加 `0.14 + 0.86 × t` 填充透明度（全部同值时 t 取 1）；`null` / 非有限值渲染为边框色 35% 透明度的 `.heat-empty` 空格，不进入交互与轮播索引。图例为右上游标式渐变条：`linearGradient` 两档 `stop-opacity` 0.14 → 1，两端按 `formatTick` 标注最小 / 最大值。
+绘制层手写 SVG DOM 并由 `ResizeObserver` 驱动重绘。左侧留白依最长行标签宽度自适应（上限画布宽 32%），开启 `legend` 时顶部为色阶图例预留 34px、默认关闭时仅留 10px，底部留 24px 给列标签；单元格间隙取 `min(3px, 最小单元格边长 12%)`，圆角 `min(4px, 单元格宽高 16%)`。有效值按 `t = (v − min) / (max − min)` 归一化，统一取 `color` 解析后的颜色叠加 `0.14 + 0.86 × t` 填充透明度（全部同值时 t 取 1）；`null` / 非有限值渲染为边框色 35% 透明度的 `.heat-empty` 空格，不进入交互与轮播索引。开启 `legend` 时图例为右上游标式渐变条：`linearGradient` 两档 `stop-opacity` 0.14 → 1，两端按 `formatTick` 标注最小 / 最大值。
 
 **标注与轴标签**：`values` 开启时在每个有效单元格中心尝试放置数值标注（`.data-label.heat-value`，10px 半粗体），要求估算文本宽 + 4px ≤ 单元格宽且单元格高 ≥ 12px，否则跳过；强度 `t > 0.55` 用白色文字，否则用前景色。列标签按 `floor(绘图宽 / max(24, 最长列标签宽 + 10))` 计算步进，行标签按 `floor(绘图高 / 14)` 计算步进，超宽文本以 `…` 裁切，避免小画布下相邻标签挤压。
 
@@ -144,7 +144,7 @@ chart.data = [
 | --- | --- | --- | --- |
 | `height` | 图表高度（写局部变量，纯数字按 px） | string | '240px' |
 | `label` | 无障碍名；缺省按图表类型生成摘要 | string | '' |
-| `legend` | 显示右上角连续色阶条与极值刻度（min → max）（反射） | boolean | true |
+| `legend` | 显示右上角连续色阶条与极值刻度（min → max）；默认不显示，写 legend 属性或设 legend=true 才显示（反射） | boolean | false |
 | `values` | 常驻显示每个有效单元格的数值，宽高不足或放不下时自动跳过（反射） | boolean | false |
 | `color` | 强度基色（语义角色 / `--变量` / 任意 CSS 颜色）；缺省取 `var(--_chart-1)`（反射） | string | '' |
 | `formatter` | 数值格式化函数 `(value, ctx) =&gt; string`，ctx 含 `index` 与 `label`（行 · 列），同时作用于常驻标注与 tooltip（property） | (value, ctx) =&gt; string | undefined |

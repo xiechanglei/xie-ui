@@ -63,8 +63,8 @@ class XBarChart extends XChartElement {
     horizontal: { type: 'Boolean', reflect: true, default: false },
     /** 显示横向网格线 */
     grid: { type: 'Boolean', reflect: true, default: true },
-    /** 显示图例 */
-    legend: { type: 'Boolean', reflect: true, default: true },
+    /** 显示图例（默认不显示；写 legend 属性或设 legend=true 才显示）（反射） */
+    legend: { type: 'Boolean', reflect: true, default: false },
     /** 常驻显示数值标注：分组柱逐柱、堆叠柱显示整组总量（反射） */
     values: { type: 'Boolean', reflect: true, default: false },
     /** 动效总开关：关闭后入场 / 氛围 / 轮播全停（反射） */
@@ -129,8 +129,8 @@ class XBarChart extends XChartElement {
     if (!count) return [];
     const items: ChartLegendItem[] = [];
     series.forEach((s, i) => {
-      const label = seriesDisplayName(s, i, count);
-      if (label) items.push({ label, color: resolveColor(s.color, i) });
+      const label = seriesDisplayName(s, i, count) || `系列 ${i + 1}`;
+      items.push({ label, color: resolveColor(s.color, i) });
     });
     return items;
   }

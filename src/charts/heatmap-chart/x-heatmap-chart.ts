@@ -78,8 +78,8 @@ class XHeatmapChart extends XChartElement {
     height: { type: 'String', default: '' },
     /** 无障碍名；缺省自动生成摘要 */
     label: { type: 'String', default: '' },
-    /** 显示右上角色阶图例（min → max）（反射） */
-    legend: { type: 'Boolean', reflect: true, default: true },
+    /** 显示右上角色阶图例（min → max；默认不显示，写 legend 属性或设 legend=true 才显示）（反射） */
+    legend: { type: 'Boolean', reflect: true, default: false },
     /** 常驻显示每个单元格的数值（反射） */
     values: { type: 'Boolean', reflect: true, default: false },
     /** 强度基色（语义角色 / CSS 变量 / 任意 CSS 颜色）；缺省取 --_chart-1（反射） */

@@ -38,10 +38,10 @@ chart.data = [180, 240, 200, 320];
 
 ### 分组多系列
 
-同分类下多系列并排；传 name 即生成图例，悬停浮层逐系列列出
+同分类下多系列并排；写 legend 才显示系列图例，悬停浮层逐系列列出
 
 ```html
-<x-bar-chart id="bc-group" height="260"></x-bar-chart>
+<x-bar-chart id="bc-group" legend height="260"></x-bar-chart>
 ```
 
 ```js
@@ -72,7 +72,7 @@ chart.data = [335, 548, 234, 135, 148];
 同分类多系列累加（正值向上、负值向下）；仅最外层一段做圆角避免内部出现缝隙
 
 ```html
-<x-bar-chart id="bc-stack" stacked height="260"></x-bar-chart>
+<x-bar-chart id="bc-stack" stacked legend height="260"></x-bar-chart>
 ```
 
 ```js
@@ -104,7 +104,7 @@ chart.data = [-40, 20, 55, -18, 70, -30];
 stacked + values 时每组只标注正/负累计总量，避免逐段标签堆叠；formatter 同时作用于标注与 tooltip
 
 ```html
-<x-bar-chart id="bc-values" stacked values height="260"></x-bar-chart>
+<x-bar-chart id="bc-values" stacked values legend height="260"></x-bar-chart>
 ```
 
 ```js
@@ -122,7 +122,7 @@ chart.formatter = (value) => value + " 单";
 effects="flow pulse" 柱内扫光 + 最高柱脉冲；cycle 逐分类切换高亮带与锚定提示，悬停暂停、离屏或页面隐藏自动停
 
 ```html
-<x-bar-chart id="bc-cycle" effects="flow pulse" cycle cycle-interval="1800" height="260"></x-bar-chart>
+<x-bar-chart id="bc-cycle" effects="flow pulse" cycle cycle-interval="1800" legend height="260"></x-bar-chart>
 ```
 
 ```js
@@ -153,7 +153,7 @@ chart.series = [
 | `stacked` | 堆叠模式：同分类多系列正负分别累加（反射） | boolean | false |
 | `horizontal` | 横向条形模式：交换坐标轴，分类沿 y 轴、数值沿 x 轴（反射） | boolean | false |
 | `grid` | 显示横向网格线（反射） | boolean | true |
-| `legend` | 显示图例（反射） | boolean | true |
+| `legend` | 显示图例（默认不显示；写 legend 属性或设 legend=true 才显示）（反射） | boolean | false |
 | `values` | 常驻显示数值标注：分组柱逐柱、堆叠柱显示整组总量，碰撞自动跳过（反射） | boolean | false |
 | `formatter` | 数值格式化函数 `(value, ctx) =&gt; string`，同时作用于常驻标注与 tooltip 数值（property） | (value, ctx) =&gt; string | undefined |
 | `animated` | 动效总开关：关闭后入场 / 氛围 / 轮播全部停用（反射） | boolean | true |

@@ -39,7 +39,7 @@ import '@xie-work/xie-ui';
 无需打包工具，直接引用 CDN 上的全量产物（也可换成本地 `/dist/index.js`），加载即完成注册：
 
 ```html
-<script type="module" src="https://unpkg.com/@xie-work/xie-ui@1.0.0/dist/index.js"></script>
+<script type="module" src="https://unpkg.com/@xie-work/xie-ui@1.3.2/dist/index.js"></script>
 <x-button variant="solid">确定</x-button>
 ```
 

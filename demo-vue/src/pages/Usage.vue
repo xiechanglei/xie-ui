@@ -5,25 +5,22 @@ import CodeBlock from '../components/CodeBlock.vue';
 const SNIP_BOOL_HTML = `<!-- 默认 false 的开关：写裸属性或 =同名 都表示 true -->
 <x-alert closable color="info">可关闭提示</x-alert>
 
-<!-- 默认 true 的开关：不要写 legend="false"；浏览器/IDE 按标准布尔属性把它当「出现即真」 -->
-<x-pie-chart id="chart" height="260"></x-pie-chart>
+<!-- 默认 true 的开关：不要写 icon="false"；浏览器/IDE 按标准布尔属性把它当「出现即真」 -->
+<x-alert id="notice" color="info" closable>可关闭提示</x-alert>
 <script type="module">
   import '@xie-work/xie-ui';
-  import '@xie-work/xie-ui/charts';
-  const chart = document.querySelector('#chart');
-  chart.legend = false; // 关闭图例：走 property
-  chart.items = [{ label: 'A', value: 3 }, { label: 'B', value: 7 }];
+  const notice = document.querySelector('#notice');
+  notice.icon = false; // 关闭默认开启的图标：走 property
 <\/script>`;
 
 const SNIP_BOOL_VUE = `<!-- Vue：默认 false 的开关写裸属性；默认 true 的开关用 :prop="false" 走 property -->
 <x-alert closable color="info">可关闭提示</x-alert>
-<x-pie-chart :legend="false" :items="items" height="260"></x-pie-chart>
+<x-alert :icon="false" color="info">无图标提示</x-alert>
 <x-dialog :closable="false" title="必读协议">只能通过按钮 hide()</x-dialog>`;
 
-const SNIP_BOOL_TS = `// 原生 TS / React：拿元素后直接写 property，而不是 setAttribute('legend', 'false')
-const chart = document.querySelector<HTMLElementTagNameMap['x-pie-chart']>('#chart')!;
-chart.legend = false;
-chart.items = [{ label: 'A', value: 3 }];`;
+const SNIP_BOOL_TS = `// 原生 TS / React：拿元素后直接写 property，而不是 setAttribute('icon', 'false')
+const notice = document.querySelector<HTMLElementTagNameMap['x-alert']>('#notice')!;
+notice.icon = false;`;
 
 const SNIP_TS_SELECTOR = `// ❌ document.querySelector(selectors: string): Element | null —— 只知道 Element，没有 labels/items
 const chart = document.querySelector('#sales');
@@ -121,13 +118,13 @@ x-pie-chart::part(legend) { gap: 16px; }`;
     <p>所有 <code>x-*</code> 自定义元素遵循标准 HTML 布尔属性语义：</p>
     <ul>
       <li><b>写 <code>flag</code> 或 <code>flag="flag"</code> = true</b>：IDE 也会按标准语义提示成裸属性或同名值。</li>
-      <li><b>省略 attribute</b>：标签上没有写，组件采用该 property 的默认值（注意：不少开关默认是 <code>true</code>，如 <code>legend</code>、<code>area</code>、<code>icon</code>、<code>collapsible</code>、<code>grouping</code>、<code>closable</code>、<code>collapsed</code>、<code>arrows</code>、<code>visible</code>、<code>animated</code>）。</li>
-      <li><b>不要在标签里写 <code>legend="false"</code> 这类显式假值</b>：从标准语义看只要 attribute 存在就是 true，WebStorm 等 IDE 会把它标成不符合布尔属性的写法；不同版本/框架下行为也不一致。要关闭默认 true 的开关，请用 JS property 或框架绑定（<code>:legend="false"</code>），这也是本库全部 demo 现在的写法。</li>
+      <li><b>省略 attribute</b>：标签上没有写，组件采用该 property 的默认值（注意：不少开关默认是 <code>true</code>，如 <code>area</code>、<code>icon</code>、<code>collapsible</code>、<code>grouping</code>、<code>closable</code>、<code>collapsed</code>、<code>arrows</code>、<code>visible</code>、<code>animated</code>；所有图表的 <code>legend</code> 默认是 <code>false</code>，不写不显示，写 <code>legend</code> 才显示图例）。</li>
+      <li><b>不要在标签里写 <code>icon="false"</code> / <code>closable="false"</code> 这类显式假值</b>：从标准语义看只要 attribute 存在就是 true，WebStorm 等 IDE 会把它标成不符合布尔属性的写法；不同版本/框架下行为也不一致。要关闭默认 true 的开关，请用 JS property 或框架绑定（<code>:icon="false"</code> / <code>:closable="false"</code>），这也是本库全部 demo 现在的写法。</li>
     </ul>
     <CodeBlock :code="SNIP_BOOL_HTML" lang="xml" />
     <CodeBlock :code="SNIP_BOOL_VUE" lang="xml" />
     <CodeBlock :code="SNIP_BOOL_TS" lang="javascript" />
-    <p>补充：核心基类为兼容历史代码仍会把 <code>attr="false"</code> 规范化为关闭，但这是兼容行为，<b>新代码不应依赖</b>。demo 里的 <code>:script</code> 是原生写法展示（页面不执行它），真实交互由 <code>:setup</code> 在挂载后通过 property 完成；所以示例源码里看到 <code>chart.legend = false</code> / <code>el.arrows = false</code> 属于预期。</p>
+    <p>补充：核心基类为兼容历史代码仍会把 <code>attr="false"</code> 规范化为关闭，但这是兼容行为，<b>新代码不应依赖</b>。demo 里的 <code>:script</code> 是原生写法展示（页面不执行它），真实交互由 <code>:setup</code> 在挂载后通过 property 完成；所以示例源码里看到 <code>el.icon = false</code> / <code>el.arrows = false</code> 属于预期。</p>
 
     <h2>2. TypeScript：querySelector 为什么拿不到组件属性</h2>
     <p><code>document.querySelector('#sales')</code> 的 DOM 签名返回 <code>Element | null</code>，而 <code>labels</code> / <code>items</code> / <code>show()</code> 定义在具体组件类上。库已经通过全局 <code>HTMLElementTagNameMap</code> 增强给每个 <code>x-*</code> 标签补了类型，但按 id/class 选择器查询时需要显式给泛型（或直接按标签名查询）。</p>
@@ -146,7 +143,7 @@ x-pie-chart::part(legend) { gap: 16px; }`;
     <CodeBlock :code="SNIP_PROPERTY" lang="javascript" />
 
     <h2>4. 图表子包与 effects / color 枚举提示</h2>
-    <p>图表组件位于 <code>@xie-work/xie-ui/charts</code>，单独引入也能工作（自包含令牌与样式），与主入口同时引入时幂等。像 <code>effects</code> 这样的枚举属性在生成 web-types 时已保留 TS 字面量联合，IDE 悬停/补全会给出 <code>pulse</code> / <code>flow</code> 等候选，同时仍允许任意自定义字符串（开放联合），不会退化成只显示 <code>string</code>。</p>
+    <p>图表组件位于 <code>@xie-work/xie-ui/charts</code>，单独引入也能工作（自包含令牌与样式），与主入口同时引入时幂等。所有图表的 <code>legend</code> 统一默认关闭：不写即不显示，只有显式写 <code>legend</code> 属性（或设 <code>el.legend = true</code>）才显示图例，不再有“多系列自动显示”的默认行为。像 <code>effects</code> 这样的枚举属性在生成 web-types 时已保留 TS 字面量联合，IDE 悬停/补全会给出 <code>pulse</code> / <code>flow</code> 等候选，同时仍允许任意自定义字符串（开放联合），不会退化成只显示 <code>string</code>。</p>
     <CodeBlock :code="SNIP_CHART_IMPORT" lang="javascript" />
 
     <h2>5. 事件与 detail</h2>
@@ -164,7 +161,7 @@ x-pie-chart::part(legend) { gap: 16px; }`;
     <h2>8. 常见问题速查</h2>
     <ul>
       <li><b>组件没样式/没升级</b>：确认已 import 入口；图表需额外 import <code>@xie-work/xie-ui/charts</code>；Vue 需配置 <code>isCustomElement</code>。</li>
-      <li><b>默认开的开关关不掉</b>：不要写 <code>xxx="false"</code>，改用 property（<code>el.legend = false</code>）或 Vue <code>:legend="false"</code>。</li>
+      <li><b>默认开的开关关不掉</b>：不要写 <code>xxx="false"</code>，改用 property（<code>el.icon = false</code>）或 Vue <code>:icon="false"</code>；图表图例默认不显示，需要时显式写 <code>legend</code> 属性或 <code>el.legend = true</code>。</li>
       <li><b>TS 报属性不存在</b>：按标签查询，或 <code>querySelector&lt;HTMLElementTagNameMap['x-line-chart']&gt;('#id')</code> / <code>querySelector&lt;XLineChart&gt;('#id')</code>。</li>
       <li><b>object/array 赋值无效</b>：请直接赋给 property，不要试图写 attribute 字符串。</li>
       <li><b>命令按钮没反应</b>：<code>command</code> 只沿祖先链找认领者，触发按钮必须放在目标组件内部。</li>

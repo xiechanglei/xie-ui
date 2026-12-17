@@ -96,8 +96,8 @@ class XComboChart extends XChartElement {
     label: { type: 'String', default: '' },
     /** 显示横向网格线（反射） */
     grid: { type: 'Boolean', reflect: true, default: true },
-    /** 显示图例（反射） */
-    legend: { type: 'Boolean', reflect: true, default: true },
+    /** 显示图例（默认不显示；写 legend 属性或设 legend=true 才显示，未命名系列回退「系列 N」）（反射） */
+    legend: { type: 'Boolean', reflect: true, default: false },
     /** 常驻显示数值标注（反射） */
     values: { type: 'Boolean', reflect: true, default: false },
     /** 动效总开关：关闭后入场 / 氛围 / 轮播全停（反射） */
@@ -166,8 +166,8 @@ class XComboChart extends XChartElement {
     if (!count) return [];
     const items: ChartLegendItem[] = [];
     series.forEach((s, i) => {
-      const label = this.__seriesName(s, i, count);
-      if (label) items.push({ label, color: resolveColor(s.color, i) });
+      const label = this.__seriesName(s, i, count) || `系列 ${i + 1}`;
+      items.push({ label, color: resolveColor(s.color, i) });
     });
     return items;
   }

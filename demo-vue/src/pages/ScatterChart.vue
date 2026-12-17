@@ -92,7 +92,7 @@ const SCATTER_PROPS_ROWS = [
   ['height', '图表高度（写局部变量，纯数字按 px）', 'string', "'240px'"],
   ['label', '无障碍名；缺省按图表类型生成摘要', 'string', "''"],
   ['grid', '显示横向与纵向网格线（反射）', 'boolean', 'true'],
-  ['legend', '显示图例（反射）', 'boolean', 'true'],
+  ['legend', '显示图例（默认不显示；写 legend 属性或设 legend=true 才显示）（反射）', 'boolean', 'false'],
   ['values', '常驻显示每个数据点的 Y 值标注，冲突自动跳过（反射）', 'boolean', 'false'],
   ['formatter', '数值格式化函数 `(value, ctx) => string`，同时作用于常驻标注与 tooltip 的 Y 值（property）', '(value, ctx) => string', 'undefined'],
   ['animated', '动效总开关：关闭后入场 / 氛围 / 轮播全部停用（反射）', 'boolean', 'true'],
@@ -168,9 +168,9 @@ chart.data = [
 
     <Demo
       title="多系列与图例"
-      desc="series 传 name 即自动生成图例；悬停最近点时 tooltip 标题取点名称，无名称时回退系列名"
+      desc="显式写 legend 才显示系列图例（未命名系列回退「系列 N」）；悬停最近点时 tooltip 标题取点名称，无名称时回退系列名"
       :source='`
-<x-scatter-chart id="sc-multi" height="280"></x-scatter-chart>
+<x-scatter-chart id="sc-multi" legend height="280"></x-scatter-chart>
 `'
       :script='`
 const chart = document.querySelector("#sc-multi");

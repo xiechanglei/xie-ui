@@ -2,7 +2,7 @@
 
 基于原生 Web Components 实现的 UI 组件库，零框架依赖，可在任意框架或裸 HTML 中使用。
 
-> 🌐 **在线浏览文档站 / Demo**：<https://unpkg.com/@xie-work/xie-ui@1.3.1/dist/demo-vue/index.html>（随包发布的静态产物，无需本地构建即可体验全部已交付组件）
+> 🌐 **在线浏览文档站 / Demo**：<https://unpkg.com/@xie-work/xie-ui@1.3.2/dist/demo-vue/index.html>（随包发布的静态产物，无需本地构建即可体验全部已交付组件）
 
 > 当前进度：**M0–M4 已基本落地**（59 个组件条目，覆盖基础/布局/表单/导航/数据展示/反馈与浮层六大分类，含主题面板；table、tree、timeline、otp、chat-bubble 等均已交付并接入 demo），M5 工程化进行中——已完成框架接入子包（`@xie-work/xie-ui/vue` / `@xie-work/xie-ui/react`）、图表附加子包（`@xie-work/xie-ui/charts`，Line / Bar / Pie / Sparkline / Scatter / Funnel / Heatmap / Radar / Gauge / Combo / Treemap 十一个组件）、IDE 元数据生成（web-types / html custom data）与 Markdown 文档提取（`docs/` + `llms.txt`）；CI、自动化测试与发布流程仍待补齐。
 > 全局架构与规划设计见 [design.md](./design.md)，下一阶段优先序与决策倾向见 [plan.md](./plan.md)。
@@ -52,7 +52,7 @@ import '@xie-work/xie-ui/charts';
 ### 3. 浏览器直接通过 `<script type="module">` 引入
 
 ```html
-<script type="module" src="https://unpkg.com/@xie-work/xie-ui@1.3.1/dist/index.js"></script>
+<script type="module" src="https://unpkg.com/@xie-work/xie-ui@1.3.2/dist/index.js"></script>
 <x-button variant="solid">确定</x-button>
 ```
 
@@ -107,7 +107,7 @@ form.addEventListener('x-submit', (e) => {
 
 | 类别 | 约定 |
 |---|---|
-| 属性命名 | kebab-case；布尔属性遵循标准 HTML 语义：**出现即真**（`disabled` / `disabled=""` / `disabled="disabled"` 等价），省略则取该 property 的默认值（不少开关默认 `true`，如 `legend`、`area`、`icon`、`collapsible`、`grouping`、`closable`、`collapsed`、`arrows`、`visible`、`animated`）。**关闭默认 true 的开关不要写 `attr="false"`**（标准语义下它仍为真，IDE 也会提示非标准写法），请用 property（`el.legend = false`）或 Vue 绑定（`:legend="false"`）。核心基类仍保留把 `attr="false"` 规范化为关闭的历史兼容，但仅用于兼容旧代码，新代码不应依赖 |
+| 属性命名 | kebab-case；布尔属性遵循标准 HTML 语义：**出现即真**（`disabled` / `disabled=""` / `disabled="disabled"` 等价），省略则取该 property 的默认值（不少开关默认 `true`，如 `area`、`icon`、`collapsible`、`grouping`、`closable`、`collapsed`、`arrows`、`visible`、`animated`；图表 `legend` 默认 `false`，写 `legend` 才显示图例）。**关闭默认 true 的开关不要写 `attr="false"`**（标准语义下它仍为真，IDE 也会提示非标准写法），请用 property（`el.closable = false`）或 Vue 绑定（`:closable="false"`）。核心基类仍保留把 `attr="false"` 规范化为关闭的历史兼容，但仅用于兼容旧代码，新代码不应依赖 |
 | 尺寸 | `size: 'sm' \| 'md' \| 'lg'` |
 | 状态 | `disabled`、`loading`、`readonly`、`required` 跨组件同名同义 |
 | 事件 | `{component}-{action}`，如 `x-change`、`x-input`、`x-close`；载荷在 `event.detail` |
@@ -316,13 +316,13 @@ import { XTable, XTableColumn } from '@xie-work/xie-ui/react';
 
 ### 图表子包（`@xie-work/xie-ui/charts`）
 
-自包含附加子包，零第三方依赖（手写 SVG 渲染），沿用同一套设计令牌、`::part` 与 dark 主题；数据统一走 property（`labels` / `series` / `data` / `items` / `ranges` / 树图 `data`），交互统一为悬停浮层 + 点击派发 `x-select`。
+自包含附加子包，零第三方依赖（手写 SVG 渲染），沿用同一套设计令牌、`::part` 与 dark 主题；数据统一走 property（`labels` / `series` / `data` / `items` / `ranges` / 树图 `data`），交互统一为悬停浮层 + 点击派发 `x-select`。所有带图例的图表（Line / Bar / Pie / Scatter / Heatmap / Radar / Combo / Treemap）中 `legend` 均默认关闭：不写不显示，仅显式写 `legend` 属性或设 `legend=true` 才显示图例；不再有“多系列自动显示图例”的默认行为，热力图对应右上角连续色阶条。
 
 **底层规则——常驻标注**：Line/Bar/Pie/Scatter/Funnel/Heatmap/Radar/Combo/Treemap 支持 `values` 常驻显示数值（不依赖悬停），统一由 `core/label.ts` 画宽度估算与碰撞避让，`formatter` property 同时作用于常驻标注与 tooltip 文本；饼图采用「弧边 → 径向外延 → 水平引导线 → 名称/数值两行」外置标注，自动分侧推挤并预留半径；漏斗图在阶段中心常驻名称与可选数值（阶段够高时拆两行）；散点图在点上方放 Y 值并在冲突时跳过；热力图在单元格中心放数值并按强度自动切换白色/前景色；雷达图在顶点沿径向外侧放置数值并预留轴名与刻度避让盒；柱线组合图同时标注柱顶与折线点（LabelPlacer 避让）；矩形树图在叶子内按格子尺寸裁切名称与数值占比；仪表盘中心固定显示当前值与名称（非 `values` 开关，默认插槽可接管）。**底层规则——动效体系**：统一生命周期（入场 / 氛围 / 轮播 / 交互），属性 `animated`（总开关）、`effects`（空格名单，内置 `flow` 流动 / `pulse` 脉冲；flow 覆盖折线流光、柱体扫光、扇区/漏斗/雷达高光、热力单元格/树图叶子扫描与仪表盘进度弧高光，pulse 覆盖各图焦点双环/矩形锚点，仪表盘脉冲端点圆点、树图脉冲最大叶子矩形）、`cycle` + `cycle-interval`（逐节点轮播并切换锚定提示，悬停暂停、离屏/页面隐藏自动停、reduced-motion 全停；仪表盘不支持轮播，仅入场与氛围动效）；时间节奏由 CSS 令牌 `--xie-chart-duration` / `--xie-chart-duration-fast` / `--xie-chart-easing` / `--xie-chart-stagger` / `--xie-chart-flow-duration` 控制；扩展三层：① 覆写令牌 / `::part()` / `.chart-line` `.chart-bar` `.chart-bar-h` `.chart-slice` `.chart-point` `.chart-funnel` `.chart-cell` `.chart-radar` `.chart-gauge` `.treemap-leaf` `.data-label` 等类名；② `registerChartEffect(name, factory)` 注册自定义氛围效果（与内置效果同一注册表与自动清理）；③ 继承 `XChartElement` 覆写 `drawChart` / `cycleLength` / `showCycle` / `clearCycle`。
 
 | 组件 | 标签 | 状态 |
 |---|---|---|
-| Line Chart | `<x-line-chart>` | ✅ 已交付（折线/面积/平滑曲线：`labels` + `series`（或 `data` 简写），多系列自动图例，空值断线、`null` 跳过连点；单调三次平滑不过冲，圆角线帽/节点可关；横向网格与 nice 刻度（万/亿压缩）；支持 `stacked` 堆叠（正负分别累加、面积盖在上一层之上）与 `step` 阶梯折线；悬停吸附最近分类显示浮层、点击派发 `x-select`；`values` 常驻数值标注（LabelPlacer 避让）+ `formatter`；`animated`/`effects`（flow/pulse）/`cycle`/`cycleInterval` 节点轮播切换；`height`/`label`/`area`/`smooth`/`dots`/`grid`/`legend`/`stacked`/`step`；part=base/legend/plot/svg/empty/tooltip/value-label） |
+| Line Chart | `<x-line-chart>` | ✅ 已交付（折线/面积/平滑曲线：`labels` + `series`（或 `data` 简写），写 `legend` 显示图例，空值断线、`null` 跳过连点；单调三次平滑不过冲，圆角线帽/节点可关；横向网格与 nice 刻度（万/亿压缩）；支持 `stacked` 堆叠（正负分别累加、面积盖在上一层之上）与 `step` 阶梯折线；悬停吸附最近分类显示浮层、点击派发 `x-select`；`values` 常驻数值标注（LabelPlacer 避让）+ `formatter`；`animated`/`effects`（flow/pulse）/`cycle`/`cycleInterval` 节点轮播切换；`height`/`label`/`area`/`smooth`/`dots`/`grid`/`legend`/`stacked`/`step`；part=base/legend/plot/svg/empty/tooltip/value-label） |
 | Bar Chart | `<x-bar-chart>` | ✅ 已交付（柱状图：`labels` + `series`/`data`，支持分组与 `stacked` 堆叠、正负值双向绘制（负值向下且圆角落底）、零基线、圆角柱顶自动夹紧；`horizontal` 切换横向条形图（分类在左、数值刻度在底、竖向网格、柱端外侧标注）；分类带宽自适应、组宽封顶 56px；悬停整组高亮带 + 浮层逐系列列值、点击派发 `x-select`；`values` 常驻标注（分组逐柱/堆叠总量）+ `formatter`；`animated`/`effects`（flow 扫光（含横向）、pulse 最高柱脉冲）/`cycle` 分类轮播；`height`/`label`/`stacked`/`horizontal`/`grid`/`legend`；part=base/legend/plot/svg/empty/tooltip/bar/value-label） |
 | Pie Chart | `<x-pie-chart>` | ✅ 已交付（饼图/圆环图：`items`（或 `data` 别名）= `{ label, value, color? }[]`，`donut` 开启圆环并支持默认插槽居中展示汇总；`rose` 切换玫瑰图（等角扇区、半径按 √(value/max) 映射）；扇区间留极细间隙，单扇区贴合整圆；value ≤ 0/非有限自动忽略，全无效空态；悬停高亮当前扇区并淡出其余、浮层显数值与占比，点击派发 `x-select`（detail 含 `percent`）；`values` 外置折线引导线标注（名称 + 数值/占比，两侧推挤避让）+ `formatter`；`animated`/`effects`（flow 绕圈高光）/`cycle` 扇区轮播；`height`/`label`/`donut`/`rose`/`legend`；part=base/legend/plot/svg/empty/center/tooltip/slice/leader/value-label） |
 | Sparkline | `<x-sparkline>` | ✅ 已交付（迷你趋势图：缺省高 56px，无坐标轴/图例/浮层，适合表格单元格与卡片；`data`/`series`（取首个系列），`area` 面积渐变、`smooth` 平滑、`color` 指定线色，末点自动强调；点击按横坐标吸附最近数据点派发 `x-select`；`animated`/`effects`（flow 流光 / pulse 末点脉冲，不提供 values/cycle 轮播）；`height`/`label`/`area`/`smooth`/`color`；part=base/plot/svg/empty/line/area/dot） |

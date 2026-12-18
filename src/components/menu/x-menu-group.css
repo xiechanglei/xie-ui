@@ -96,34 +96,23 @@
   transition: visibility 0s 0.25s;
 }
 
-/* rail 窄栏兜底首字徽标：默认隐去 */
-.mini {
-  display: none;
-}
-
-/* rail（窄栏）态：分组头部居中、仅显图标（有）或首字（无），隐藏文字与折叠箭头 */
-:host([rail]) .h-label {
-  display: none;
-}
-:host([rail]) .chevron {
-  display: none;
+/* rail（窄栏）态：分组头部不是有效的窄栏入口，整条隐去；内容强制展开（collapsed 状态仍保留，
+   退出 rail 后按原折叠态恢复），同时取消子项缩进；分组之间用细线隔开作为分类提示。 */
+:host([rail]) {
+  margin-bottom: 4px;
 }
 :host([rail]) .header {
-  justify-content: center;
-  padding-left: 0;
-  padding-right: 0;
+  display: none;
 }
-/* 窄栏下取消子菜单缩进：否则 .content-inner 的 padding-left 会把居中的项整体右推、导致不对齐 */
+:host([rail]) .content {
+  grid-template-rows: 1fr;
+}
 :host([rail]) .content-inner {
-  padding-left: 0;
+  padding: 2px 0 6px;
+  visibility: visible;
+  transition: visibility 0s;
 }
-:host([rail]) .header ::slotted([slot="icon"]) {
-  margin-right: 0;
-}
-:host([rail]:not([data-has-icon])) .mini {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
+:host([rail]:not(:last-of-type)) .content-inner {
+  border-bottom: 1px solid color-mix(in srgb, var(--xie-color-border, #e4e4e7) 70%, transparent);
+  margin-bottom: 4px;
 }

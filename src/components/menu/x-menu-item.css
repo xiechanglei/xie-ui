@@ -79,31 +79,68 @@
   color: var(--xie-color-primary);
 }
 
-/* rail 窄栏兜底首字徽标：仅折叠且无图标时显出 */
-.mini {
+/* 短标签徽标：仅在 rail 窄栏且未提供图标时显出（默认隐去） */
+.abbr {
   display: none;
 }
 
-/* rail（窄栏）态：隐藏文字与备注，内容居中；有图标显图标，无图标显首字徽标 */
+/* rail（窄栏）态：仅显图标或短标签徽标，文字视觉隐藏但保留在无障碍树中（原 display:none 会让按钮丢失可访问名）；
+   悬停提示走按钮 title（完整标签文本），窄栏项改为圆角软底高亮、不再用左侧色条。
+   无图标时以两字符短标签徽标兜底（data-has-icon 缺省）。 */
 :host([rail]) .label {
-  display: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 :host([rail]) .note {
   display: none;
 }
 :host([rail]) .base {
   justify-content: center;
-  padding-left: 0;
-  padding-right: 0;
+  /* button 在 all:unset + flex 下 width:auto 会收缩到内容宽（图标被压到左侧）；
+     这里显式撑满两侧 8px 外边距内的全部宽度，内容才能真正居中 */
+  width: calc(100% - 16px);
+  margin: 2px 8px;
+  padding: 8px 0;
+  border-left-color: transparent;
+  border-radius: 10px;
+}
+:host([rail][active]) .base {
+  border-left-color: transparent;
 }
 :host([rail]) .base ::slotted([slot="icon"]) {
   margin-right: 0;
 }
-:host([rail]:not([data-has-icon])) .mini {
+
+/* rail 无图标：以短标签徽标（前两字符）展示，圆角中性底 + 选中态主色实心 */
+:host([rail]:not([data-has-icon])) .abbr {
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
+  min-width: 32px;
+  height: 30px;
+  padding: 0 6px;
+  border-radius: 9px;
+  font-size: 12px;
   font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: var(--xie-color-muted);
+  background: color-mix(in oklab, var(--xie-color-fg) 7%, transparent);
+  transition: color 0.15s ease, background 0.15s ease;
+}
+:host([rail]:not([data-has-icon])) .base:hover .abbr {
+  color: var(--xie-color-primary);
+  background: color-mix(in oklab, var(--xie-color-primary) 12%, transparent);
+}
+:host([rail][active]:not([data-has-icon])) .abbr {
+  color: var(--xie-color-primary-fg, #ffffff);
+  background: var(--xie-color-primary);
 }

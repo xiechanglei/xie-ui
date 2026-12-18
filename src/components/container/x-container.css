@@ -1,5 +1,6 @@
 /* x-container —— 应用外壳。整体为 grid（header / sidebar / main / footer 四区），
-   侧栏宽度经宿主内联 --_side-w 驱动；rail 折叠时容器切换窄栏并把 rail 下沉给 x-logo / x-menu。 */
+   侧栏宽度经宿主内联 --_side-w 驱动；桌面上 rail 折叠为窄栏并把 rail 下沉给 x-logo / x-menu；
+   宿主窄于 mobileBreakpoint（data-mobile）时侧栏切换为 off-canvas 抽屉（覆盖层 + 遮罩）。 */
 :host {
   display: block;
   box-sizing: border-box;
@@ -10,6 +11,7 @@
 }
 
 .grid {
+  position: relative;
   display: grid;
   grid-template-columns: var(--_side-w, 260px) minmax(0, 1fr);
   /* 中间行必须 minmax(0,1fr)：写成 1fr(=minmax(auto,1fr)) 时 auto 最小值会让该行长到内容高、撑破宿主→整页溢出生成滚动条 */
@@ -32,13 +34,25 @@
     'footer footer';
 }
 
-/* 顶部 / 底部：默认不占位，检测到内容（data-header / data-footer）才显出容器 */
+/* 顶部 / 底部：默认不占位，检测到内容（data-header / data-footer）才显出容器；
+   移动端内置触发条（data-mobile-trigger）也会把 header 行撑出来放汉堡钮 */
 .header {
   grid-area: header;
   display: none;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
 }
 :host([data-header]) .header {
-  display: block;
+  display: flex;
+}
+:host([data-mobile-trigger]) .header {
+  display: flex;
+  min-height: 48px;
+}
+.header__inner {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 .footer {
   grid-area: footer;
@@ -48,10 +62,46 @@
   display: block;
 }
 
+/* 移动端内置触发钮（header 行内）；默认不出现在桌面 */
+.mobile-toggle {
+  all: unset;
+  box-sizing: border-box;
+  display: none;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin: 0 8px;
+  border-radius: 8px;
+  color: var(--xie-color-fg);
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+:host([data-mobile-trigger]) .mobile-toggle {
+  display: inline-flex;
+}
+.mobile-toggle:hover {
+  color: var(--xie-color-primary);
+  background: var(--xie-color-primary-soft);
+}
+.mobile-toggle:focus-visible {
+  outline: 2px solid var(--xie-color-primary);
+  outline-offset: -2px;
+}
+.mobile-toggle x-icon {
+  width: 20px;
+  height: 20px;
+}
+:host([data-mobile][side='right']) .header {
+  flex-direction: row-reverse;
+}
+
 /* 侧栏：相对定位承载骑跨分隔线的折叠按钮；内容裁切交给 .sidebar__scroll */
 .sidebar {
   grid-area: sidebar;
   position: relative;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -63,11 +113,23 @@
   border-inline-end: 0;
   border-inline-start: 1px solid var(--xie-color-border, #e4e4e7);
 }
+.sidebar:focus {
+  outline: none;
+}
 .sidebar__scroll {
   flex: 1 1 auto;
   min-height: 0;
   /* 横向裁切、纵向滚动：折叠动画期内容被平滑裁切，且不再占用按钮的骑跨空间 */
   overflow: hidden auto;
+}
+/* rail 窄栏：隐去滚动条轨道（仍可滚动），让图标在 68px 内精确居中 */
+:host([rail]) .sidebar__scroll {
+  scrollbar-gutter: auto;
+  scrollbar-width: none;
+}
+:host([rail]) .sidebar__scroll::-webkit-scrollbar {
+  width: 0;
+  height: 0;
 }
 
 /* 折叠按钮：小圆钮，骑跨在侧栏与主内容区的分隔线上（默认贴右上角，随侧栏宽度缓动一起滑动） */
@@ -93,6 +155,10 @@
   transition: color 0.15s ease, background 0.15s ease;
 }
 .rail-toggle[hidden] {
+  display: none;
+}
+/* 移动端模式下不提供窄栏折叠钮 */
+:host([data-mobile]) .rail-toggle {
   display: none;
 }
 .rail-toggle:hover {
@@ -123,6 +189,25 @@
 }
 :host([side='right'][rail]) .rail-toggle x-icon {
   transform: rotate(180deg);
+}
+
+/* 移动端遮罩：仅 data-mobile 时占位，抽屉打开才可点/显形 */
+.scrim {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 11;
+  background: rgb(0 0 0 / 45%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+:host([data-mobile]) .scrim {
+  display: block;
+}
+:host([data-mobile][sidebar-open]) .scrim {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 /* 主内容区：自身滚动 */
@@ -161,9 +246,55 @@
   background: color-mix(in srgb, var(--xie-color-muted, #71717a) 60%, transparent);
 }
 
+/* —— 移动端（宿主窄于断点）：单列布局 + 侧栏 off-canvas 抽屉 —— */
+:host([data-mobile]) .grid {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'header'
+    'main'
+    'footer';
+  /* 裁掉抽屉关闭时移出视口的部分，避免产生横向滚动条 */
+  overflow: clip;
+  transition: none;
+}
+:host([data-mobile]) .sidebar {
+  grid-area: auto;
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: min(var(--_side-w, 260px), 84vw);
+  z-index: 12;
+  box-shadow: var(--xie-shadow-3, 0 10px 28px rgb(0 0 0 / 18%));
+  transform: translateX(-105%);
+  visibility: hidden;
+  transition: transform 0.24s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s 0.24s;
+}
+:host([data-mobile][side='right']) .sidebar {
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+  border-inline-end: 0;
+  border-inline-start: 1px solid var(--xie-color-border, #e4e4e7);
+  transform: translateX(105%);
+}
+:host([data-mobile][sidebar-open]) .sidebar {
+  transform: translateX(0);
+  visibility: visible;
+  transition: transform 0.24s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s 0s;
+}
+
+/* 首帧（data-ready 之前）关闭过渡：初始态（移动端 data-mobile + 抽屉隐藏位移）直接落地，
+   避免开屏时抽屉从 0 滑出再隐去的闪动；首帧落地后组件立即打上 data-ready 恢复交互过渡 */
+:host(:not([data-ready])) .grid,
+:host(:not([data-ready])) .sidebar,
+:host(:not([data-ready])) .scrim {
+  transition: none;
+}
+
 /* 尊重系统「减少动态效果」偏好 */
 @media (prefers-reduced-motion: reduce) {
-  .grid {
+  .grid,
+  .sidebar,
+  .scrim {
     transition: none;
   }
 }

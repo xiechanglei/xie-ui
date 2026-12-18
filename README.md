@@ -2,7 +2,7 @@
 
 基于原生 Web Components 实现的 UI 组件库，零框架依赖，可在任意框架或裸 HTML 中使用。
 
-> 🌐 **在线浏览文档站 / Demo**：<https://unpkg.com/@xie-work/xie-ui@1.3.3/dist/demo-vue/index.html>（随包发布的静态产物，无需本地构建即可体验全部已交付组件）
+> 🌐 **在线浏览文档站 / Demo**：<https://unpkg.com/@xie-work/xie-ui@1.3.4/dist/demo-vue/index.html>（随包发布的静态产物，无需本地构建即可体验全部已交付组件）
 
 > 当前进度：**M0–M4 已基本落地**（59 个组件条目，覆盖基础/布局/表单/导航/数据展示/反馈与浮层六大分类，含主题面板；table、tree、timeline、otp、chat-bubble 等均已交付并接入 demo），M5 工程化进行中——已完成框架接入子包（`@xie-work/xie-ui/vue` / `@xie-work/xie-ui/react`）、图表附加子包（`@xie-work/xie-ui/charts`，Line / Bar / Pie / Sparkline / Scatter / Funnel / Heatmap / Radar / Gauge / Combo / Treemap 十一个组件）、IDE 元数据生成（web-types / html custom data）与 Markdown 文档提取（`docs/` + `llms.txt`）；CI、自动化测试与发布流程仍待补齐。
 > 全局架构与规划设计见 [design.md](./design.md)，下一阶段优先序与决策倾向见 [plan.md](./plan.md)。
@@ -52,7 +52,7 @@ import '@xie-work/xie-ui/charts';
 ### 3. 浏览器直接通过 `<script type="module">` 引入
 
 ```html
-<script type="module" src="https://unpkg.com/@xie-work/xie-ui@1.3.3/dist/index.js"></script>
+<script type="module" src="https://unpkg.com/@xie-work/xie-ui@1.3.4/dist/index.js"></script>
 <x-button variant="solid">确定</x-button>
 ```
 
@@ -292,7 +292,7 @@ import { XTable, XTableColumn } from '@xie-work/xie-ui/react';
 | Timeline | `<x-timeline>` + `<x-timeline-item>` | ✅ 已交付（P1，时间线两件套：容器协调流向/首尾线段淡出/左右交替与全局 dot-color/line-color（项同名属性可覆盖），item 是「节点列 + 时间标签 + 任意内容体」；线段由节点列 `::before/::after` 自绘（不像 flyonui 靠用户手插 `<hr>`），首项无上半段、末项无下半段由容器下发 `data-tl-first/last` 单源标记；`orientation` vertical（缺省）/horizontal（节点横躺内容上方，下发 `data-tl-orient`）；`alternate` 一行开启——容器对各项轮流指派 `side=start/end`，全体统一三列中轴布局保证中轴同一 x（两列/三列混排会错位断线，故下发 `data-tl-alt` 给所有项）；`line-color` 语义 = 本节点「之前」那段线的颜色，下一项的 line-color 同时接管上一项的下半段，同段线两端始终同色；色值走全库 7 角色（primary/success…）；缺省线色比主题边框再淡一档（color-mix 55%），线段与节点间恒留 3px 呼吸空隙不贴死；节点三态互斥靠 CSS：缺省光晕+大核心小圆点、`icon` 只换 glyph 体量与点档一致、`slot=icon` 放 x-avatar 等覆盖节点本体（presence 回写宿主假标记 `has-icon-content` 隐光晕）；`dot-color` 7 角色驱动节点色、`time` 内容上方 muted 小字（缺省整行 hidden）；内容体结构不预设（要卡片壳可自行用 x-box 包裹），脱离容器单独用也成立（缺省垂直、线段画满）；role=list/listitem，part=base/node/content/time，定制变量 `--_tl-color`/`--_tl-line`/`--_tl-line-below` |
 | Flex | `<x-flex>` | ✅ 已交付（M0，弹性布局原子：`direction`/`align`/`justify`/`wrap`/`inline`/`gap`（令牌别名）） |
 | Box | `<x-box>` | ✅ 已交付（M0，通用视觉容器（表面件）：外观沿用 Button 双轴范式 `variant`（ghost 缺省全透明/solid/outline/soft）×`color`（7 角色，两轴正交——写 color 不反推 variant，要实底卡面显式 `variant="solid"`）；`width` full 横向充满父元素/fit 只包住子元素；`padding`/`radius` 吃令牌别名或任意长度、`shadow` 三档、`hoverable` 悬停浮起可点暗示；外观全落宿主本身（shadow 只留 slot），直接 CSS 覆写无需 part；只管面不管排布（x-flex）与骨架（x-container）） |
-| Container | `<x-container>` | ✅ 已交付（M0，应用外壳：header/sidebar/main/footer + 侧栏折叠为窄栏 `rail`，rail 单源下沉给 logo/menu；`collapsible` 默认显内置折叠钮，关闭写 `el.collapsible = false`（Vue 用 `:collapsible="false"`；也可 `toggleRail()` 命令式切换）；**高度约定**：宿主 `height:100%` 吃满父元素（需祖先给确定高，如 `html,body{height:100%}`），内部 `minmax(0,1fr)` 把中间行锁在剩余空间、溢出全交给 main/侧栏内部滚（不外溢产生整页滚动条）；两处滚动条 `scrollbar-gutter:stable` 预留轨道槽防抖动 + 细窄主题化样式） |
+| Container | `<x-container>` | ✅ 已交付（M0，应用外壳：header/sidebar/main/footer + 桌面侧栏折叠为窄栏 `rail`（菜单项有 `slot="icon"` 显图标，无图标由 x-menu-item 自动以标签前两字符短标签徽标兜底、可用 `abbr` 自定义），rail 单源下沉给 logo/menu；宿主宽度窄于 `mobileBreakpoint`（默认 768）时切为单列 + off-canvas 抽屉（`sidebarOpen` / 汉堡钮 / 遮罩 / Esc / 焦点陷阱 / `closeOnSelect`），抽屉内始终完整菜单、回到桌面恢复原 rail；`collapsible` 默认显内置触发钮，关闭写 `el.collapsible = false`（Vue 用 `:collapsible="false"`；也可 `toggleRail()` / `toggleSidebar()` 命令式切换）；**高度约定**：宿主 `height:100%` 吃满父元素（需祖先给确定高，如 `html,body{height:100%}`），内部 `minmax(0,1fr)` 把中间行锁在剩余空间、溢出全交给 main/侧栏内部滚（不外溢产生整页滚动条）；两处滚动条 `scrollbar-gutter:stable` 预留轨道槽防抖动 + 细窄主题化样式） |
 | Divider | `<x-divider>` | ✅ 已交付（P1，分割线：横（默认）/`direction=vertical` 纵，纵线 `align-self:stretch` 吃 flex 父项高；可选文字—往默认插槽放内容即断线，`label-placement` start/center/end；`dashed` 虚线用 background 渐变平铺画段（不用 border-style:dashed，两段相位不连续）；线色吃 `--xie-color-border` 随主题联动） |
 | Animation | `<x-animation>` | ✅ 已交付（P1，动效包裹件：把任意内容包进去即按预设运转，与外观件职责正交；`name` 九预设 spin/flip-x/flip-y(3D 透视内置)/pulse/float/bounce/jelly/shake/wobble，连续档缺省 infinite、抖动档缺省 1 轮；`duration`/`delay`/`easing`/`iterations` 自由值覆盖预设档（命令式同步 CSS 变量）；`trigger` always/hover/click（click 重放是全局唯一 JS 点：摘类→回流→挂回）；`pause` 定格当前帧、`block` 切 display；动画落 shadow 内 .fx 包裹层而非宿主（@keyframes 只被同 tree scope 元素引用）；reduced-motion 一票否决含 hover/click 门控；part=fx） |
 | Logo | `<x-logo>` | ✅ 已交付（M0，品牌标识：mark 复用 x-avatar，`mark`/`src`/`title`/`subtitle`，rail 窄栏只显首字母；窄栏折叠/展开动画期文字不换行、随轨道宽被平滑裁切（不瞬时报出多行致行高跳动）） |

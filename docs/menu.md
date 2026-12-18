@@ -97,15 +97,19 @@ slot="icon" 放图标（此处用 emoji，实际可放 SVG）
 
 ### 窄栏态（rail）
 
-rail 时隐藏文字：有图标显图标、无图标兜底显标签首字（一般由 x-container 折叠侧栏自动下沉）
+rail 隐藏文字：有图标显图标，无图标自动以短标签徽标兜底（默认取标签前两字，可用 abbr 自定义）；文字 sr-only 保留可访问名、按钮 title 悬停显示全名，分组头部隐去并以细线分隔
 
 ```html
 <x-menu rail style="width: 68px; border: 1px dashed var(--xie-color-border); border-radius: 8px">
   <x-menu-group label="导航" collapsible>
-    <x-menu-item value="home"><span slot="icon">🏠</span>首页</x-menu-item>
-    <x-menu-item value="bell"><span slot="icon">🔔</span>通知</x-menu-item>
+    <x-menu-item value="home">首页</x-menu-item>
+    <x-menu-item value="bell">通知</x-menu-item>
     <x-menu-item value="set">设置</x-menu-item>
     <x-menu-item value="data">报表</x-menu-item>
+  </x-menu-group>
+  <x-menu-group label="其他" collapsible>
+    <x-menu-item value="doc" abbr="文档">帮助文档</x-menu-item>
+    <x-menu-item value="about" abbr="关于">关于我们</x-menu-item>
   </x-menu-group>
 </x-menu>
 ```
@@ -121,7 +125,7 @@ rail 时隐藏文字：有图标显图标、无图标兜底显标签首字（一
 | 属性 | 说明 | 类型 | 默认值 |
 | --- | --- | --- | --- |
 | `value` | 当前选中项的 value（反射） | string | '' |
-| `rail` | 窄栏态：扇出给后代项/分组，隐藏文字改显图标或首字（反射；通常由 x-container 下沉） | boolean | false |
+| `rail` | 窄栏态：扇出给后代项/分组，隐藏文字改显图标或短标签徽标（反射；通常由 x-container 下沉） | boolean | false |
 
 ### 方法 / 事件
 
@@ -139,7 +143,7 @@ rail 时隐藏文字：有图标显图标、无图标兜底显标签首字（一
 | `label` | 分组标题 | string | '' |
 | `collapsible` | 是否可折叠（默认 false，需显式开启） | boolean | false |
 | `collapsed` | 当前是否折叠（反射，驱动动画） | boolean | false |
-| `rail` | 窄栏态：头部仅显图标或首字（由 x-menu 扇出） | boolean | false |
+| `rail` | 窄栏态：隐藏分组头部并强制展开内容（由 x-menu 扇出，collapsed 状态保留待退出 rail 恢复） | boolean | false |
 
 ### 方法 / 事件 / 插槽 / Part
 
@@ -148,7 +152,7 @@ rail 时隐藏文字：有图标显图标、无图标兜底显标签首字（一
 | `toggle(force?)` | 展开/收起（仅 collapsible 时生效） |
 | `x-toggle` | 折叠切换时派发，detail:{ collapsed } |
 | `slot=icon / (默认)` | 分组标题图标 / 分组内容（菜单项、嵌套分组） |
-| `part` | group / header / label / mini / indicator / content / content-inner |
+| `part` | group / header / label / indicator / content / content-inner |
 
 ## API · x-menu-item
 
@@ -160,16 +164,17 @@ rail 时隐藏文字：有图标显图标、无图标兜底显标签首字（一
 | `note` | 右侧备注文本（也可用 slot=note 覆盖） | string | '' |
 | `disabled` | 是否禁用（不可点击、跳过 Tab） | boolean | false |
 | `active` | 是否选中（由 x-menu 维护，反射） | boolean | false |
-| `rail` | 窄栏态：隐藏文字与备注，有图标显图标、无图标显首字徽标（由 x-menu 扇出） | boolean | false |
+| `rail` | 窄栏态：仅显图标或短标签徽标；文字 sr-only 保留可访问名、按钮补 title 悬停提示（由 x-menu 扇出） | boolean | false |
+| `abbr` | 窄栏无图标时的短标签（留空自动取标签首词前两字符：中文取两字、英文取前两字母） | string | '' |
 
 ### 插槽 / Part
 
 | 名称 | 说明 |
 | --- | --- |
 | `slot=(默认)` | 菜单项文本 |
-| `slot=icon` | 菜单项图标（缺省不占位） |
+| `slot=icon` | 菜单项图标（缺省不占位；窄栏无图标时用 abbr 短标签兜底） |
 | `slot=note` | 自定义备注徽标（替代 note 属性） |
-| `part` | base / label / note / mini |
+| `part` | base / label / note / abbr |
 
 ---
 

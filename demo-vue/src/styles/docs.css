@@ -42,6 +42,12 @@ body {
   margin: 0 auto;
   padding: 40px 48px 80px;
 }
+/* 移动端（与 x-container 抽屉断点对齐）：收紧主内容区留白，避免窄屏正文两侧被 padding 压窄 */
+@media (max-width: 768px) {
+  .docs-page {
+    padding: 20px 16px 48px;
+  }
+}
 
 .docs-page h1 {
   font-size: 28px;

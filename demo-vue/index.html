@@ -4,6 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>xie-ui · 组件库文档（Vue）</title>
+    <style>
+      /* 组件升级前隐藏未定义的自定义元素，避免首帧光 DOM 菜单闪现 */
+      x-container:not(:defined) {
+        visibility: hidden;
+      }
+    </style>
   </head>
   <body>
     <div id="app"></div>

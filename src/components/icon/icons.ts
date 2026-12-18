@@ -1,7 +1,7 @@
 /**
  * 框架内置图标注册表（内部实现，不作为运行时 API 对外导出）。
  *
- * 只收录本 UI 库其它组件实际需要用到的 SVG 图标，不派生更多图标以保持库体积精简。
+ * 只收录本 UI 库其它组件实际需要用到的 SVG 图标（含移动端抽屉触发器的 menu），不派生更多图标以保持库体积精简。
  * 应用侧自己的图标（菜单/业务图标）不入库，改由全局 window.Xui.registerIcon(s) 在运行时注入，见文件末尾。
  *
  * 视觉来源：Solar 图标集 `-linear` 变体（作者 480 Design，许可 CC BY 4.0，
@@ -15,6 +15,7 @@ export const ICONS: Record<string, string> = {
   'chevron-right': `<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5L15 12L9 19"/>`, // 右向箭头（solar:alt-arrow-right-linear）
   'chevron-left': `<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 5L9 12L15 19"/>`, // 左向箭头（solar:alt-arrow-left-linear）
   'chevrons-right': `<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path d="M11 19L17 12L11 5"/><path d="M6.9998 18.9999L12.9998 11.9999L6.9998 4.99988"/></g>`, // 双右箭头（solar:double-alt-arrow-right-linear）
+  'menu': `<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><path d="M20 7H4"/><path d="M20 12H4"/><path d="M20 17H4"/></g>`, // 汉堡菜单（移动端抽屉触发器用）
   'user': `<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><circle cx="12" cy="6" r="4"/><path d="M20 17.5C20 19.9853 20 22 12 22C4 22 4 19.9853 4 17.5C4 15.0147 7.58172 13 12 13C16.4183 13 20 15.0147 20 17.5Z"/></g>`, // 用户（solar:user-linear）
   'close': `<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><path d="M19.0068 5L5.00684 19"/><path d="M19 19L5 5"/></g>`, // 关闭（solar:close-linear）
   'chevron-down': `<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 9L12 15L5 9"/>`, // 下箭头（solar:alt-arrow-down-linear）

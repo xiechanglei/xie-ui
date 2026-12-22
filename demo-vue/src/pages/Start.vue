@@ -123,7 +123,7 @@ const SNIP_THEME = `/* 覆盖 --xie-* 令牌即可换肤 */
 <!-- 深色：在根元素标注 data-xie-theme="dark" -->
 <html data-xie-theme="dark"></html>`;
 
-const SNIP_SCRIPT_MODULE = `<script type="module" src="https://unpkg.com/@xie-work/xie-ui@1.3.4/dist/index.js"><\/script>
+const SNIP_SCRIPT_MODULE = `<script type="module" src="https://unpkg.com/@xie-work/xie-ui@1.3.6/dist/index.js"><\/script>
 <x-button variant="solid">确定</x-button>`;
 
 const SNIP_VUE_TABLE = `<script setup>

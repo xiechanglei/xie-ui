@@ -1,0 +1,25 @@
+/* x-sortable —— 可拖动排序容器。宿主只是一个透明排序层（display: block），排布交给消费者
+   （flex/grid/block 都行）；被拖项留在文档流中作占位、幽灵层克隆到 body（内联 fixed 样式）。
+   坑：data-has-handle 由 TS 按 handle 是否非空镜像（属性默认空串不落 attribute，不能靠 [handle] 判断），
+   有把手时只让把手区域承担 grab 光标 / touch-action，不误伤整项内部交互与触屏滚动。 */
+:host {
+  display: block;
+  box-sizing: border-box;
+}
+:host([hidden]) {
+  display: none;
+}
+
+/* 无 handle 且未禁用：可排序项整块可拖——grab 光标 + 关掉浏览器触屏滚动（否则触摸拖动变滚动页面）。
+   文档作者给 item 写的 cursor 优先级更高，可自行覆盖；交互后代由 TS 过滤不触发拖动。 */
+:host(:not([data-has-handle]):not([disabled])) ::slotted(:not([data-sort-ignore]):not([data-sort-dragging])) {
+  cursor: grab;
+  touch-action: none;
+}
+
+/* 被拖项留在原位当占位：半透明 + 虚线圈出将落入的位置 */
+::slotted([data-sort-dragging]) {
+  opacity: 0.35;
+  outline: 1px dashed var(--xie-color-primary);
+  outline-offset: -1px;
+}

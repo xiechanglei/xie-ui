@@ -230,6 +230,7 @@ class XDraggable extends XBaseElement {
     let handleMatcher: ((el: Element) => boolean) | null = null;
     if (handle) {
       try {
+        this.matches(handle); // 先校验选择器合法性（matches 内联到回调里抛错不会被外层 catch 接住）
         handleMatcher = (el) => el.matches(handle);
       } catch {
         return false; // 非法选择器不启用拖动

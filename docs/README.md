@@ -37,6 +37,7 @@
 | `x-divider` | Divider 分割线 | [divider.md](./divider.md) |
 | `x-animation` | Animation 动效 | [animation.md](./animation.md) |
 | `x-draggable` | Draggable 拖动容器 | [draggable.md](./draggable.md) |
+| `x-sortable` | Sortable 排序容器 | [sortable.md](./sortable.md) |
 | `x-switch` | Switch 开关 | [switch.md](./switch.md) |
 | `x-slider` | Slider 滑块 | [slider.md](./slider.md) |
 | `x-input` | Input 输入框 | [input.md](./input.md) |
@@ -111,6 +112,7 @@
 - [Divider 分割线](./divider.md)（`x-divider`）
 - [Animation 动效](./animation.md)（`x-animation`）
 - [Draggable 拖动容器](./draggable.md)（`x-draggable`）
+- [Sortable 排序容器](./sortable.md)（`x-sortable`）
 
 ### 表单组件
 

@@ -2,12 +2,12 @@
 
 基于原生 Web Components 实现的 UI 组件库，零框架依赖，可在任意框架或裸 HTML 中使用。
 
-> 🌐 **在线浏览文档站 / Demo**：<https://unpkg.com/@xie-work/xie-ui@1.3.6/dist/demo-vue/index.html>（随包发布的静态产物，无需本地构建即可体验全部已交付组件）
+> 🌐 **在线浏览文档站 / Demo**：<https://unpkg.com/@xie-work/xie-ui@1.3.7/dist/demo-vue/index.html>（随包发布的静态产物，无需本地构建即可体验全部已交付组件）
 
-> 当前进度：**M0–M4 已基本落地**（61 个组件条目，覆盖基础/布局/表单/导航/数据展示/反馈与浮层六大分类，含主题面板；table、tree、timeline、otp、chat-bubble 等均已交付并接入 demo），M5 工程化进行中——已完成框架接入子包（`@xie-work/xie-ui/vue` / `@xie-work/xie-ui/react`）、图表附加子包（`@xie-work/xie-ui/charts`，Line / Bar / Pie / Sparkline / Scatter / Funnel / Heatmap / Radar / Gauge / Combo / Treemap 十一个组件）、IDE 元数据生成（web-types / html custom data）与 Markdown 文档提取（`docs/` + `llms.txt`）；CI、自动化测试与发布流程仍待补齐。
+> 当前进度：**M0–M4 已基本落地**（62 个组件条目，覆盖基础/布局/表单/导航/数据展示/反馈与浮层六大分类，含主题面板；table、tree、timeline、otp、chat-bubble、video 等均已交付并接入 demo），M5 工程化进行中——已完成框架接入子包（`@xie-work/xie-ui/vue` / `@xie-work/xie-ui/react`）、图表附加子包（`@xie-work/xie-ui/charts`，Line / Bar / Pie / Sparkline / Scatter / Funnel / Heatmap / Radar / Gauge / Combo / Treemap 十一个组件）、IDE 元数据生成（web-types / html custom data）与 Markdown 文档提取（`docs/` + `llms.txt`）；CI、自动化测试与发布流程仍待补齐。
 > 全局架构与规划设计见 [design.md](./design.md)，下一阶段优先序与决策倾向见 [plan.md](./plan.md)。
 >
-> 📚 **Markdown 文档 / AI 检索入口**：文档站全部示例与 API 已提取为纯 Markdown（`docs/`，64 篇），索引入口见 [docs/README.md](./docs/README.md)，llms.txt 风格清单见 [llms.txt](./llms.txt)；随文档站更新运行 `npm run gen:docs`。
+> 📚 **Markdown 文档 / AI 检索入口**：文档站全部示例与 API 已提取为纯 Markdown（`docs/`，65 篇），索引入口见 [docs/README.md](./docs/README.md)，llms.txt 风格清单见 [llms.txt](./llms.txt)；随文档站更新运行 `npm run gen:docs`。
 
 ## 特性
 
@@ -52,7 +52,7 @@ import '@xie-work/xie-ui/charts';
 ### 3. 浏览器直接通过 `<script type="module">` 引入
 
 ```html
-<script type="module" src="https://unpkg.com/@xie-work/xie-ui@1.3.6/dist/index.js"></script>
+<script type="module" src="https://unpkg.com/@xie-work/xie-ui@1.3.7/dist/index.js"></script>
 <x-button variant="solid">确定</x-button>
 ```
 
@@ -286,6 +286,7 @@ import { XTable, XTableColumn } from '@xie-work/xie-ui/react';
 | Spinner | `<x-spinner>` | ✅ 已交付（P1，旋转加载指示器：圆环缺一段匀速旋转，库里所有「等待中」视觉的收敛点（x-button 的 loading 内嵌即它）；`size`/`stroke`/`speed` 走宿主局部变量（纯数字补 px/s，缺省 1em/2px/.6s）、`color` 7 角色（default=currentColor 随上下文联动）、`label` 无障碍名（空则退为 aria-hidden 纯装饰）；`prefers-reduced-motion` 停转补成静态圆环；单一非角色色用 `--_sp-color` 逃生舱） |
 | Tag | `<x-tag>` | ✅ 已交付（P1，标签：与 x-button 同源双轴 `variant`（soft/solid/outline/ghost）×`color`（7 角色，正交任意组合）+ `size` 三档；`round` 胶囊、`closable` 显关闭钮（点它派发可取消 `x-close`，组件不自删、由宿主决定移除）；纯展示件，文字过长省略号截断） |
 | Chat Bubble | `<x-chat-bubble>` | ✅ 已交付（P1，聊天气泡：一条消息一个气泡，`side` 定收/发——start 缺省靠左、end 靠右并整行镜像（`row-reverse`，含头像落位与贴边）；三段结构 avatar / header（发送者名+时间）/ footer（送达状态，`read` 一键已读态：自动「已读 + success 色✓」，与 `footer` 文本可叠加作标签）全可缺席——`name`+`time` 快捷拼 header、`footer` 快捷放一行状态文本，同名 `slot` 有内容即整体覆盖快捷路径，空段自动不占位（slotchange+updated 双路 presence 幂等判定，静态解析期子件渐进挂入也收敛）；外观沿用 x-box/x-button 双轴范式 `variant`（solid/soft/outline/ghost，缺省 soft）×`color`（7 角色，缺省 default 中性面），两轴不互相窥探；方向感靠「面朝头像侧的上角收小圆角」（角圆差在任意底色下都成立；物理尾巴经多轮方案尝试后按用户决定整体移除，历史见 design.md）；行宽为内容宽且封顶宿主局部变量 `--_bubble-maxw`（缺省 80%），长文自动折行不撑破、`word-break` 兜底超长 URL、头像 `align-items:flex-start` 不随多行漂；图片/图集/附件等富内容不是 API 维度——往默认插槽自由组合原子件即可；part=row/avatar/header/bubble/footer） |
+| Video | `<x-video>` | ✅ 已交付（P1，MP4 视频播放器：底层原生 `<video>` 只做美化与交互增强，不接管解码、不集成 HLS/FLV，无插槽；自绘影院风控制条（播放/进度拖动+悬停时间提示/时间/音量滑块+静音/倍速菜单 0.5x–2x/画中画/全屏）与状态层（中央播放键、缓冲 spinner、错误重试、手势 HUD）；手势：单击或触屏轻点播放暂停、双击或双点全屏、长按 300ms 按 `fast-rate`（默认 2x）加速松手恢复、触屏横滑调进度（实时拖动画面松手提交）、左半屏纵滑调音量、右半屏纵滑调亮度（`brightness` 0.2–1 CSS filter）、触屏轻点自行处理并屏蔽合成 click；全屏优先原生失败自动回退 CSS 伪全屏（`data-fullscreen="pseudo"`）；键盘 Space/K、←→/J/L ±5s、↑↓ 音量 ±10%、M/F、Home/End、Esc；播放中 2.5s 无操作控制条自动隐藏；错误遮罩+重新加载；事件 `x-play`/`x-pause`/`x-timeupdate`/`x-seek`(含 source)/`x-ended`/`x-volumechange`/`x-ratechange`/`x-fullscreenchange`/`x-error`；宿主镜像 data-playing/paused/ended/loading/error/muted/empty/fullscreen/idle/fast/gesture/seeking/pip；part=video/stage/surface/center/spinner/hud/error/controls/progress/play-button/mute-button/volume-slider/rate-button/pip-button/fullscreen-button/rate-menu） |
 | Progress | `<x-progress>` | ✅ 已交付（P1，线性进度条：与 spinner 分工——知道完成度用它、只知道「在忙」用 spinner；`value` 0–100 越界自动夹紧，不写 value（或 `indeterminate`）即不确定模式小条扫动；`color` 7 角色、`size` 任意长度（纯数字按 px）轨道圆角随高度联动；填充条宽靠细粒度 style 绑定直写；`role=progressbar` + aria 全套，reduced-motion 停为静态半条；单色逃生舱 `--_pg-color`） |
 | Radial Progress | `<x-radial-progress>` | ✅ 已交付（P1，圆环进度：x-progress 的圆形同族——占地小、中心能放内容，适合仪表盘/卡片角；画法 conic-gradient 扇形 + radial-gradient mask 抠环带，任意 size/thickness 组合零数学不依赖 SVG 周长；`value` 0–100 越界夹紧、环从 12 点方向上色，不写（或 `indeterminate`）即不确定转环；`color` 7 角色与 progress/spinner 同族，轨道余量色自动取主色 18% 淡染（`--_rp-track` 可覆写）；`size`（缺省 64px）/`thickness`（缺省 size/10）纯数字按 px；中心两段式：定值自动显百分比（tabular-nums 不抖宽），默认插槽放内容即整体覆盖；百分比经 `--_rp-pct` 变量细粒度直写不重渲；aria progressbar 全套，reduced-motion 停为静态半弧；part=base/ring/center） |
 | CountUp | `<x-count-up>` | ✅ 已交付（P1，数字渐变：rAF 补间把数字从起点滚到目标（「打开页面从 0 涨上去」）；核心是监听 `value`——已起播后改值从画面当前值续滚不回 0，中途改目标也不回跳；`duration`/`easing`（linear/ease-out/ease-in-out）、`decimals` 缺省自动跟目标小数位、`grouping`+`separator` 千分位、`prefix`/`suffix`；`trigger` mount（缺省即挂即滚）/visible（首次进视口才滚，未知值按 mount 兜底）；`play(target?)`/`immediate(target?)` 可选目标一步到位（传参=先写 value 含反射）、`reset()` 退 0 不清起播态；落定派发 `x-finish`；tabular-nums 不抖宽、reduced-motion 直落 |

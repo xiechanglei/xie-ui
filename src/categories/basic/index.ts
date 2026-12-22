@@ -22,6 +22,7 @@ import '../../components/count-up/index.js';
 import '../../components/tag/index.js';
 import '../../components/chat-bubble/index.js';
 import '../../components/timeline/index.js';
+import '../../components/video/index.js';
 import '../../components/logo/index.js';
 import '../../components/theme/index.js';
 
@@ -68,6 +69,16 @@ export type {
   TimelineColorRole,
   TimelineItemSide,
 } from '../../components/timeline/x-timeline-item.js';
+export type {
+  XVideo,
+  VideoSeekSource,
+  VideoTimeDetail,
+  VideoSeekDetail,
+  VideoVolumeDetail,
+  VideoRateDetail,
+  VideoFullscreenDetail,
+  VideoErrorDetail,
+} from '../../components/video/x-video.js';
 export type { XLogo } from '../../components/logo/x-logo.js';
 export type {
   XThemePanel,

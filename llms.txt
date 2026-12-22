@@ -32,6 +32,7 @@
 - [Tag 标签](docs/tag.md)（x-tag）
 - [Timeline 时间线](docs/timeline.md)（x-timeline）
 - [Chat Bubble 聊天气泡](docs/chat-bubble.md)（x-chat-bubble）
+- [Video 视频播放器](docs/video.md)（x-video）
 
 ## 布局组件
 - [Flex 弹性布局](docs/flex.md)（x-flex）

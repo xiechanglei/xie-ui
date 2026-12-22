@@ -45,6 +45,7 @@ export const MENU: MenuGroup[] = [
       { id: 'tag', label: 'Tag 标签', tag: 'x-tag', status: 'done' },
       { id: 'timeline', label: 'Timeline 时间线', tag: 'x-timeline', status: 'done' },
       { id: 'chat-bubble', label: 'Chat Bubble 聊天气泡', tag: 'x-chat-bubble', status: 'done' },
+      { id: 'video', label: 'Video 视频播放器', tag: 'x-video', status: 'done' },
     ],
   },
   {

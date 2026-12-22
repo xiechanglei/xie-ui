@@ -21,9 +21,9 @@ import '@xie-work/xie-ui';
 
 因为组件库体积限制，内置图标有意只保留下面这几枚（都是组件内部消费所需：箭头/关闭/勾选/主题/眼睛等）。名称即 `name` 属性取值；需要更多图标请看下方“注册自己的图标”与“精选图标”。推荐图标集：[Solar（iconify）](https://icon-sets.iconify.design/solar)，本库内置图标即取自其 `-linear` 变体（CC BY 4.0）。
 
-### 全部内置图标 · 实时读取内部 icons.ts 注册表，当前共 19 枚；名称即 name 属性取值，点击格子复制完整用法片段
+### 全部内置图标 · 实时读取内部 icons.ts 注册表，当前共 27 枚；名称即 name 属性取值，点击格子复制完整用法片段
 
-动态取值：`chevron-right`、`chevron-left`、`chevrons-right`、`menu`、`user`、`close`、`chevron-down`、`check`、`check-circle`、`alert-triangle`、`info`、`x-circle`、`eye`、`eye-off`、`upload`、`file`、`sun`、`moon`、`settings`
+动态取值：`chevron-right`、`chevron-left`、`chevrons-right`、`menu`、`user`、`close`、`chevron-down`、`check`、`check-circle`、`alert-triangle`、`info`、`x-circle`、`eye`、`eye-off`、`upload`、`file`、`sun`、`moon`、`settings`、`play`、`pause`、`replay`、`volume`、`volume-off`、`fullscreen`、`fullscreen-exit`、`picture-in-picture`
 
 ```html
 <x-icon name="chevron-right" size="24px"></x-icon>

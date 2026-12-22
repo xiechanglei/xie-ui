@@ -31,6 +31,7 @@
 | `x-tag` | Tag 标签 | [tag.md](./tag.md) |
 | `x-timeline` | Timeline 时间线 | [timeline.md](./timeline.md) |
 | `x-chat-bubble` | Chat Bubble 聊天气泡 | [chat-bubble.md](./chat-bubble.md) |
+| `x-video` | Video 视频播放器 | [video.md](./video.md) |
 | `x-flex` | Flex 弹性布局 | [flex.md](./flex.md) |
 | `x-box` | Box 通用容器 | [box.md](./box.md) |
 | `x-container` | Container 布局容器 | [container.md](./container.md) |
@@ -103,6 +104,7 @@
 - [Tag 标签](./tag.md)（`x-tag`）
 - [Timeline 时间线](./timeline.md)（`x-timeline`）
 - [Chat Bubble 聊天气泡](./chat-bubble.md)（`x-chat-bubble`）
+- [Video 视频播放器](./video.md)（`x-video`）
 
 ### 布局组件
 

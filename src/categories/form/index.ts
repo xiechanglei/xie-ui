@@ -46,6 +46,11 @@ export type {
   XFileInput,
   FileInputColor,
   FileInputSize,
+  FileInputItem,
+  FileItemStatus,
+  FileUploadContext,
+  FileUploadResult,
+  FileUploadFn,
 } from '../../components/file-input/x-file-input.js';
 export type {
   XCheckbox,

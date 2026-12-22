@@ -49,6 +49,8 @@ type ControlLike = HTMLElement & {
   name?: string;
   disabled?: boolean;
   files?: File[];
+  urls?: string[];
+  upload?: unknown;
   values?: string[];
   multiple?: boolean;
   reset?: () => void;
@@ -259,13 +261,18 @@ class XForm extends XBaseElement {
 
   /**
    * 单个控件对 FormData 的贡献值数组（镜像各控件内部 setFormValue 的语义）：
-   *  - file：逐个 File；select-multiple / checkbox-group：逐个字符串；
+   *  - file：普通模式逐个 File；配置了 upload 回调（独立上传）时改为逐个已上传 URL 字符串；
+   *  - select-multiple / checkbox-group：逐个字符串；
    *  - checkbox / radio / switch：仅 checked 才计入（值取 value，缺省 'on'）；
    *  - 其余标量（input/textarea/slider/select/radio-group）：String(value)，空串仅对文本类保留（select/radio-group 空值跳过）。
    */
   private __entriesFor(c: ControlLike): (string | File)[] {
     const tag = c.tagName;
-    if (tag === 'X-FILE-INPUT') return Array.isArray(c.files) ? [...c.files] : [];
+    if (tag === 'X-FILE-INPUT') {
+      // 独立上传模式：提交上传完成后返回的 URL；未配 upload 则照旧提交原始 File
+      if (typeof c.upload === 'function') return Array.isArray(c.urls) ? [...c.urls] : [];
+      return Array.isArray(c.files) ? [...c.files] : [];
+    }
     if (tag === 'X-SELECT' && c.multiple) return Array.isArray(c.values) ? c.values.filter((v) => v !== '') : [];
     if (tag === 'X-CHECKBOX-GROUP') return Array.isArray(c.value) ? (c.value as string[]).filter((v) => v !== '') : [];
     if (tag === 'X-CHECKBOX' || tag === 'X-RADIO' || tag === 'X-SWITCH') return c.checked ? [String(c.value ?? 'on')] : [];

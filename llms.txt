@@ -39,6 +39,7 @@
 - [Container 布局容器](docs/container.md)（x-container）
 - [Divider 分割线](docs/divider.md)（x-divider）
 - [Animation 动效](docs/animation.md)（x-animation）
+- [Draggable 拖动容器](docs/draggable.md)（x-draggable）
 
 ## 表单组件
 - [Switch 开关](docs/switch.md)（x-switch）

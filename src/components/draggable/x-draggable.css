@@ -1,0 +1,33 @@
+/* x-draggable —— 拖动容器。宿主承载位移与交互形态，shadow 内只留 slot（不内置面板外观）。
+   位置走 left/top + 宿主内联变量 --_x/--_y（由 TS 写入），不用 transform：
+   transform 会生成 fixed 包含块 + 层叠上下文，把内部浮层（dialog/dropdown 等）钉在宿主里。
+   坑：缺省态（无 data-has-handle）是常态，故「整容器可拖」的光标/touch-action 落在
+   :not([data-has-handle]) 选择器上；data-has-handle 由 TS 按 handle 是否非空镜像（属性默认空串
+   不落 attribute，不能靠 [handle] 判断）。 */
+:host {
+  display: block;
+  box-sizing: border-box;
+  position: relative;
+  left: var(--_x, 0px);
+  top: var(--_y, 0px);
+}
+/* fixed：视口定位，x/y 即视口坐标；z-index 由消费方按需自定 */
+:host([fixed]) {
+  position: fixed;
+}
+:host([hidden]) {
+  display: none;
+}
+
+/* 无 handle 且未禁用：整容器可拖——grab 光标 + 关掉浏览器触屏滚动（否则触摸拖动变滚动页面）。
+   排除 data-dragging：拖拽态由下一条统一给 grabbing + 禁选文字。 */
+:host(:not([data-has-handle]):not([disabled]):not([data-dragging])) {
+  cursor: grab;
+  touch-action: none;
+}
+/* 拖拽中：仅宿主作用域内压掉文字选择（全局光标/选区由 TS 临时改 body 并还原） */
+:host([data-dragging]) {
+  cursor: grabbing;
+  user-select: none;
+  -webkit-user-select: none;
+}

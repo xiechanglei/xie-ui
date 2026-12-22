@@ -56,6 +56,7 @@ export const MENU: MenuGroup[] = [
       { id: 'container', label: 'Container 布局容器', tag: 'x-container', status: 'done' },
       { id: 'divider', label: 'Divider 分割线', tag: 'x-divider', status: 'done' },
       { id: 'animation', label: 'Animation 动效', tag: 'x-animation', status: 'done' },
+      { id: 'draggable', label: 'Draggable 拖动容器', tag: 'x-draggable', status: 'done' },
     ],
   },
   {

@@ -13,9 +13,11 @@ import '../../components/box/index.js';
 import '../../components/container/index.js';
 import '../../components/divider/index.js';
 import '../../components/animation/index.js';
+import '../../components/draggable/index.js';
 
 export type { XFlex, FlexDirection } from '../../components/flex/x-flex.js';
 export type { XBox, BoxVariant, BoxColor, BoxWidth, BoxShadow } from '../../components/box/x-box.js';
 export type { XContainer, ContainerSide } from '../../components/container/x-container.js';
 export type { XDivider, DividerDirection, LabelPlacement } from '../../components/divider/x-divider.js';
 export type { XAnimation, AnimationName, AnimationTrigger } from '../../components/animation/x-animation.js';
+export type { XDraggable, DraggableAxis } from '../../components/draggable/x-draggable.js';

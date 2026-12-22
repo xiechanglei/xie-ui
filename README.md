@@ -4,10 +4,10 @@
 
 > 🌐 **在线浏览文档站 / Demo**：<https://unpkg.com/@xie-work/xie-ui@1.3.4/dist/demo-vue/index.html>（随包发布的静态产物，无需本地构建即可体验全部已交付组件）
 
-> 当前进度：**M0–M4 已基本落地**（59 个组件条目，覆盖基础/布局/表单/导航/数据展示/反馈与浮层六大分类，含主题面板；table、tree、timeline、otp、chat-bubble 等均已交付并接入 demo），M5 工程化进行中——已完成框架接入子包（`@xie-work/xie-ui/vue` / `@xie-work/xie-ui/react`）、图表附加子包（`@xie-work/xie-ui/charts`，Line / Bar / Pie / Sparkline / Scatter / Funnel / Heatmap / Radar / Gauge / Combo / Treemap 十一个组件）、IDE 元数据生成（web-types / html custom data）与 Markdown 文档提取（`docs/` + `llms.txt`）；CI、自动化测试与发布流程仍待补齐。
+> 当前进度：**M0–M4 已基本落地**（60 个组件条目，覆盖基础/布局/表单/导航/数据展示/反馈与浮层六大分类，含主题面板；table、tree、timeline、otp、chat-bubble 等均已交付并接入 demo），M5 工程化进行中——已完成框架接入子包（`@xie-work/xie-ui/vue` / `@xie-work/xie-ui/react`）、图表附加子包（`@xie-work/xie-ui/charts`，Line / Bar / Pie / Sparkline / Scatter / Funnel / Heatmap / Radar / Gauge / Combo / Treemap 十一个组件）、IDE 元数据生成（web-types / html custom data）与 Markdown 文档提取（`docs/` + `llms.txt`）；CI、自动化测试与发布流程仍待补齐。
 > 全局架构与规划设计见 [design.md](./design.md)，下一阶段优先序与决策倾向见 [plan.md](./plan.md)。
 >
-> 📚 **Markdown 文档 / AI 检索入口**：文档站全部示例与 API 已提取为纯 Markdown（`docs/`，62 篇），索引入口见 [docs/README.md](./docs/README.md)，llms.txt 风格清单见 [llms.txt](./llms.txt)；随文档站更新运行 `npm run gen:docs`。
+> 📚 **Markdown 文档 / AI 检索入口**：文档站全部示例与 API 已提取为纯 Markdown（`docs/`，63 篇），索引入口见 [docs/README.md](./docs/README.md)，llms.txt 风格清单见 [llms.txt](./llms.txt)；随文档站更新运行 `npm run gen:docs`。
 
 ## 特性
 
@@ -294,6 +294,7 @@ import { XTable, XTableColumn } from '@xie-work/xie-ui/react';
 | Box | `<x-box>` | ✅ 已交付（M0，通用视觉容器（表面件）：外观沿用 Button 双轴范式 `variant`（ghost 缺省全透明/solid/outline/soft）×`color`（7 角色，两轴正交——写 color 不反推 variant，要实底卡面显式 `variant="solid"`）；`width` full 横向充满父元素/fit 只包住子元素；`padding`/`radius` 吃令牌别名或任意长度、`shadow` 三档、`hoverable` 悬停浮起可点暗示；外观全落宿主本身（shadow 只留 slot），直接 CSS 覆写无需 part；只管面不管排布（x-flex）与骨架（x-container）） |
 | Container | `<x-container>` | ✅ 已交付（M0，应用外壳：header/sidebar/main/footer + 桌面侧栏折叠为窄栏 `rail`（菜单项有 `slot="icon"` 显图标，无图标由 x-menu-item 自动以标签前两字符短标签徽标兜底、可用 `abbr` 自定义），rail 单源下沉给 logo/menu；宿主宽度窄于 `mobileBreakpoint`（默认 768）时切为单列 + off-canvas 抽屉（`sidebarOpen` / 汉堡钮 / 遮罩 / Esc / 焦点陷阱 / `closeOnSelect`），抽屉内始终完整菜单、回到桌面恢复原 rail；`collapsible` 默认显内置触发钮，关闭写 `el.collapsible = false`（Vue 用 `:collapsible="false"`；也可 `toggleRail()` / `toggleSidebar()` 命令式切换）；**高度约定**：宿主 `height:100%` 吃满父元素（需祖先给确定高，如 `html,body{height:100%}`），内部 `minmax(0,1fr)` 把中间行锁在剩余空间、溢出全交给 main/侧栏内部滚（不外溢产生整页滚动条）；两处滚动条 `scrollbar-gutter:stable` 预留轨道槽防抖动 + 细窄主题化样式） |
 | Divider | `<x-divider>` | ✅ 已交付（P1，分割线：横（默认）/`direction=vertical` 纵，纵线 `align-self:stretch` 吃 flex 父项高；可选文字—往默认插槽放内容即断线，`label-placement` start/center/end；`dashed` 虚线用 background 渐变平铺画段（不用 border-style:dashed，两段相位不连续）；线色吃 `--xie-color-border` 随主题联动） |
+| Draggable | `<x-draggable>` | ✅ 已交付（拖动容器：按住整容器或 `handle` 把手拖动改变位置（`x`/`y` 位移，程序化写不派发）；宿主 relative 流内偏移 / `fixed` 视口定位，位置走内联 `--_x`/`--_y` 驱动 left/top（不用 transform，避免生成 fixed 包含块钉住内部浮层）；`axis` both/x/y 锁轴、`grid` 网格吸附、`bounds` 约束（viewport/parent/选择器，拖拽中夹紧且程序化越界/resize 自动 re-clamp）、`threshold` 启动阈值防误触；无 handle 时自动排除交互元素与 `[data-drag-ignore]`，有 handle 时只从把手起拖；pointer capture + window 监听跟手，Esc/pointercancel/失焦取消并还原起点、拖完拦一次误触 click；事件 `x-drag-start`（可取消）/`x-drag`/`x-drag-end`，`dragging` 只读、`reset()`；不带面板外观（配 x-box 组合）） |
 | Animation | `<x-animation>` | ✅ 已交付（P1，动效包裹件：把任意内容包进去即按预设运转，与外观件职责正交；`name` 九预设 spin/flip-x/flip-y(3D 透视内置)/pulse/float/bounce/jelly/shake/wobble，连续档缺省 infinite、抖动档缺省 1 轮；`duration`/`delay`/`easing`/`iterations` 自由值覆盖预设档（命令式同步 CSS 变量）；`trigger` always/hover/click（click 重放是全局唯一 JS 点：摘类→回流→挂回）；`pause` 定格当前帧、`block` 切 display；动画落 shadow 内 .fx 包裹层而非宿主（@keyframes 只被同 tree scope 元素引用）；reduced-motion 一票否决含 hover/click 门控；part=fx） |
 | Logo | `<x-logo>` | ✅ 已交付（M0，品牌标识：mark 复用 x-avatar，`mark`/`src`/`title`/`subtitle`，rail 窄栏只显首字母；窄栏折叠/展开动画期文字不换行、随轨道宽被平滑裁切（不瞬时报出多行致行高跳动）） |
 | Input | `<x-input>` | ✅ 已交付（M0，单行输入：内包原生 input；`variant`(outline/filled/flush) × `color`(6 角色) 双轴 + `size`，`clearable`/`show-password` 显密切换/`show-count`/前后缀插槽；逐字符 `x-input`、提交 `x-change`（可取消回退）；FCCE form 关联（`name`，required/type/maxlength 镜像内层原生 validity）） |
